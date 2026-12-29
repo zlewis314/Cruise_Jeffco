@@ -89,7 +89,7 @@ import * as THREE from 'three';
 const BBOX = { s:38.330, w:-90.430, n:38.4073, e:-90.345 };
 const PLACES = { imperial:[38.3701,-90.3785], kimmswick:[38.3643,-90.3610] };
 // paste your Cloudflare server address between the quotes to turn on multiplayer
-const SERVER = '';
+const SERVER = 'https://cruise-jeffco.zachbenlewis.workers.dev';
 const LAT0 = (BBOX.s+BBOX.n)/2, LON0 = (BBOX.w+BBOX.e)/2;
 const KX = 111320*Math.cos(LAT0*Math.PI/180), KZ = 110990;
 const toXZ = (lat,lon) => [(lon-LON0)*KX, -(lat-LAT0)*KZ];
