@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V1.0</title>
+<title>Cruise JeffCo V1.2</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
+  *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   canvas{display:block}
   .box{position:fixed;background:#101820d9;border-radius:10px;padding:8px 12px}
   #hud{left:10px;top:10px;min-width:170px}
@@ -40,7 +41,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
-<div class="box" id="hud"><div id="speed">0 mph</div><div id="road">&nbsp;</div></div>
+<div class="box" id="hud"><div id="speed">0 mph</div><div id="road">&nbsp;</div><div id="players"></div></div>
 <div class="box" id="menu">
   <button id="addStop">+ Stop sign (1)</button>
   <button id="addLight">+ Street light (2)</button>
@@ -56,7 +57,7 @@
 <button id="boost">⚡ BOOST</button>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">V1.0</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V1.2</div>
   <div id="bar"><div id="fill"></div></div>
   <div id="load">Warming up...</div>
   <button id="start">Start driving</button>
@@ -67,15 +68,15 @@
   <div>White lines are roads you can drive. The red dot is you.</div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V1.1</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V1.2</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V1.1.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V1.2.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
 </div></div>
-<div id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a> (ODbL) · Elevation: Terrain Tiles on AWS</div>
+<div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
 <div id="touch">
   <button data-k="left" style="left:16px">◀</button><button data-k="right" style="left:92px">▶</button>
   <button data-k="down" style="right:92px">▼</button><button data-k="up" style="right:16px">▲</button>
@@ -87,10 +88,14 @@ import * as THREE from 'three';
 // ---------- area (widen here if a street you want is cut off) ----------
 const BBOX = { s:38.330, w:-90.430, n:38.4073, e:-90.345 };
 const PLACES = { imperial:[38.3701,-90.3785], kimmswick:[38.3643,-90.3610] };
+// paste your Cloudflare server address between the quotes to turn on multiplayer
+const SERVER = '';
 const LAT0 = (BBOX.s+BBOX.n)/2, LON0 = (BBOX.w+BBOX.e)/2;
 const KX = 111320*Math.cos(LAT0*Math.PI/180), KZ = 110990;
 const toXZ = (lat,lon) => [(lon-LON0)*KX, -(lat-LAT0)*KZ];
 
+addEventListener('contextmenu', e=>e.preventDefault());
+addEventListener('selectstart', e=>e.preventDefault());
 const loadEl = document.getElementById('load');
 let stage=0;
 const status = t => { loadEl.textContent = t; document.getElementById('fill').style.width = Math.min(8+(stage++)*16,95)+'%'; };
@@ -253,7 +258,7 @@ function ribbon(pts, width, color, lift, shift=0, dash=null){
     const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1, ox=-(b[1]-a[1])/L, oz=(b[0]-a[0])/L, [x,z,deck]=pts[i];
     edge.push([-1,0,1].map(side=>{
       const d=shift+side*width/2, px=x+ox*d, pz=z+oz*d;
-      return [px, (deck ?? ground(px,pz))+lift, pz];
+      return [px, (deck ?? ground(x,z))+lift, pz];   // level from side to side
     }));
   }
   let run=0;
@@ -329,7 +334,7 @@ function drawRoad(tags, w, pts){
   }
   const color = col(tags.surface==='gravel'||tags.highway==='track' ? 0x9a8866 : bridge ? 0x777a7e : 0x3d4046);
   // wider roads sit a hair higher so overlapping pavement never flickers
-  const lift = 0.24 + w*0.004;
+  const lift = 0.32 + w*0.004;
   ribbon(pts, w, color, lift);
   for(const q of [pts[0],pts.at(-1)]) disc(q[0],q[1],w/2,color, (q[2]??ground(q[0],q[1]))+lift-0.012);
 
@@ -361,6 +366,7 @@ function drawRoad(tags, w, pts){
 const WALLS=[0xc9b8a0,0xa8624a,0xd8d4cc,0x9aa7ad,0xbfa27a].map(col), ROOFS=[0x55504c,0x6e4237,0x42525e,0x77706a].map(col);
 const DOOR=col(0x4a2f22), GLASS=col(0x2b3d52), GARAGE=col(0xe6e2da), TRIM=col(0xf2efe8), BRICK=col(0x7d3f33);
 let bCount=0;
+const footprints=[];
 function streetPoint(x,z){
   let best=null, bd=60;
   for(const dx of [-CELL,0,CELL]) for(const dz of [-CELL,0,CELL])
@@ -400,6 +406,7 @@ function addBuilding(ring, height, photoRoof){
     const k=(area>0?1:-1)/L, facing=((bz-az)*k*(road[0]-cx) - (bx-ax)*k*(road[1]-cz))/(Math.hypot(road[0]-cx,road[1]-cz)||1);
     if(facing+L/100>score){ score=facing+L/100; front=i; }
   });
+  footprints.push({x:cx, z:cz, r:Math.sqrt(Math.abs(area))/2, top:y1+(gable?2:0)});
   p.forEach(([ax,az],i)=>{
     const [bx,bz]=p[(i+1)%p.length];
     tri([ax,y0,az],[bx,y0,bz],[ax,y1,az],wall); tri([ax,y1,az],[bx,y0,bz],[bx,y1,bz],wall);
@@ -625,7 +632,7 @@ async function overturePlaces(){
         let name=q['@name'];
         try{ name = name || JSON.parse(q.names).primary; }catch{}
         // low-confidence listings are often closed or misplaced
-        if(name && !(q.confidence<0.77) && q.operating_status!=='permanently_closed') out.push({name,lat,lon});
+        if(name && !(q.confidence<0.9) && q.operating_status!=='permanently_closed') out.push({name,lat,lon});
       }
     }));
     return out;
@@ -640,18 +647,44 @@ function addNames(places){
     const g = e.type==='node' ? [e] : e.geometry || (e.bounds ? [{lat:(e.bounds.minlat+e.bounds.maxlat)/2, lon:(e.bounds.minlon+e.bounds.maxlon)/2}] : null);
     if(g) list.push({name:t.name, lat:g.reduce((a,q)=>a+q.lat,0)/g.length, lon:g.reduce((a,q)=>a+q.lon,0)/g.length});
   }
-  const done=[], key=t=>t.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const used=new Set(), seen=new Set(), key=t=>t.toLowerCase().replace(/&/g,'and').replace(/\b(llc|inc|co|the)\b/g,'').replace(/[^a-z0-9]/g,'');
   for(const {name,lat,lon} of [...list,...places]){
-    const [x,z]=toXZ(lat,lon); if(!inside([x,z])) continue;
-    if(done.some(d=>d[2]===key(name) && Math.hypot(d[0]-x,d[1]-z)<120)) continue;
-    const stack=done.filter(d=>Math.hypot(d[0]-x,d[1]-z)<10).length;
-    if(stack>3) continue;
-    done.push([x,z,key(name)]);
-    const {map,aspect}=textTexture(name.slice(0,34),'#14324a');
+    const [x,z]=toXZ(lat,lon), k=key(name); if(!k || seen.has(k)) continue;
+    // nearest building within 30 m; no building, no sign
+    let best=null, bd=30;
+    for(const b of footprints){ const d=Math.hypot(b.x-x,b.z-z)-b.r; if(d<bd){ bd=d; best=b; } }
+    if(!best || used.has(best)) continue;
+    used.add(best); seen.add(k);
+    const {map,aspect}=textTexture(name.slice(0,30),'#14324a');
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map}));
-    sp.scale.set(aspect*1.2,1.2,1); sp.position.set(x, ground(x,z)+5.5+stack*1.4, z);
-    addBoard(sp,x,z,180);
+    sp.scale.set(aspect*0.9,0.9,1); sp.position.set(best.x, best.top+1.4, best.z);
+    addBoard(sp,best.x,best.z,110);
   }
+}
+
+// smooth the elevation noise, then level the ground along every road
+function shapeGround(){
+  const tmp=new Float32Array(H.length);
+  for(let pass=0;pass<3;pass++){
+    for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){ let a=0,n=0; for(let k=Math.max(i-2,0);k<=Math.min(i+2,NX-1);k++){ a+=H[j*NX+k]; n++; } tmp[j*NX+i]=a/n; }
+    for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){ let a=0,n=0; for(let k=Math.max(j-2,0);k<=Math.min(j+2,NZ-1);k++){ a+=tmp[k*NX+i]; n++; } H[j*NX+i]=a/n; }
+  }
+  const sum=new Float32Array(H.length), weight=new Float32Array(H.length);
+  for(const e of rawMap.elements){
+    const t=e.tags||{}, w=WIDTH[t.highway];
+    if(!w || !e.geometry || e.geometry.length<2 || (t.bridge && t.bridge!=='no')) continue;
+    const reach=w/2+22;
+    for(const [x,z] of smooth(e.geometry.map(g=>toXZ(g.lat,g.lon)))){
+      if(!inside([x,z])) continue;
+      const y=ground(x,z);
+      for(let j=Math.max(Math.ceil((z-reach-minZ)/STEP),0); j<NZ && minZ+j*STEP<=z+reach; j++)
+        for(let i=Math.max(Math.ceil((x-reach-minX)/STEP),0); i<NX && minX+i*STEP<=x+reach; i++){
+          const d=Math.hypot(minX+i*STEP-x, minZ+j*STEP-z); if(d>reach) continue;
+          const k=(1-d/reach)**3*w, q=j*NX+i; sum[q]+=y*k; weight[q]+=k;
+        }
+    }
+  }
+  for(let q=0;q<H.length;q++) if(weight[q]) H[q]=sum[q]/weight[q];
 }
 
 async function buildWorld(){
@@ -662,7 +695,7 @@ async function buildWorld(){
   status('Loading houses...');
   const overture = extra ? null : await overtureBuildings();
   if(!extra && !overture) document.getElementById('credit').append(' · HOUSES FAILED TO LOAD');
-  if(overture) document.getElementById('credit').append(' · Buildings: Overture Maps Foundation');
+  shapeGround();
   buildTerrain();
   const houses = overture ? [...overture] : [];
   findJunctions();
@@ -680,7 +713,7 @@ async function buildWorld(){
     for(const poly of polys) houses.push({ring:poly[0].map(([lon,lat])=>[lat,lon]), height:f.properties.height || (f.properties.num_floors||1.2)*3});
   }
   status('Matching roof colors to aerial photos...');
-  if(await colorRoofs(houses)) document.getElementById('credit').append(' · Aerial imagery: USGS');
+  await colorRoofs(houses);
   // roads are all in place by now, so each house can face its street
   for(const b of houses) addBuilding(b.ring, b.height, b.roof);
   status('Planting trees...');
@@ -800,7 +833,7 @@ function addStreetFurniture(){
       stopSign(...beside(here,dir,off),dir);
       // white stop bar across the arriving lane
       const c=beside(here,dir,WIDTH[w.tags.highway]/4);
-      ribbon(resample([beside(c,dir,-WIDTH[w.tags.highway]/4),beside(c,dir,WIDTH[w.tags.highway]/4)],1), 0.45, WHITE, 0.36);
+      ribbon(resample([beside(c,dir,-WIDTH[w.tags.highway]/4),beside(c,dir,WIDTH[w.tags.highway]/4)],1), 0.45, WHITE, 0.45);
     }
     else if(t.highway==='traffic_signals') signal(...beside(here,dir,off),dir);
     else if(t.railway==='level_crossing') for(const d of [dir,dir+Math.PI]) crossbuck(...beside(beside(here,d,off), d+Math.PI/2, 5), d);
@@ -893,6 +926,51 @@ for(const [x,z] of [[-0.98,1.55],[0.98,1.55],[-0.98,-1.55],[0.98,-1.55]]){
   pivot.add(w); body.add(pivot); wheels.push({pivot,w,front:z>0});
 }
 scene.add(truck);
+
+const template = body.clone(true);   // copied now, before headlights are added
+const others = new Map();
+let myId=0, socket=null, online=0, lastSent='';
+const COLORS=[0x1e6fd9,0xd62828,0x2a9d4b,0xf4a300,0x8338ec,0x00a6a6,0x222222,0xff5d8f];
+function remoteCar(id){
+  const car=new THREE.Group(), copy=template.clone(true);
+  copy.traverse(m=>{ if(m.material?.color?.getHex()===PAINT){ m.material=m.material.clone(); m.material.color.setHex(COLORS[id%COLORS.length]); } });
+  car.add(copy); scene.add(car); return car;
+}
+function connect(){
+  if(!SERVER) return;
+  socket = new WebSocket(SERVER.replace(/^http/,'ws'));
+  socket.onmessage = e=>{
+    const m=JSON.parse(e.data);
+    if(m.you) myId=m.you;
+    if(m.full){ online=-1; socket.onclose=null; return; }
+    if(!m.cars) return;
+    online=m.count;
+    const here=new Set();
+    for(const [id,x,z,y,h] of m.cars){
+      if(id===myId) continue;
+      here.add(id);
+      let o=others.get(id);
+      if(!o){ o={car:remoteCar(id)}; others.set(id,o); o.car.position.set(x,y,z); o.car.rotation.y=h; }
+      o.to={x,y,z,h};
+    }
+    for(const [id,o] of others) if(!here.has(id)){ scene.remove(o.car); others.delete(id); }
+  };
+  socket.onclose = ()=>{ for(const o of others.values()) scene.remove(o.car); others.clear(); online=0; lastSent=''; setTimeout(connect,5000); };
+}
+setInterval(()=>{
+  if(socket?.readyState!==1) return;
+  const msg=JSON.stringify([S.x,S.z,S.y,S.h].map(n=>Math.round(n*100)/100));
+  if(msg!==lastSent){ socket.send(msg); lastSent=msg; }   // parked cars send nothing
+},125);
+function moveOthers(dt){
+  const k=1-Math.exp(-dt*10);
+  for(const o of others.values()){
+    const p=o.car.position, t=o.to;
+    p.x+=(t.x-p.x)*k; p.y+=(t.y-p.y)*k; p.z+=(t.z-p.z)*k;
+    o.car.rotation.y+=Math.atan2(Math.sin(t.h-o.car.rotation.y), Math.cos(t.h-o.car.rotation.y))*k;
+  }
+  document.getElementById('players').textContent = online>0 ? online+(online===1?' driver':' drivers')+' online' : online<0 ? 'Server full. Driving solo.' : '';
+}
 
 const S = {x:0, z:0, y:0, h:0, v:0, steer:0};
 const keys = {};
@@ -1003,6 +1081,8 @@ function drawMap(){
     if(!r.pts.some((p,i)=>i%5===0 && Math.abs(p[0]-S.x)<600 && Math.abs(p[1]-S.z)<600)) continue;
     mc.lineWidth=Math.max(r.w, 6); mc.beginPath(); r.pts.forEach(p=>mc.lineTo(p[0],p[1])); mc.stroke();
   }
+  mc.fillStyle='#4db8ff';
+  for(const o of others.values()){ mc.beginPath(); mc.arc(o.car.position.x,o.car.position.z,14,0,7); mc.fill(); }
   mc.setTransform(1,0,0,1,0,0); mc.fillStyle='#ff4d4d';
   mc.beginPath(); mc.moveTo(180,166); mc.lineTo(190,192); mc.lineTo(170,192); mc.fill();
 }
@@ -1039,7 +1119,7 @@ function bigMap(){
 }
 document.getElementById('map').onclick=()=>{ if(started){ bigMap(); openPanel('mapPanel'); } };
 on('infoBtn',()=>openPanel('infoPanel'));
-on('start',()=>{ started=true; document.getElementById('title').remove(); }); on('addStop',()=>place('stop')); on('addLight',()=>place('light')); on('addSignal',()=>place('signal')); on('undo',undo);
+on('start',()=>{ started=true; connect(); document.getElementById('title').remove(); }); on('addStop',()=>place('stop')); on('addLight',()=>place('light')); on('addSignal',()=>place('signal')); on('undo',undo);
 on('lamps',b=>{ lampGroups.filled.visible=!lampGroups.filled.visible; b.textContent='Filled-in lights: '+(lampGroups.filled.visible?'on':'off'); });
 function download(name,data){
   const a=document.createElement('a');
@@ -1070,10 +1150,11 @@ try {
     // several small steps, so a slow frame rate never slows the car down
     do { const dt=Math.min(left,1/60); update(dt); left-=dt; } while(left>1e-4);
     cycleLights(now);
+    moveOthers((now-(moveOthers.last||now))/1000); moveOthers.last=now;
     if(frame++%3===0) drawMap();
     renderer.render(scene,camera);
   });
-  window.game = {S, keys, roads, boards:()=>boards.length, mine:()=>mine, buildings:()=>bCount, trees:()=>treeCount};
+  window.game = {S, keys, roads, others:()=>others.size, footprints, boards:()=>boards.length, mine:()=>mine, buildings:()=>bCount, trees:()=>treeCount};
 } catch(err) { console.error(err); status(err.message); }
 </script>
 </body>
