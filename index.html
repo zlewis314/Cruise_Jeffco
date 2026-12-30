@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V2.7</title>
+<title>Cruise JeffCo V2.8</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -46,6 +46,7 @@
 #who div{display:flex;justify-content:space-between;gap:28px;padding:7px 0;border-bottom:1px solid #fff2}
 #heliBtn{display:none;position:fixed;left:10px;top:136px}
   #muteBtn{position:fixed;left:10px;top:184px}
+#stuckBtn{position:fixed;left:10px;top:232px}
 #shopBtn{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:170px;background:#ffd23f;color:#111;font-weight:800;padding:12px 20px;white-space:nowrap}
 #garage{display:none;position:fixed;left:0;right:0;bottom:0;height:50%;z-index:3;background:#101820f2;border-radius:16px 16px 0 0;flex-direction:column;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
 #garageRows{flex:1;overflow:auto;touch-action:pan-y}
@@ -59,7 +60,7 @@
 #stats u{display:block;height:100%;background:#ffd27a}
 #garageDone{background:#e8760c;font-weight:800;margin-top:8px;padding:12px}
 body.garage #garage{display:flex}
-body.garage .box,body.garage #map,body.garage #touch,body.garage #boost,body.garage #dusk,body.garage #infoBtn,body.garage #heliBtn,body.garage #muteBtn,body.garage #shopBtn,body.garage #signalHud,body.garage #credit{display:none!important}
+body.garage .box,body.garage #map,body.garage #touch,body.garage #boost,body.garage #dusk,body.garage #infoBtn,body.garage #heliBtn,body.garage #muteBtn,body.garage #stuckBtn,body.garage #shopBtn,body.garage #signalHud,body.garage #credit{display:none!important}
 #lift{display:none;position:fixed;right:16px;bottom:100px;flex-direction:column;gap:8px}
 #lift button{width:74px;height:48px;font-weight:700;touch-action:none}
 body.flying #lift{display:flex}
@@ -69,7 +70,7 @@ body.flying #signalHud{display:none!important}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:200px;width:max-content;max-width:86vw;text-align:center;font:800 20px system-ui,sans-serif;text-shadow:0 2px 4px #000;pointer-events:none}
 #gcredit{position:fixed;left:8px;bottom:4px;display:none;z-index:3;color:#fff;font:11px sans-serif;text-shadow:0 0 3px #000;max-width:96vw;pointer-events:none}
 #gcredit b{font-size:14px;margin-right:6px}
-body.real #map,body.real #dusk,body.real #heliBtn,body.real #signalHud,body.real #road,body.real #credit,body.real #mapPanel{display:none!important}
+body.real #stuckBtn,body.flying #stuckBtn,body.real #map,body.real #dusk,body.real #heliBtn,body.real #signalHud,body.real #road,body.real #credit,body.real #mapPanel{display:none!important}
 body.real #gcredit{display:block}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer/three":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.three.js","3d-tiles-renderer/core/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.core-plugins.js"}}</script>
@@ -93,6 +94,7 @@ body.real #gcredit{display:block}
 <button id="realBtn">🌎 Real view</button>
 <button id="heliBtn">🚁 Helicopter</button>
 <button id="muteBtn">🔊 Sound on</button>
+<button id="stuckBtn">🔄 Restart car</button>
 <div id="lift"><button data-k="rise">⤒ Up</button><button data-k="sink">⤓ Down</button></div>
 <div id="signalHud"><i></i><span></span></div>
 <div id="toast"></div>
@@ -101,7 +103,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V2.7</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V2.8</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -119,10 +121,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V2.7</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V2.8</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V2.7.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V2.8.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -533,7 +535,7 @@ function drawRoad(tags, w, pts){
   }
   const name = tags.name || tags.ref || 'Unnamed road';
   if(bridge) bridges.push({pts, w, lift});
-  roads.push({pts, w, name, minor: /^(service|track)$/.test(tags.highway)});
+  roads.push({pts, w, name, minor: /^(service|track)$/.test(tags.highway), fast: /^(motorway|trunk)/.test(tags.highway)});
   for(let i=0;i<pts.length-1;i++){
     const [ax,az]=pts[i],[bx,bz]=pts[i+1];
     roadHash.add({a:pts[i],b:pts[i+1],w,name,bridge,lift,own:pts}, Math.min(ax,bx)-w, Math.min(az,bz)-w, Math.max(ax,bx)+w, Math.max(az,bz)+w);
@@ -2537,7 +2539,7 @@ const S = {x:0, z:0, y:0, h:0, v:0, steer:0};
 const keys = {};
 const KEYMAP = {ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'brake',ShiftLeft:'boost',ShiftRight:'boost',KeyE:'rise',KeyQ:'sink'};
 addEventListener('keydown', e=>{ if(e.target.tagName==='INPUT') return;
-  if(KEYMAP[e.code]){ keys[KEYMAP[e.code]]=true; e.preventDefault(); } if(e.code==='KeyR' && !fly.on) spawn(S.x,S.z);
+  if(KEYMAP[e.code]){ keys[KEYMAP[e.code]]=true; e.preventDefault(); } if(e.code==='KeyR') unstick();
   const editing=new URLSearchParams(location.search).has('edit');
   const type=editing && {Digit1:'stop',Digit2:'light',Digit3:'signal'}[e.code];
   if(type && !e.repeat) place(type);
@@ -2803,6 +2805,29 @@ function spawn(x,z){
   S.x=a[0]; S.z=a[1]; S.h=Math.atan2(b[0]-a[0], b[1]-a[1]); S.v=0;
   S.y = a[2] ?? ground(a[0],a[1]);
   camera.position.set(S.x-Math.sin(S.h)*13, S.y+6, S.z-Math.cos(S.h)*13);
+}
+
+// restart the car: a clear piece of road about 1/8 mile from here, never the highway
+const HOP=201;
+function unstick(){
+  if(!started || fly.on) return;
+  const spots=[];
+  for(const r of roads) if(!r.minor && !r.fast) for(let i=0;i<r.pts.length-1;i++){
+    const p=r.pts[i], q=r.pts[i+1], n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/10));
+    for(let k=0;k<n;k++){
+      const x=p[0]+(q[0]-p[0])*k/n, z=p[1]+(q[1]-p[1])*k/n, y=p[2]===undefined ? undefined : p[2]+(q[2]-p[2])*k/n;
+      spots.push([Math.abs(Math.hypot(x-S.x,z-S.z)-HOP), x, z, y, Math.atan2(q[0]-p[0],q[1]-p[1])]);
+    }
+  }
+  spots.sort((m,n)=>m[0]-n[0]);
+  for(const [,x,z,y,h] of spots){
+    S.y=y ?? ground(x,z);
+    if(hitsWall(x,z,h)) continue;
+    view.yaw=0; S.x=x; S.z=z; S.h=h; S.v=0;
+    camera.position.set(x-Math.sin(h)*13, S.y+6, z-Math.cos(h)*13);
+    savePark(); return;
+  }
+  spawn(S.x,S.z);
 }
 
 // ---------- where you parked ----------
@@ -3097,6 +3122,7 @@ document.getElementById('map').onclick=()=>{ if(started){ bigMap(); openPanel('m
 on('infoBtn',()=>openPanel('infoPanel'));
 on('heliBtn',toggleHeli);
 on('shopBtn',openGarage);
+on('stuckBtn',unstick);
 on('garageDone',closeGarage);
 addEventListener('resize',()=>{ if(garage.open) frameGarage(); });
 // while flying, tapping the big map jumps straight there
