@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V2.0</title>
+<title>Cruise JeffCo V2.1</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -99,7 +99,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V2.0</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V2.1</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -117,10 +117,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V2.0</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V2.1</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V2.0.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V2.1.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -565,10 +565,30 @@ function buildBridges(){
 }
 
 // ---------- John's Auto Body & Paint, 6207 W Outer Rd ----------
+// It takes over the building that Caliber Collision is in: same outline, John's look, wreck yard on the side.
 let shop=null;
-// find the road out front and level a lot beside it
-function placeShop(){
-  const [wx,wz]=toXZ(38.36006,-90.38974);
+const DEEPER=1.5;      // how long the building is front to back, compared with its width
+function placeShop(rings, places){
+  const pin=toXZ(38.36006,-90.38974);
+  // where the Caliber listing is on the map, if the map data names it
+  let spot=pin;
+  const named=places.find(p=>/caliber/i.test(p.name) && Math.hypot(toXZ(p.lat,p.lon)[0]-pin[0], toXZ(p.lat,p.lon)[1]-pin[1])<500);
+  const osm=rawMap.elements.find(e=>/caliber/i.test(e.tags?.name||'') && (e.geometry || e.lat));
+  if(osm){ const g=osm.geometry||[osm]; spot=toXZ(g.reduce((a,q)=>a+q.lat,0)/g.length, g.reduce((a,q)=>a+q.lon,0)/g.length); }
+  else if(named) spot=toXZ(named.lat,named.lon);
+  // its outline: the big building under that spot, or the nearest one
+  let ring=null, best=Infinity;
+  for(const r of rings){
+    const p=r.map(([a,o])=>toXZ(a,o));
+    if(p.length>1 && Math.hypot(p[0][0]-p.at(-1)[0], p[0][1]-p.at(-1)[1])<0.1) p.pop();
+    if(p.length<3 || p.some(([x,z])=>x<minX||x>maxX||z<minZ||z>maxZ)) continue;
+    let area=0; p.forEach(([ax,az],i)=>{ const [bx,bz]=p[(i+1)%p.length]; area+=(ax*bz-bx*az)/2; });
+    if(Math.abs(area)<150) continue;
+    const cx=p.reduce((a,c)=>a+c[0],0)/p.length, cz=p.reduce((a,c)=>a+c[1],0)/p.length;
+    const d=inRing(...spot,p) ? 0 : Math.hypot(cx-spot[0], cz-spot[1]);
+    if(d<best && d<90){ best=d; ring=p; }
+  }
+  const mid=ring ? [ring.reduce((a,c)=>a+c[0],0)/ring.length, ring.reduce((a,c)=>a+c[1],0)/ring.length] : spot;
   const nearest=(wanted,reach)=>{
     let best=null, bd=reach**2;
     for(const e of rawMap.elements){
@@ -576,33 +596,65 @@ function placeShop(){
       const line=profiles.get(e.id ?? e)||[];
       for(let i=1;i<line.length;i++){
         const [ax,az,ay]=line[i-1],[bx,bz,by]=line[i], ex=bx-ax, ez=bz-az, L=Math.hypot(ex,ez); if(!L) continue;
-        const u=Math.min(Math.max(((wx-ax)*ex+(wz-az)*ez)/(L*L),0),1), px=ax+ex*u, pz=az+ez*u, d=(wx-px)**2+(wz-pz)**2;
+        const u=Math.min(Math.max(((mid[0]-ax)*ex+(mid[1]-az)*ez)/(L*L),0),1), px=ax+ex*u, pz=az+ez*u, d=(mid[0]-px)**2+(mid[1]-pz)**2;
         if(d<bd){ bd=d; best={px,pz,y:ay+(by-ay)*u,tx:ex/L,tz:ez/L,half:WIDTH[t.highway]/2}; }
       }
     }
     return best;
   };
-  // it sits on West Outer Road, whatever other street happens to be closer to the map pin
-  const best = nearest(t=>/(\bw\b|west).*outer|outer.*west/i.test(t.name||''), 400)
+  const road = nearest(t=>/(\bw\b|west).*outer|outer.*west/i.test(t.name||''), 400)
     || nearest(t=>/outer/i.test(t.name||''), 400)
     || nearest(t=>!/motorway|service|track/.test(t.highway), 150);
-  if(!best) return;
-  // and backs away from the interstate, so the front faces the outer road
-  const highway=(()=>{ let spot=null, bd=250**2; for(const e of rawMap.elements) if(e.tags?.highway==='motorway') for(const [x,z] of profiles.get(e.id ?? e)||[]){ const d=(x-best.px)**2+(z-best.pz)**2; if(d<bd){ bd=d; spot=[x,z]; } } return spot; })();
-  let nx=-best.tz, nz=best.tx; if(highway ? (highway[0]-best.px)*nx+(highway[1]-best.pz)*nz>0 : (wx-best.px)*nx+(wz-best.pz)*nz<0){ nx=-nx; nz=-nz; }
-  const out=best.half+18, x=best.px+nx*out, z=best.pz+nz*out, y=best.y+0.3;
+  if(!road) return;
+  let hw=null, bd=300**2;
+  for(const e of rawMap.elements) if(e.tags?.highway==='motorway') for(const [x,z] of profiles.get(e.id ?? e)||[]){ const d=(x-mid[0])**2+(z-mid[1])**2; if(d<bd){ bd=d; hw=[x,z]; } }
+  // (nx,nz) points from the road back into the lot
+  let nx=-road.tz, nz=road.tx;
+  const off=ring ? (mid[0]-road.px)*nx+(mid[1]-road.pz)*nz : hw ? -((hw[0]-road.px)*nx+(hw[1]-road.pz)*nz) : (mid[0]-road.px)*nx+(mid[1]-road.pz)*nz;
+  if(off<0){ nx=-nx; nz=-nz; }
+  let x=mid[0], z=mid[1];
+  if(ring){
+    // line the lot up with the building's own walls
+    let long=0, ex=nx, ez=nz;
+    ring.forEach(([ax,az],i)=>{ const [bx,bz]=ring[(i+1)%ring.length], L=Math.hypot(bx-ax,bz-az); if(L>long){ long=L; ex=(bx-ax)/L; ez=(bz-az)/L; } });
+    const turn=[[ex,ez],[-ex,-ez],[-ez,ex],[ez,-ex]].reduce((a,c)=>c[0]*nx+c[1]*nz>a[0]*nx+a[1]*nz?c:a);
+    [nx,nz]=turn;
+  } else { x=road.px+nx*(road.half+18); z=road.pz+nz*(road.half+18); }
+  const y=road.y+0.3;
   // u runs left to right as you face the shop, v runs from the road toward the back
   const at=(u,v,h=0)=>[x-nz*u+nx*v, y+h, z+nx*u+nz*v];
   const local=(px,pz)=>[-(px-x)*nz+(pz-z)*nx, (px-x)*nx+(pz-z)*nz];
-  const front=-out+best.half+0.3;
-  shop={x,z,y,nx,nz,at,local,front,heading:Math.atan2(nx,nz),pad:at(6,-12),
-    onLot:(px,pz)=>{ const [u,v]=local(px,pz); return Math.abs(u)<15 && v>front && v<8; }};
+  if(!ring) ring=[[-11,-6],[11,-6],[11,7],[-11,7]].map(([u,v])=>[at(u,v)[0], at(u,v)[2]]);
+  // the map outline comes up short front to back, so stretch it toward the back
+  let uv=ring.map(p=>local(...p));
+  { const su=uv.map(p=>p[0]), sv=uv.map(p=>p[1]), back=Math.min(...sv), deep=Math.max(...sv)-back;
+    const k=Math.max(1, Math.min(48,(Math.max(...su)-Math.min(...su))*DEEPER)/deep);
+    uv=uv.map(([u,v])=>[u, back+(v-back)*k]);
+    ring=uv.map(([u,v])=>[at(u,v)[0], at(u,v)[2]]); }
+  const us=uv.map(p=>p[0]), vs=uv.map(p=>p[1]);
+  const u0=Math.min(...us), u1=Math.max(...us), v0=Math.min(...vs), v1=Math.max(...vs);
+  // how far in front of the lot the road edge is
+  const front=local(road.px,road.pz)[1]+road.half+0.3;
+  // the yard goes on the right hand side of the building as seen from the highway
+  let side=1;
+  if(hw){ const dx=x-hw[0], dz=z-hw[1]; side=(-dz*-nz + dx*nx)>=0 ? 1 : -1; }
+  const depth=Math.max(v1-v0,32), yard={u0:side>0?u1+2.5:u0-36.5, u1:side>0?u1+36.5:u0-2.5, v0:Math.max(v0,front+2), v1:0};
+  yard.v1=yard.v0+depth;
+  const lot={u0:Math.min(u0-4,yard.u0-1), u1:Math.max(u1+4,yard.u1+1), v1:Math.max(v1,yard.v1)+1};
+  const padV=Math.max(front+3.8, v0-Math.max(4.5,(v0-front)/2));
+  shop={x,z,y,nx,nz,at,local,front,ring,uv,u0,u1,v0,v1,side,yard,lot,heading:Math.atan2(nx,nz),pad:at((u0+u1)/2+Math.min(6,(u1-u0)/4),padV),
+    onLot:(px,pz)=>{ const [u,v]=local(px,pz); return u>lot.u0 && u<lot.u1 && v>front && v<lot.v1; }};
   for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){
-    const px=minX+i*STEP, pz=minZ+j*STEP;
-    if(Math.hypot(px-(x-nx*7),pz-(z-nz*7))<34) H[j*NX+i]=Math.min(H[j*NX+i], y-0.5);
+    const px=minX+i*STEP, pz=minZ+j*STEP, [u,v]=local(px,pz);
+    if(u>lot.u0-8 && u<lot.u1+8 && v>front-1 && v<lot.v1+8) H[j*NX+i]=Math.min(H[j*NX+i], y-0.5);
   }
 }
-const nearShop=(px,pz)=>shop && Math.hypot(px-(shop.x-shop.nx*6), pz-(shop.z-shop.nz*6))<30;
+// ground the shop has claimed: no other buildings, trees or name boards on it
+const nearShop=(px,pz)=>{
+  if(!shop) return false;
+  const [u,v]=shop.local(px,pz), {lot,front}=shop;
+  return (u>lot.u0-2 && u<lot.u1+2 && v>front-2 && v<lot.v1+2) || inRing(px,pz,shop.ring);
+};
 function lettering(w,h,paint){
   const c=document.createElement('canvas'); c.width=w; c.height=h; paint(c.getContext('2d'));
   const map=new THREE.CanvasTexture(c); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=8;
@@ -616,55 +668,129 @@ function shopName(g,w,h){
   g.fillStyle='#fff'; g.fillRect(w*0.04,h*0.67,w*0.92,h*0.27);
   g.fillStyle='#12233f'; g.font='italic 700 '+Math.round(h*0.19)+'px Georgia,serif'; g.fillText('Auto Body & Paint',w/2,h*0.81,w*0.86);
 }
+function solid(a,b,y){
+  wallHash.add([a[0],a[2],b[0],b[2],y-2,y+6], Math.min(a[0],b[0])-1, Math.min(a[2],b[2])-1, Math.max(a[0],b[0])+1, Math.max(a[2],b[2])+1);
+}
+// a car that has seen better days
+function wreck(i){
+  const car=makeCar({b:[0,2,3,1,0,3,4,2][i%8], c:[8,9,2,10,4,7,1,5][i%8]%COLORS.length, w:1, r:1, s:0, x:0});
+  const g=car.group, rust=new THREE.Color(0x6e4228);
+  g.traverse(o=>{ if(o.isMesh && o.material.color) o.material.color.lerp(rust, 0.25+(i%3)*0.18); });
+  const gone=car.wheels[i%car.wheels.length]; g.remove(gone.pivot);
+  const [wx,wz]=[gone.pivot.position.x, gone.pivot.position.z];
+  g.rotation.z=(wx<0?1:-1)*0.11; g.rotation.x=(wz>0?1:-1)*0.07;   // sagging on the missing corner
+  const hood=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.07,1.1), new THREE.MeshLambertMaterial({color:0x5b4435}));
+  if(i%2){ hood.position.set(0,1.55,1.75); hood.rotation.x=-0.75; }          // popped open
+  else { hood.position.set(0.5,1.28,1.6); hood.rotation.set(0.15,0.35,0.2); } // bent and loose
+  g.add(hood);
+  return g;
+}
 function buildShop(){
   if(!shop) return;
-  const {at,front,heading,y}=shop;
-  const siding=col(0xbcae8c), groove=col(0xa3967a), trim=col(0x2a2d33), roofc=col(0x383b41), blue=col(0x1c2f7a), glassc=col(0x35506a), shine=col(0xd9b46a), frame=col(0x8a9099), asphalt=col(0x2e3034), curb=col(0xc9c6bd), red=col(0xc92a2a);
+  const {at,front,heading,y,uv,u0,u1,v0,v1,side,yard,lot,ring}=shop;
+  const siding=col(0xbcae8c), groove=col(0xa3967a), trim=col(0x2a2d33), roofc=col(0x383b41), blue=col(0x1c2f7a), glassc=col(0x35506a), shine=col(0xd9b46a), frame=col(0x8a9099), asphalt=col(0x2e3034), curb=col(0xc9c6bd), red=col(0xc92a2a), dirt=col(0x6b5e4c), metal=col(0x9aa1a8);
   const quad=(a,b,c,d,color)=>{ tri(a,b,c,color); tri(a,c,d,color); };
   const slab=(u,v,h,w,tall,deep,color)=>{ const p=at(u,v,h); box(p[0],p[1],p[2],heading,w,tall,deep,color); };
-  const face=(u0,u1,h0,h1,v,color)=>quad(at(u0,v,h0),at(u1,v,h0),at(u1,v,h1),at(u0,v,h1),color);
+  const ground2=(a,b,c,d,color,h=0)=>quad(at(a,c,h),at(b,c,h),at(b,d,h),at(a,d,h),color);
   // lot, curb and footing
-  quad(at(-15,front,0),at(15,front,0),at(15,8,0),at(-15,8,0),asphalt);
-  for(const u of [-15,15]) quad(at(u,front,-2),at(u,8,-2),at(u,8,0),at(u,front,0),curb);
-  for(const u of [-7,3]) slab(u,-8.6,0,3.2,0.18,0.35,curb);
-  // parking spaces painted on the lot
-  for(const u of [-14,-11.2,9,11.6,14.2]) quad(at(u,-13,0.03),at(u+0.14,-13,0.03),at(u+0.14,-8.4,0.03),at(u,-8.4,0.03),curb);
-  // walls and the gable over the front
-  for(const v of [-6,7]){ face(-11,11,0,5,v,siding); tri(at(-11,v,5),at(11,v,5),at(0,v,9.4),siding); }
-  for(const u of [-11,11]) quad(at(u,-6,0),at(u,7,0),at(u,7,5),at(u,-6,5),siding);
-  for(let u=-10.4;u<11;u+=0.75) face(u,u+0.05,0,5+4.4*(1-Math.abs(u)/11),-6.02,groove);
-  // dark roof with a deep overhang and fascia
+  ground2(lot.u0,lot.u1,front,lot.v1,asphalt);
+  for(const u of [lot.u0,lot.u1]) quad(at(u,front,-2),at(u,lot.v1,-2),at(u,lot.v1,0),at(u,front,0),curb);
+  // painted parking spaces: a row along the building and, when there is room, a row by the road
+  const show0=[(u0+u1)/2-Math.min(6,(u1-u0)/4), Math.max(front+3, v0-6)], keep=[shop.local(shop.pad[0],shop.pad[2]), show0];
+  const rowsAt=[[v0-7.5,v0-2.3]]; if(v0-front>=17) rowsAt.push([front+1,front+6.2]);
+  for(const [a,b] of rowsAt){
+    if(a<front+0.5) continue;
+    for(let u=u0; u+2.9<=u1+0.01; u+=2.9){
+      // leave the yellow ring and the display car clear
+      if(keep.some(([ku,kv])=>ku>u-4 && ku<u+6.9 && kv>a-4 && kv<b+4)) continue;
+      for(const e of [u,u+2.9]) ground2(e-0.07,e+0.07,a,b,curb,0.04);
+      ground2(u,u+2.9,b-0.14,b,curb,0.04);
+    }
+  }
+  const H=5;
+  let area=0; uv.forEach(([au,av],i)=>{ const [bu,bv]=uv[(i+1)%uv.length]; area+=(au*bv-bu*av)/2; });
+  const edges=uv.map(([au,av],i)=>{
+    const [bu,bv]=uv[(i+1)%uv.length], L=Math.hypot(bu-au,bv-av)||1, k=area>0?1:-1;
+    const out=[k*(bv-av)/L, -k*(bu-au)/L];
+    const along=[-out[1], out[0]];             // left to right for someone looking at this wall
+    const cu=(au+bu)/2, cv=(av+bv)/2;
+    return {L,out,cu,cv, p:(s,o,h)=>at(cu+along[0]*s+out[0]*o, cv+along[1]*s+out[1]*o, h)};
+  });
+  // the front is the biggest wall facing the road
+  const main=edges.reduce((a,e)=>-e.out[1]*e.L-e.cv*0.2 > -a.out[1]*a.L-a.cv*0.2 ? e : a);
+  for(const e of edges){
+    const {L,p}=e;
+    quad(p(-L/2,0,0),p(L/2,0,0),p(L/2,0,H),p(-L/2,0,H),siding);
+    for(let s=-L/2+0.6;s<L/2-0.2;s+=0.75) quad(p(s,0.02,0),p(s+0.05,0.02,0),p(s+0.05,0.02,H),p(s,0.02,H),groove);
+    quad(p(-L/2,0.12,H-0.3),p(L/2,0.12,H-0.3),p(L/2,0.12,H+0.35),p(-L/2,0.12,H+0.35),trim);
+    solid(p(-L/2,0,0),p(L/2,0,0),y);
+  }
+  const flat=uv.map(([u,v])=>new THREE.Vector2(u,v));
+  for(const f of THREE.ShapeUtils.triangulateShape(flat,[])) tri(...f.map(i=>at(uv[i][0],uv[i][1],H)), roofc);
+  // gable, awning, windows and doors across the front
+  const {L,p,out,cu,cv}=main, gw=Math.min(L,22)/2;
+  tri(p(-gw,0.14,H),p(gw,0.14,H),p(0,0.14,H+4.4),siding);
   for(const k of [-1,1]){
-    quad(at(k*12,-7.4,4.75),at(0,-7.4,9.75),at(0,7.6,9.75),at(k*12,7.6,4.75),roofc);
-    quad(at(k*12,-7.42,4.4),at(0,-7.42,9.4),at(0,-7.42,9.78),at(k*12,-7.42,4.78),trim);
+    quad(p(k*(gw+0.7),0.4,H-0.15),p(0,0.4,H+4.7),p(0,-3,H+4.7),p(k*(gw+0.7),-3,H-0.15),roofc);
+    quad(p(k*(gw+0.7),0.42,H-0.5),p(0,0.42,H+4.35),p(0,0.42,H+4.73),p(k*(gw+0.7),0.42,H-0.12),trim);
   }
-  // blue awning
-  quad(at(-11.3,-6.05,4),at(11.3,-6.05,4),at(11.3,-7.9,3.25),at(-11.3,-7.9,3.25),blue);
-  face(-11.3,11.3,2.85,3.25,-7.9,blue);
-  // storefront windows and the double door
-  const pane=(u0,u1,h0,h1,splits)=>{
-    face(u0-0.14,u1+0.14,h0-0.14,h1+0.14,-6.06,frame); face(u0,u1,h0,h1,-6.09,glassc);
-    face(u0,u1,h0,h0+(h1-h0)*0.3,-6.11,shine);
-    for(let i=1;i<splits;i++){ const u=u0+(u1-u0)*i/splits; face(u-0.06,u+0.06,h0,h1,-6.13,frame); }
+  const aw=L/2+0.2;
+  quad(p(-aw,0.05,4),p(aw,0.05,4),p(aw,1.9,3.25),p(-aw,1.9,3.25),blue);
+  quad(p(-aw,1.9,2.85),p(aw,1.9,2.85),p(aw,1.9,3.25),p(-aw,1.9,3.25),blue);
+  const face=(a,b,h0,h1,o,color)=>quad(p(a,o,h0),p(b,o,h0),p(b,o,h1),p(a,o,h1),color);
+  const pane=(a,b,h0,h1,splits)=>{
+    face(a-0.14,b+0.14,h0-0.14,h1+0.14,0.06,frame); face(a,b,h0,h1,0.09,glassc);
+    face(a,b,h0,h0+(h1-h0)*0.3,0.11,shine);
+    for(let i=1;i<splits;i++){ const s=a+(b-a)*i/splits; face(s-0.06,s+0.06,h0,h1,0.13,frame); }
   };
-  pane(-9.6,-6.8,0.8,2.6,2); pane(-5,-1.6,0.8,2.8,3); pane(1.2,4,0,2.8,2); pane(7.2,10,0.7,2.8,2);
-  const sign=(w,h,mat,u,v,up,turn=0)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat); m.position.set(...at(u,v,up)); m.rotation.y=heading+Math.PI+turn; scene.add(m); };
-  sign(10.5,4.6,lettering(1024,448,g=>shopName(g,1024,448)),0,-6.2,6.3);
+  const k=Math.min(1,(L-1)/21);
+  pane(-9.6*k,-6.8*k,0.8,2.6,2); pane(-5*k,-1.6*k,0.8,2.8,3); pane(1.2*k,4*k,0,2.8,2); pane(7.2*k,10*k,0.7,2.8,2);
+  const sign=(w,h,mat,pos,turn)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat); m.position.set(...pos); m.rotation.y=turn; scene.add(m); };
+  // which way the front wall looks, in world terms
+  const a=at(cu,cv), b=at(cu+out[0],cv+out[1]), turn=Math.atan2(b[0]-a[0], b[2]-a[2]);
+  const sw=Math.min(10.5,gw*1.5);
+  sign(sw,sw*0.44,lettering(1024,448,g=>shopName(g,1024,448)),p(0,0.25,H+1.4),turn);
   // the tall sign on its red pole, out by the road
-  const pv=front+1.8;
-  slab(-10.5,pv,0,0.5,8,0.5,red); slab(-10.5,pv,7.8,6,3,0.35,col(0x14213f));
+  const pv=front+1.8, pu=side>0 ? u0-1.5 : u1+1.5;
+  slab(pu,pv,0,0.5,8,0.5,red); slab(pu,pv,7.8,6,3,0.35,col(0x14213f));
   const board=lettering(768,384,g=>{ g.fillStyle='#14213f'; g.fillRect(0,0,768,384); shopName(g,768,384); });
-  sign(5.7,2.75,board,-10.5,pv-0.2,9.3); sign(5.7,2.75,board,-10.5,pv+0.2,9.3,Math.PI);
-  for(const [u0,v0,u1,v1] of [[-11,-6,11,-6],[11,-6,11,7],[11,7,-11,7],[-11,7,-11,-6]]){
-    const a=at(u0,v0), b=at(u1,v1);
-    wallHash.add([a[0],a[2],b[0],b[2],y-2,y+6], Math.min(a[0],b[0])-1, Math.min(a[2],b[2])-1, Math.max(a[0],b[0])+1, Math.max(a[2],b[2])+1);
+  sign(5.7,2.75,board,at(pu,pv-0.2,9.3),heading+Math.PI); sign(5.7,2.75,board,at(pu,pv+0.2,9.3),heading);
+
+  // the wreck yard: dirt, broken cars, chain link all the way round
+  ground2(yard.u0,yard.u1,yard.v0,yard.v1,dirt,0.03);
+  const c=document.createElement('canvas'); c.width=c.height=64;
+  { const g=c.getContext('2d'); g.strokeStyle='#c3cbd2'; g.lineWidth=5; g.beginPath(); g.moveTo(0,0); g.lineTo(64,64); g.moveTo(64,0); g.lineTo(0,64); g.stroke(); }
+  const link=new THREE.CanvasTexture(c); link.colorSpace=THREE.SRGBColorSpace; link.wrapS=link.wrapT=THREE.RepeatWrapping;
+  const corners=[[yard.u0,yard.v0],[yard.u1,yard.v0],[yard.u1,yard.v1],[yard.u0,yard.v1]];
+  corners.forEach(([au,av],i)=>{
+    const [bu,bv]=corners[(i+1)%4], len=Math.hypot(bu-au,bv-av), n=Math.ceil(len/2.6);
+    for(let j=0;j<n;j++) slab(au+(bu-au)*j/n, av+(bv-av)*j/n, 0, 0.12, 2.4, 0.12, metal);
+    const A=at(au,av), B=at(bu,bv);
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute([A[0],A[1]+0.1,A[2], B[0],B[1]+0.1,B[2], B[0],B[1]+2.3,B[2], A[0],A[1]+0.1,A[2], B[0],B[1]+2.3,B[2], A[0],A[1]+2.3,A[2]],3));
+    const e=len/0.35, t=2.2/0.35;
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0, e,0, e,t, 0,0, e,t, 0,t],2));
+    scene.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:link,transparent:true,alphaTest:0.2,side:THREE.DoubleSide})));
+    quad([A[0],A[1]+2.3,A[2]],[B[0],B[1]+2.3,B[2]],[B[0],B[1]+2.42,B[2]],[A[0],A[1]+2.42,A[2]],metal);
+    solid(A,B,y);
+  });
+  const cols=4, rows=Math.max(2,Math.floor((yard.v1-yard.v0-2)/6.5));
+  for(let i=0;i<rows*cols;i++){
+    if(i%9===5) continue;      // a few gaps, like any yard
+    const u=yard.u0+(i%cols+0.5)*(yard.u1-yard.u0)/cols, v=yard.v0+(Math.floor(i/cols)+0.5)*(yard.v1-yard.v0)/rows;
+    const g=wreck(i); g.position.set(...at(u,v,0.03));
+    g.rotation.order='YXZ'; g.rotation.y=heading+[0.5,-0.35,2.9,1.2,-1.4,0.15,3.4,-0.6][i%8]; scene.add(g);
   }
+  // a pile of old tyres in the corner
+  const tyre=new THREE.TorusGeometry(0.42,0.17,8,16), rubber=new THREE.MeshLambertMaterial({color:0x151515});
+  for(let i=0;i<6;i++){ const m=new THREE.Mesh(tyre,rubber); m.rotation.x=Math.PI/2; m.position.set(...at(yard.u1-1-(i>2?1:0), yard.v1-1, 0.2+(i%3)*0.32)); scene.add(m); }
+
   // a classic on display, like the one out front
   const show=makeCar({b:1,c:9,w:2,r:1,s:2,x:0}).group;
-  show.position.set(...at(-6,-11.5)); show.rotation.y=heading+Math.PI-0.75; scene.add(show);
+  show.position.set(...at(show0[0],show0[1])); show.rotation.y=heading+Math.PI-0.75; scene.add(show);
   // drive onto the yellow ring to work on your car
-  const ring=new THREE.Mesh(new THREE.RingGeometry(3,3.6,40), new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide}));
-  ring.rotation.x=-Math.PI/2; ring.position.set(...at(6,-12,0.06)); scene.add(ring);
+  const loop=new THREE.Mesh(new THREE.RingGeometry(3,3.6,40), new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide}));
+  loop.rotation.x=-Math.PI/2; loop.position.set(shop.pad[0], y+0.06, shop.pad[2]); scene.add(loop);
 }
 
 // ---------- buildings and water ----------
@@ -941,7 +1067,7 @@ async function overturePlaces(){
         let name=q['@name'];
         try{ name = name || JSON.parse(q.names).primary; }catch{}
         // low-confidence listings are often closed or misplaced
-        if(name && !(q.confidence<0.9) && q.operating_status!=='permanently_closed') out.push({name,lat,lon});
+        if(name) out.push({name,lat,lon, weak:q.confidence<0.9 || q.operating_status==='permanently_closed'});
       }
     }));
     return out;
@@ -957,8 +1083,8 @@ function addNames(places){
     if(g) list.push({name:t.name, lat:g.reduce((a,q)=>a+q.lat,0)/g.length, lon:g.reduce((a,q)=>a+q.lon,0)/g.length});
   }
   const used=new Set(), seen=new Set(), key=t=>t.toLowerCase().replace(/&/g,'and').replace(/\b(llc|inc|co|the)\b/g,'').replace(/[^a-z0-9]/g,'');
-  for(const {name,lat,lon} of [...list,...places]){
-    const [x,z]=toXZ(lat,lon), k=key(name); if(!k || seen.has(k) || nearShop(x,z) || /john'?s auto ?body/i.test(name)) continue;
+  for(const {name,lat,lon} of [...list,...places.filter(p=>!p.weak)]){
+    const [x,z]=toXZ(lat,lon), k=key(name); if(!k || seen.has(k) || nearShop(x,z) || /john'?s auto ?body|caliber collision/i.test(name)) continue;
     // nearest building within 30 m; no building, no sign
     let best=null, bd=30;
     for(const b of footprints){ const d=Math.hypot(b.x-x,b.z-z)-b.r; if(d<bd){ bd=d; best=b; } }
@@ -1153,10 +1279,15 @@ async function buildWorld(){
   if(!extra && !overture) document.getElementById('credit').append(' · HOUSES FAILED TO LOAD');
   status('Surveying roads and water...');
   planRoads();
-  placeShop();
   const water = await overtureWater();
   if(!water.length) for(const e of rawMap.elements){ const g=e.geometry; if(e.tags?.natural==='water' && g?.length>3 && g[0].lat===g.at(-1).lat) water.push([g.map(q=>toXZ(q.lat,q.lon))]); }
   water.forEach(addLake);
+  // John's has to be placed before the ground is painted, so the lot can be levelled
+  const places = await overturePlaces();
+  const outlines = overture ? overture.map(h=>h.ring)
+    : extra ? (extra.features||[]).flatMap(f=>(f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[]).map(q=>q[0].map(([lon,lat])=>[lat,lon])))
+    : rawMap.elements.filter(e=>e.tags?.building && e.geometry).map(e=>e.geometry.map(g=>[g.lat,g.lon]));
+  placeShop(outlines, places);
   status('Painting the ground...');
   await buildTerrain();
   drawLakes();
@@ -1190,7 +1321,7 @@ async function buildWorld(){
   status('Planting trees...');
   await addTrees();
   status('Hanging signs...');
-  addNames(await overturePlaces());
+  addNames(places);
   addStreetSigns();
   addStreetFurniture();
   buildBridges();
@@ -1509,11 +1640,38 @@ const STRIPES=['None','White','Black','Red'];
 const EXTRAS=['Spoiler','Light bar','Underglow','Tinted glass'];
 // top speed, pick-up and handling for each style
 const STATS=[[1,1,1],[1.08,1.1,0.9],[0.88,0.85,0.9],[0.92,0.9,0.95],[1.15,1.25,1.15],[1.1,1.4,1.25]];
-const stock=()=>({b:0,c:0,w:0,r:1,s:0,x:0});
-const carCode=c=>[c.b,c.c,c.w,c.r,c.s,c.x].join('.');
+const GRAPHICS=['None','Flames','Race number','Lightning','Checkers',"John's"];
+const stock=()=>({b:0,c:0,w:0,r:1,s:0,x:0,g:0});
+// the graphic rides along with the stripes number, so the server needs no change
+const carCode=c=>[c.b,c.c,c.w,c.r,c.s+STRIPES.length*(c.g||0),c.x].join('.');
 function carFrom(code){
-  const n=String(code||'').split('.').map(Number), top=[STYLES.length,COLORS.length,WHEELS.length,RIDES.length,STRIPES.length,16];
-  return n.length===6 && n.every((v,i)=>Number.isInteger(v) && v>=0 && v<top[i]) ? {b:n[0],c:n[1],w:n[2],r:n[3],s:n[4],x:n[5]} : null;
+  const n=String(code||'').split('.').map(Number), top=[STYLES.length,COLORS.length,WHEELS.length,RIDES.length,STRIPES.length*GRAPHICS.length,16];
+  return n.length===6 && n.every((v,i)=>Number.isInteger(v) && v>=0 && v<top[i]) ? {b:n[0],c:n[1],w:n[2],r:n[3],s:n[4]%STRIPES.length,x:n[5],g:Math.floor(n[4]/STRIPES.length)} : null;
+}
+const decals=new Map();
+function decal(kind){
+  if(decals.has(kind)) return decals.get(kind);
+  const c=document.createElement('canvas'); c.width=512; c.height=128; const g=c.getContext('2d');
+  const shape=(color,pts)=>{ g.fillStyle=color; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p)); g.closePath(); g.fill(); };
+  if(kind===1){        // flames licking back from the front (drawn with the front on the right)
+    shape('#e3261b',[[512,8],[380,22],[150,14],[300,46],[30,52],[280,72],[90,104],[330,96],[230,124],[512,118]]);
+    shape('#ff8a12',[[512,26],[400,38],[230,34],[350,56],[150,64],[340,78],[220,96],[400,92],[512,104]]);
+    shape('#ffd92e',[[512,44],[440,52],[330,52],[420,66],[290,76],[430,82],[512,88]]);
+  } else if(kind===2){ // a roundel with a number on it
+    g.fillStyle='#fff'; g.beginPath(); g.arc(256,64,60,0,7); g.fill();
+    g.fillStyle='#111'; g.font='900 82px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('63',256,70);
+  } else if(kind===3){
+    shape('#111',[[20,40],[250,28],[215,62],[500,20],[270,104],[300,70],[20,100],[150,62]]);
+    shape('#ffe324',[[50,48],[222,38],[190,72],[450,34],[282,90],[320,58],[70,88],[180,56]]);
+  } else if(kind===4){
+    for(let i=0;i<16;i++) for(let j=0;j<3;j++){ g.fillStyle=(i+j)%2?'#fff':'#111'; g.fillRect(i*32,16+j*32,32,32); }
+  } else {
+    g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round';
+    g.font='italic 900 92px Georgia,serif'; g.lineWidth=12; g.strokeStyle='#fff'; g.strokeText("John's",256,54); g.fillStyle='#1d55b5'; g.fillText("John's",256,54);
+    g.fillStyle='#12233f'; g.fillRect(96,100,320,24); g.fillStyle='#fff'; g.font='italic 700 21px Georgia,serif'; g.fillText('Auto Body & Paint',256,113);
+  }
+  const map=new THREE.CanvasTexture(c); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=4;
+  decals.set(kind,map); return map;
 }
 function makeCar(cfg){
   const group=new THREE.Group(), chassis=new THREE.Group(), wheels=[]; group.add(chassis);
@@ -1588,6 +1746,17 @@ function makeCar(cfg){
   if(cfg.s) for(const [z1,y1,z2,y2] of stripes) for(const x of [-0.27,0.27]){
     const L=Math.hypot(z2-z1,y2-y1), m=block(0.2,0.025,L,[0,0xffffff,0x0b0b0b,0xd91e2a][cfg.s],x,(y1+y2)/2+0.01,(z1+z2)/2);
     m.rotation.x=Math.atan((y2-y1)/(z1-z2));
+  }
+  if(cfg.g){             // the same picture on both sides, reading the right way round on each
+    const side=bike ? 0.245 : half===1.1 ? 1.075 : cfg.b===4 ? 1.085 : 1.05;
+    const [long,tall,y,z]=bike ? [0.66,0.3,0.99,0.22] : [2.5,0.62,cfg.b===4?0.72:0.86,0];
+    for(const k of [-1,1]){
+      const geo=new THREE.PlaneGeometry(long,tall);
+      // flames start at the front: flip them on the side where the front is to the viewer's left
+      if(k>0 && cfg.g===1){ const uv=geo.attributes.uv; for(let i=0;i<uv.count;i++) uv.setX(i,1-uv.getX(i)); }
+      const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:decal(cfg.g),transparent:true,depthWrite:false}));
+      m.position.set(k*side,y,z); m.rotation.y=k*Math.PI/2; chassis.add(m);
+    }
   }
   if(cfg.x&1){ const w=bike?0.7:1.8; for(const x of [-w/3,w/3]) block(0.08,0.34,0.12,0x14161a,x,deck+0.17,tail+0.15); block(w,0.08,0.42,paint,0,deck+0.36,tail+0.1); }
   if(cfg.x&2){
@@ -1984,7 +2153,7 @@ function drawGarage(){
     d.firstChild.textContent=name; d.querySelector('u').style.width=Math.min(100,v/1.45*100)+'%'; stats.append(d);
   }
   const box=$('garageRows'), scrolled=box.scrollTop;
-  box.replaceChildren(row('Style',STYLES,'b'), row('Color',COLORS,'c'), row('Wheels',WHEELS,'w'), row('Height',RIDES,'r'), row('Stripes',STRIPES,'s'), row('Extras',EXTRAS,'x'), stats);
+  box.replaceChildren(row('Style',STYLES,'b'), row('Color',COLORS,'c'), row('Wheels',WHEELS,'w'), row('Height',RIDES,'r'), row('Stripes',STRIPES,'s'), row('Graphics',GRAPHICS,'g'), row('Extras',EXTRAS,'x'), stats);
   box.scrollTop=scrolled;
 }
 function openGarage(){
