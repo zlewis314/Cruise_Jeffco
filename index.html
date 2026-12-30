@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V2.5</title>
+<title>Cruise JeffCo V2.6</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -101,7 +101,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V2.5</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V2.6</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -119,10 +119,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V2.5</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V2.6</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V2.5.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V2.6.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -825,10 +825,9 @@ const SPOTS={
   mural: {e:36,  n:25, w:[20,34], d:[13,22], find:/cactus pete/i},
   circle:{e:40,  n:-30, find:/circle ?k/i},
   blue:  {e:82,  n:24, w:[13,17], d:[8,11]},
-  market:{e:125, n:22, w:[15,22], d:[9,13], find:/herrell/i},
-  yellow:{e:165, n:24, w:[15,20], d:[10,14]},
+  flowers:{e:122, n:22, w:[15,22], d:[9,13]},
 };
-const MAIN_NAMES=/go ?health|urgent care|\bmobil\b|on the run|cactus pete|circle ?k|herrell/i;
+const MAIN_NAMES=/go ?health|urgent care|\bmobil\b|on the run|cactus pete|circle ?k|herrell|magnolia|hair on main|baked|brewed|hearth|storage rentals|hopson|lucky dough/i;
 let main=null;
 function placeMain(rings, places){
   const lines=re=>rawMap.elements.filter(e=>WIDTH[e.tags?.highway] && re.test(e.tags.name||'')).map(e=>({line:profiles.get(e.id ?? e)||[], half:WIDTH[e.tags.highway]/2, tags:e.tags}));
@@ -851,7 +850,7 @@ function placeMain(rings, places){
   const spine=[];
   for(const m of mains) for(let i=1;i<m.line.length;i++){
     const a=m.line[i-1], b=m.line[i], k=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2)||1;
-    for(let j=0;j<k;j++){ const t=j/k, x=a[0]+(b[0]-a[0])*t, z=a[1]+(b[1]-a[1])*t, [e,n]=rel(x,z); if(e>-190 && e<230 && Math.abs(n)<60) spine.push({e,n,y:a[2]+(b[2]-a[2])*t,half:m.half}); }
+    for(let j=0;j<k;j++){ const t=j/k, x=a[0]+(b[0]-a[0])*t, z=a[1]+(b[1]-a[1])*t, [e,n]=rel(x,z); if(e>-190 && e<420 && Math.abs(n)<60) spine.push({e,n,y:a[2]+(b[2]-a[2])*t,half:m.half}); }
   }
   // the outside edges of Main at a given distance from the corner
   const edge=(e,side)=>{ let best=null; for(const p of spine) if(Math.abs(p.e-e)<2.5){ const v=p.n+side*p.half; if(!best || side*v>side*best.n) best={n:v,y:p.y}; } return best; };
@@ -883,25 +882,61 @@ function placeMain(rings, places){
     for(const step of [-w/2,0,w/2]){ const m=edge(e+step, n>=0?1:-1); if(m){ const near=Math.abs(n)-d/2, need=Math.abs(m.n)+4; if(near<need) n+=(n>=0?1:-1)*(need-near); } }
     sites[key]={e,n,w,d};
   }
+  // downtown is measured off the real cross streets and tracks, so it lines up with the map
+  const meets=(re,from,to,want)=>{
+    let best=null, bd=18**2;
+    for(const r of lines(re)) for(const q of r.line){ const [e,n]=rel(q[0],q[1]); if(e<from||e>to) continue; for(const p of spine) if(Math.abs(p.e-e)<3){ const d=(p.n-n)**2+(p.e-e)**2; if(d<bd){ bd=d; best=e; } } }
+    return best ?? want;
+  };
+  const e1=meets(/^(north |n\.? )?(1st|first)\b/i,150,320,225), eW=meets(/white st/i,e1+20,e1+85,e1+45);
+  let eR=null;
+  for(const w of rawMap.elements) if(w.tags?.railway==='rail' && w.geometry) for(let i=1;i<w.geometry.length;i++){
+    const a=rel(...toXZ(w.geometry[i-1].lat,w.geometry[i-1].lon)), b=rel(...toXZ(w.geometry[i].lat,w.geometry[i].lon));
+    if(a[1]*b[1]>0 || a[1]===b[1]) continue;
+    const e=a[0]+(b[0]-a[0])*(-a[1])/(b[1]-a[1]); if(e>e1+25 && e<e1+110 && (eR===null || e<eR)) eR=e;
+  }
+  eR??=eW+16;
+  const east=eR+66;
+  // street fronts: side 1 is north of Main, -1 south; `back` is how far the front sits behind the pavement
+  const front=(key,e,side,w,d,back=3.4)=>{ const m=edge(e,side); const reach=m?Math.abs(m.n):6; sites[key]={e,n:side*(reach+back+d/2),w,d,side}; };
+  front('magnolias', Math.min(167,e1-42), 1,16,13);
+  front('hair',      e1-14,              1,14,11);
+  front('herrells',  (e1+eW)/2,          1,Math.min(Math.max(eW-e1-13,18),32),14);
+  front('baked',     e1+12,             -1, 9,14);
+  front('hearth',    eR-16,             -1,14,15);
+  front('storage',   eR+42,              1,17,11,19);
+  front('lumber',    eR+40,             -1,24,34,6);
+  for(const key of ['magnolias','hair','herrells','baked','hearth','storage','lumber']){
+    const t=sites[key];
+    for(const b of outlines){ const [e,n]=rel(...b.c); if(Math.abs(e-t.e)<t.w/2+4 && Math.abs(n-t.n)<t.d/2+4) taken.add(b.r); }
+  }
   // paved lots run from the street back to each business
   const ground0=(e,n)=>ground(...at(e,n));
   const lot=(e0,e1,side,far)=>{
     const m=edge((e0+e1)/2,side) || {n:side*6,y:o.y};
     lots.push({e0,e1,n0:Math.min(m.n,side*far),n1:Math.max(m.n,side*far),y:m.y+0.12});
   };
-  const {mobil,circle,urgent,run,market}=sites;
+  const {mobil,circle,urgent,run,flowers}=sites;
   lot(Math.min(mobil.e-18,run.e-run.w/2-2), mobil.e+17, 1, Math.max(mobil.n+10, run.n+run.d/2+2));
   lot(circle.e-18, circle.e+20, -1, Math.abs(circle.n)+31);
   lots.push({e0:urgent.e-urgent.w/2-4, e1:urgent.e+urgent.w/2+4, n0:urgent.n-urgent.d/2-24, n1:urgent.n+urgent.d/2+2, y:ground0(urgent.e,urgent.n-urgent.d/2-8)+0.1});
-  lot(market.e-market.w/2-2, market.e+market.w/2+2, 1, market.n-market.d/2+1);
+  lot(flowers.e-flowers.w/2-2, flowers.e+flowers.w/2+2, 1, flowers.n-flowers.d/2+1);
+  // parking beside the downtown storefronts
+  const park=(e0,e1_,side,far,kind)=>{ if(e1_-e0<5) return; lot(e0,e1_,side,far); const l=lots.at(-1); l.kind=kind; l.side=side; };
+  const {magnolias:mg,hair,herrells,baked,hearth,storage}=sites;
+  park(mg.e-mg.w/2-13, mg.e-mg.w/2-1, 1, 30, 'stripes');
+  park(mg.e+mg.w/2+2, hair.e-hair.w/2-1.5, 1, 32, 'stripes');
+  park(baked.e+baked.w/2+1, hearth.e-hearth.w/2-1, -1, 34, 'stripes');
+  park(baked.e-baked.w/2-12, baked.e-baked.w/2-3.5, -1, 30, 'stripes');
+  park(storage.e-storage.w/2-12, storage.e+storage.w/2+4, 1, Math.abs(storage.n)+7, 'gravel');
   const inLot=(e,n,m=0)=>lots.find(l=>e>l.e0-m && e<l.e1+m && n>l.n0-m && n<l.n1+m);
   const claimed=(x,z)=>{
     const [e,n]=rel(x,z);
     if(inLot(e,n,1)) return true;
     return Object.values(sites).some(t=>t.w && Math.abs(e-t.e)<t.w/2+2 && Math.abs(n-t.n)<t.d/2+2);
   };
-  const view=(x,z)=>{ const [e,n]=rel(x,z); return [urgent,mobil,sites.run,circle].some(t=>Math.abs(e-t.e)<(t.w||30)/2+4 && n*t.n>0 && Math.abs(n)<Math.abs(t.n)); };
-  main={o,at,rel,edge,spine,sites,lots,taken,claimed,inLot,view,ex,ez,nx,nz,east:Math.atan2(ex,ez)};
+  const view=(x,z)=>{ const [e,n]=rel(x,z); if(e>12 && e<east && Math.abs(n)<22) return true; return [urgent,mobil,sites.run,circle].some(t=>Math.abs(e-t.e)<(t.w||30)/2+4 && n*t.n>0 && Math.abs(n)<Math.abs(t.n)); };
+  main={o,at,rel,edge,spine,sites,lots,taken,claimed,inLot,view,e1,eW,eR,east,ex,ez,nx,nz,heading:Math.atan2(ex,ez)};
   // level the ground under each lot
   for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){
     const [e,n]=rel(minX+i*STEP, minZ+j*STEP), l=inLot(e,n,STEP*1.2);
@@ -940,10 +975,10 @@ function mural(g,w,h){
 
 function buildMain(){
   if(!main) return;
-  const {o,at,rel,edge,sites,lots,east,ex,ez,nx,nz}=main;
+  const {o,at,rel,edge,sites,lots,east,ex,ez,nx,nz,heading,e1,eR}=main;
   const C=col;
   // a box lined up with the street: e,n centre, w along Main, d across it
-  const slab=(e,n,y,w,h,d,color)=>{ const [x,z]=at(e,n); box(x,y,z,east,d,h,w,color); };
+  const slab=(e,n,y,w,h,d,color)=>{ const [x,z]=at(e,n); box(x,y,z,heading,d,h,w,color); };
   const wall=(e,n,y,w,d,h=4)=>{
     const c=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>at(e+a*w/2,n+b*d/2));
     c.forEach((a,i)=>{ const b=c[(i+1)%4]; wallHash.add([a[0],a[1],b[0],b[1],y-1,y+h], Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])); });
@@ -958,7 +993,13 @@ function buildMain(){
     const a=p(-w/2,-d/2,0), b=p(w/2,-d/2,0), c=p(w/2,d/2,0), f=p(-w/2,d/2,0), r=w*ridge/2, l=p(-r,0,rise), m=p(r,0,rise);
     tri(a,b,m,color); tri(a,m,l,color); tri(c,f,l,color); tri(c,l,m,color); tri(b,c,m,color); tri(f,a,l,color);
   };
-  for(const l of lots) flat(l.e0,l.e1,l.n0,l.n1,l.y,C(0x8b8a86));
+  for(const l of lots){
+    flat(l.e0,l.e1,l.n0,l.n1,l.y,C(l.kind==='gravel'?0x9b968c:l.kind==='stripes'?0x45474b:0x8b8a86));
+    if(l.kind!=='stripes') continue;
+    const back=l.side>0?l.n1:l.n0;
+    for(let e=l.e0+0.6;e<l.e1-0.3;e+=2.8) flat(e,e+0.12,Math.min(back,back-l.side*5),Math.max(back,back-l.side*5),l.y+0.03,WHITE);
+    for(let n=8;n<Math.abs(back)-10;n+=2.8) flat(l.e0+0.3,l.e0+5,l.side*n-0.06,l.side*n+0.06,l.y+0.03,WHITE);
+  }
   const base=(t,side)=>{ const m=edge(t.e,side); return main.inLot(t.e,t.n)?.y ?? Math.max(ground(...at(t.e,t.n)), m?m.y-0.5:-1e9); };
 
   // ----- Mercy-GoHealth strip mall -----
@@ -1001,6 +1042,8 @@ function buildMain(){
   { const t=sites.circle, y=base(t,-1);
     station(t,-1,{fascia:C(0xc4161c),stripe:C(0xf08a1d),title:'CIRCLE K',titleFg:'#ffffff',cw:22,cd:12});
     pylon(t.e-14,-1,y,'CIRCLE K','#b51218','#ffffff',8.5);
+    for(const u of [t.e+15,t.e+17.5]){ const m=edge(u,-1); if(m) slab(u,m.n-2,y,0.3,15,0.3,C(0xe6e6e6)); }
+    { const m=edge(t.e+16,-1); if(m) for(const face of ['n','w']) put(t.e+16,m.n-2,y+15.8,face,3.6,2.2,words('CIRCLE K','#c4161c','#ffffff'),true); }
     const n=t.n-19, f=n+6;
     slab(t.e+2,n,y-1,24,5,12,C(0xd7cdb9)); slab(t.e+2,n,y+4,24.4,0.9,12.4,C(0xc4161c));
     slab(t.e+2,f+0.1,y,13,2.8,0.1,C(0x26333f));
@@ -1036,83 +1079,251 @@ function buildMain(){
     wall(e,n,y,w,d,4);
     for(const u of [e-w*0.5,e-w*0.5+1.2]){ const m=edge(u,1); if(m){ slab(u,m.n+1.1,y,0.1,1.1,0.1,DARK); slab(u,m.n+1.1,y+1.1,0.3,0.3,0.5,DARK); } }
   }
-  // ----- Herrell's Market -----
-  { const t=sites.market, y=base(t,1), {e,n,w,d}=t, f=n-d/2;
+  // ----- flower stand -----
+  { const t=sites.flowers, y=base(t,1), {e,n,w,d}=t, f=n-d/2;
     slab(e,n,y-1,w,4.4,d,C(0x6b3b2c)); hip(e,n,y+3.4,w+0.8,d+0.8,1.5,C(0x3f3a36),0.85);
     slab(e,f-1.4,y+2.7,w,0.16,2.8,C(0x5f7f5a)); for(let k=0;k<=4;k++) slab(e-w/2+0.2+k*(w-0.4)/4,f-2.7,y,0.18,2.7,0.18,C(0x5a3a26));
-    put(e,f-2.85,y+3.3,'s',9,1,words("HERRELL'S MARKET",'#2f4a2c','#f4ead2'));
-    // tables of flowers
     const blooms=[0xd83a55,0xe9719c,0xf2c230,0xf4f0e8,0x8c4fb8,0xe8622c];
     for(let k=0;k<14;k++){ const u=e-w/2+0.8+k*(w-1.6)/13, m=f-1.1-(k%2)*0.9; slab(u,m,y,0.8,0.7,0.7,C(0x6e5136)); for(let j=0;j<3;j++) slab(u-0.25+j*0.25,m+(j%2)*0.15,y+0.7,0.28,0.35+(k+j)%3*0.1,0.3,C(j?blooms[(k+j)%6]:0x3f7a3a)); }
     wall(e,n,y,w,d,4);
   }
-  // ----- the yellow two-storey with the dark roof -----
-  { const t=sites.yellow, y=base(t,1), {e,n,w,d}=t, f=n-d/2, butter=C(0xe6d28c), trim=C(0xf5f1e4), roof=C(0x34353a);
-    slab(e,n,y-1,w,7.6,d,butter); hip(e,n,y+6.6,w+0.9,d+0.9,3,roof,0.55);
-    slab(e-w/2-3,n+1,y-1,6,4.6,d*0.7,butter); hip(e-w/2-3,n+1,y+3.6,6.6,d*0.7+0.8,2,roof,0.4);
-    slab(e,f-0.06,y+3.2,w,0.25,0.14,trim);
-    for(let k=0;k<4;k++){ const u=e-w/2+(k+0.5)*w/4; for(const h of [0.7,4.1]){ slab(u,f-0.04,y+h,1.6,2,0.08,trim); slab(u,f-0.09,y+h+0.15,1.3,1.65,0.06,C(0x33465c)); } slab(u-w/8,f-0.12,y,0.25,6.6,0.2,trim); }
+
+  // ----- downtown storefronts -----
+  const BLACK=C(0x1c1d20), GLASSD=C(0x2c3e52), CREAM=C(0xf4f0e4), WOOD=C(0x7a5434);
+  const pt=(e,n,h)=>{ const [x,z]=at(e,n); return [x,h,z]; };
+  // a roof whose gable end faces Main, walls filled in under it
+  const gable=(t,y,rise,roof,end,over=0.5)=>{
+    const {e,n,w,d}=t, a=e-w/2, b=e+w/2, p=n-d/2, q=n+d/2;
+    for(const m of [p,q]) tri(pt(a,m,y),pt(b,m,y),pt(e,m,y+rise),end);
+    for(const [u,v] of [[a-over,e],[b+over,e]]){
+      tri(pt(u,p-over,y),pt(v,p-over,y+rise+0.12),pt(v,q+over,y+rise+0.12),roof);
+      tri(pt(u,p-over,y),pt(v,q+over,y+rise+0.12),pt(u,q+over,y),roof);
+    }
+  };
+  // windows along the wall that faces the street; `at` are offsets along it
+  const windows=(t,y,list,w,h,frame,arch)=>{
+    const s=t.side, f=t.n-s*t.d/2;
+    for(const u of list){
+      slab(t.e+u,f-s*0.04,y-0.08,w+0.24,h+0.16,0.08,frame); slab(t.e+u,f-s*0.09,y,w,h,0.06,GLASSD);
+      slab(t.e+u,f-s*0.13,y,0.07,h,0.04,frame); slab(t.e+u,f-s*0.13,y+h*0.5,w,0.07,0.04,frame); slab(t.e+u,f-s*0.14,y-0.14,w+0.45,0.12,0.22,frame);
+      if(arch){ slab(t.e+u,f-s*0.1,y+h+0.08,w*0.85,0.18,0.14,frame); slab(t.e+u,f-s*0.1,y+h+0.26,w*0.5,0.14,0.14,frame); }
+    }
+  };
+  const door=(t,y,u,w,color)=>{ const s=t.side, f=t.n-s*t.d/2; slab(t.e+u,f-s*0.06,y,w+0.24,2.55,0.1,CREAM); slab(t.e+u,f-s*0.12,y,w,2.4,0.08,color); slab(t.e+u,f-s*0.17,y+1.1,0.05,1.1,0.03,CREAM); };
+  const bench=(e,n,y,side)=>{ slab(e,n,y+0.45,1.6,0.1,0.55,WOOD); slab(e,n+side*0.25,y+0.55,1.6,0.55,0.08,WOOD); for(const a of [-0.7,0.7]) slab(e+a,n,y,0.1,0.45,0.5,BLACK); };
+  const bush=(e,n,y,r)=>{ slab(e,n,y,r*1.6,r,r*1.6,C(0x35603a)); slab(e,n,y+r,r*1.2,r*0.8,r*1.2,C(0x3f6e40)); slab(e,n,y+r*1.8,r*0.7,r*0.6,r*0.7,C(0x4a7c46)); };
+  const flag=(e,n,y,h)=>{
+    slab(e,n,y,0.14,h,0.14,C(0xd9dce0));
+    for(let k=0;k<7;k++) for(const face of [0.03,-0.03]) flat2(e+0.08,e+2.1,n+face,y+h-1.3+k*0.18,0.18,C(k%2?0xf2f2f2:0xb3202c));
+    for(const face of [0.05,-0.05]) flat2(e+0.08,e+0.95,n+face,y+h-0.58,0.54,C(0x23346b));
+  };
+  // an upright panel running along the street
+  const flat2=(e0,e1_,n,y,h,color)=>{ tri(pt(e0,n,y),pt(e1_,n,y),pt(e0,n,y+h),color); tri(pt(e0,n,y+h),pt(e1_,n,y),pt(e1_,n,y+h),color); };
+
+  // Magnolias: yellow two-storey, white trim, arched windows downstairs, purple doors
+  { const t=sites.magnolias, y=base(t,1), {e,n,w,d}=t, f=n-d/2, butter=C(0xe9cf78), roof=C(0x34353a);
+    slab(e,n,y-1,w,8,d,butter); gable(t,y+7,3.4,roof,CREAM);
+    slab(e,f-0.45,y+3.45,w+0.7,0.3,0.9,CREAM); slab(e,f-0.06,y+6.85,w+0.3,0.3,0.14,CREAM);
+    for(const u of [-0.5,-0.32,-0.1,0.14,0.32,0.5]) slab(e+u*(w-0.3),f-0.12,y,0.28,6.9,0.18,CREAM);
+    windows(t,y+4.3,[-w*0.21,w*0.02,w*0.23,w*0.41],1.1,1.9,CREAM);
+    windows(t,y+0.8,[-w*0.41,-w*0.21,w*0.23,w*0.41],1.7,1.8,CREAM,true);
+    door(t,y,w*0.02,2.2,C(0x3d2a4d)); put(e+w*0.02,f-0.2,y+2.9,'s',1.4,0.45,words('1027','#f4f0e4','#2a2a2a'));
+    // sign on its posts by the parking lot, under a shade tree
+    const sx=e-w/2-2.5; for(const a of [-0.9,0.9]) slab(sx+a,f-1.6,y,0.12,2.3,0.12,BLACK);
+    put(sx,f-1.6,y+1.75,'s',2.3,1.3,words('Magnolias\nSALON & SPA','#1f2024','#f1ead6','italic 700'),true);
+    slab(sx-1.5,f+0.5,y,0.45,3.6,0.45,C(0x5a422e)); for(const [r,h] of [[4.2,3.2],[5,4.6],[3.6,6.2],[2,7.6]]) slab(sx-1.5,f+0.5,y+h,r,1.6,r,C(h>5?0x4f8443:0x43753b));
+    for(let u=w/2+1;u<w/2+9;u+=0.45) slab(e+u,f-1,y,0.06,1.1,0.06,BLACK);
+    slab(e+w/2+5,f-1,y+1.05,8,0.07,0.07,BLACK);
+    wall(e,n,y,w,d,8);
+  }
+  // Hair on Main: white brick, black mansard over the two-storey half
+  { const t=sites.hair, y=base(t,1), {e,n,w,d}=t, f=n-d/2, white=C(0xe9e6df), dark=C(0x2b2a2c);
+    const lw=w*0.52, rw=w-lw, le=e-w/2+lw/2, re=e+w/2-rw/2;
+    slab(le,n,y-1,lw,5.6,d,white); slab(le,n,y+4.6,lw+0.2,0.16,d+0.2,dark);
+    slab(re,n,y-1,rw,7.8,d,white);
+    { const a=re-rw/2-0.35, b=re+rw/2+0.35, p=f-0.35, q=n+d/2+0.35, k=0.8, lo=y+6.7, hi=y+9.1;
+      const c=[[a,p],[b,p],[b,q],[a,q]], u=[[a+k,p+k],[b-k,p+k],[b-k,q-k],[a+k,q-k]];
+      for(let i=0;i<4;i++){ const j=(i+1)%4; tri(pt(...c[i],lo),pt(...c[j],lo),pt(...u[i],hi),dark); tri(pt(...u[i],hi),pt(...c[j],lo),pt(...u[j],hi),dark); }
+      tri(pt(...u[0],hi),pt(...u[1],hi),pt(...u[2],hi),dark); tri(pt(...u[0],hi),pt(...u[2],hi),pt(...u[3],hi),dark); }
+    windows(t,y+0.9,[-w/2+lw*0.3,-w/2+lw*0.72],1.2,2.1,dark,true);
+    windows(t,y+4.5,[w/2-rw*0.55,w/2-rw*0.15],0.9,1.7,dark,true);
+    slab(re-0.4,f-0.06,y,3.4,2.9,0.1,dark); slab(re-1.3,f-0.13,y+0.6,1.4,2,0.04,GLASSD); slab(re+0.5,f-0.13,y+0.6,1.4,2,0.04,GLASSD);
+    slab(re,f-0.6,y+3.1,rw,0.14,1.2,dark);
+    for(const u of [-0.34,0,0.34]){ slab(re+u*rw,f-0.45,y+4.1+1.9,0.08,0.08,0.9,BLACK); slab(re+u*rw,f-0.85,y+5.75,0.45,0.28,0.45,BLACK); }
+    put(re+0.5,f-0.2,y+1.9,'s',1.2,0.7,words('Hair On Main','#f4f0e4','#2a2a2a','italic 700'));
+    wall(e,n,y,w,d,8);
+  }
+  // Herrell's Market: grey siding upstairs, brick and glass below a shingled awning
+  { const t=sites.herrells, y=base(t,1), {e,n,w,d}=t, f=n-d/2, grey=C(0x8b8d94), brick=C(0xb4694a);
+    slab(e,n,y-1,w,4,d,brick); slab(e,n,y+3,w,4.6,d,grey); slab(e,n,y+7.6,w+0.3,0.3,d+0.3,C(0xd9d9d6));
+    { const a=e-w/2, b=e+w/2; tri(pt(a,f,y+4),pt(b,f,y+4),pt(a,f-1.5,y+3.1),C(0x4b4c52)); tri(pt(a,f-1.5,y+3.1),pt(b,f,y+4),pt(b,f-1.5,y+3.1),C(0x4b4c52)); }
+    slab(e,f-1.5,y+2.9,w,0.22,0.12,CREAM);
+    windows(t,y+4.9,[-0.4,-0.2,0,0.2,0.4].map(k=>k*w),1.1,1.8,CREAM);
+    slab(e,f-0.06,y+2.25,w-0.6,0.55,0.1,GLASSD);
+    slab(e,f-0.08,y,5.6,2.3,0.1,C(0x9a9ca0)); for(const u of [-2,-0.7,0.7,2]) slab(e+u,f-0.14,y+0.05,1.15,2.15,0.04,GLASSD);
+    for(const u of [-2,2]) put(e+u,f-0.2,y+1.45,'s',1.05,0.8,words("Herrell's\nMarket",null,'#ffffff','italic 700'));
+    put(e+w/2-3.2,f-0.14,y+1.4,'s',3,1.7,words("HERRELL'S MARKET\nDELI  GROCERY\nPRODUCE  MEAT",'#f3f1ea','#27406e'));
+    put(e,f-1.6,y+3.35,'s',7,0.7,words("HERRELL'S MARKET",'#27406e','#ffffff'));
+    slab(e-3.6,f-1.2,y,0.6,1.1,0.4,BLACK);
+    wall(e,n,y,w,d,7);
+  }
+  // Baked & Brewed, 1918: brick front, tan siding and gable above, balcony with bunting, old tractor
+  { const t=sites.baked, y=base(t,-1), {e,n,w,d}=t, f=n+d/2, brick=C(0x9c4d35), tan=C(0xcdb992), buff=C(0xd8c48e), dark=C(0x33302d);
+    slab(e,n,y-1,w,5.4,d,brick); slab(e,n,y+4.4,w,3.2,d,tan); gable(t,y+7.6,2.8,dark,tan,0.4);
+    slab(e,f+0.05,y+3.3,w-1,1.2,0.1,buff);
+    { tri(pt(e-2.4,f+0.12,y+4.4),pt(e+2.4,f+0.12,y+4.4),pt(e,f+0.12,y+5.7),brick); }
+    put(e,f+0.18,y+4.75,'n',1.3,0.5,words('1918',null,'#f4f0e4'));
+    put(e,f+0.16,y+3.85,'n',5,0.9,words('Baked & Brewed','#f5f0e2','#3b2b45','italic 800'));
+    slab(e,f+0.7,y+2.95,w-1.4,0.14,1.4,BLACK);
+    windows(t,y+5.3,[-w*0.22,w*0.25],1,1.5,CREAM); windows(t,y+1,[w*0.12],2.8,1.7,CREAM);
+    door(t,y,-w*0.3,1.1,CREAM);
+    for(let k=0;k<3;k++) slab(e-w*0.3,f+1.2-k*0.35,y,2,0.18*(k+1),0.4,C(0xb9b4a8));
+    bench(e+w*0.1,f+0.7,y,-1);
+    // balcony on the side, with red white and blue bunting
+    const bx=e+w/2+1.2; slab(bx,f-0.9,y+4.3,2.4,0.16,1.8,WOOD); slab(bx+1,f-0.1,y,0.16,4.3,0.16,WOOD);
+    for(let k=0;k<=6;k++) slab(bx-1.1+k*0.37,f,y+4.45,0.08,0.9,0.08,CREAM); slab(bx,f,y+5.35,2.4,0.08,0.1,CREAM);
+    for(const [a,c] of [[-0.7,0xb3202c],[0,0xf2f2f2],[0.7,0x23346b]]) tri(pt(bx+a-0.35,f+0.08,y+4.9),pt(bx+a+0.35,f+0.08,y+4.9),pt(bx+a,f+0.08,y+4.35),C(c));
+    // the red tractor out front
+    const tx=e+w/2+1.6, tz=f+1.6, red=C(0xa8241c);
+    slab(tx,tz,y+0.55,2,0.55,0.7,red); slab(tx+0.7,tz,y+1.1,0.9,0.35,0.55,red); slab(tx+1,tz,y+1.45,0.12,0.7,0.12,BLACK); slab(tx-0.6,tz,y+1.1,0.35,0.55,0.35,BLACK);
+    for(const a of [-0.45,0.45]){ slab(tx-0.65,tz+a,y,1.2,1.2,0.28,BLACK); slab(tx+0.8,tz+a,y,0.7,0.7,0.2,BLACK); slab(tx-0.65,tz+a*1.35,y+0.45,0.35,0.3,0.06,red); }
+    flag(e+w/2+3.6,f+0.6,y,4.5);
+    wall(e,n,y,w,d,8);
+  }
+  // Hearth & Home: white board-and-batten, brown gable, deep porch by the tracks
+  { const t=sites.hearth, y=base(t,-1), {e,n,w,d}=t, f=n+d/2, white=C(0xecebe4), brown=C(0x5b4334), tin=C(0x7d5340);
+    slab(e,n,y-1,w,7.6,d,white); gable(t,y+6.6,3.1,C(0x3c332e),brown,0.45);
+    for(let u=-w/2+0.5;u<w/2;u+=0.75) slab(e+u,f+0.03,y+3.6,0.07,3,0.06,C(0xd2d0c8));
+    put(e,f+0.12,y+6.3,'n',3.6,1.3,words('Hearth & Home\nSTUDIO','#f4f0e4','#3b3330','italic 700'));
+    put(e,f+0.1,y+8.4,'n',0.8,0.8,(g,a,b)=>{ g.fillStyle='#d9d6cc'; g.beginPath(); g.arc(a/2,b/2,a/2,0,7); g.fill(); g.fillStyle='#8a847a'; for(let k=1;k<5;k++) g.fillRect(a*0.15,b*k/5,a*0.7,3); });
+    windows(t,y+4.2,[-w*0.32,-w*0.09,w*0.09,w*0.3],1,1.6,C(0x3a3d42));
+    windows(t,y+1,[-w*0.3,w*0.33],2,1.4,brown); door(t,y,w*0.04,1.1,brown);
+    { const a=e-w/2-0.5, b=e+w/2+0.5; tri(pt(a,f,y+3.6),pt(b,f,y+3.6),pt(a,f+2.6,y+2.95),tin); tri(pt(a,f+2.6,y+2.95),pt(b,f,y+3.6),pt(b,f+2.6,y+2.95),tin); slab(e,f+2.55,y+2.75,w+1,0.22,0.14,brown); }
+    for(let k=0;k<=5;k++) slab(e-w/2+0.2+k*(w-0.4)/5,f+2.45,y,0.2,2.9,0.2,WOOD);
+    bench(e-w*0.2,f+0.7,y,-1); slab(e+w*0.18,f+0.6,y,0.6,1,0.4,BLACK);
+    wall(e,n,y,w,d,8);
+  }
+  // Storage Rentals: cream two-storey, blue awning, big sign with a planter in the gravel lot
+  { const t=sites.storage, y=base(t,1), {e,n,w,d}=t, f=n-d/2, cream=C(0xe7dfc8), blue=C(0x1f4f9e);
+    slab(e,n,y-1,w,7,d,cream); slab(e,n,y+6,w+0.4,0.35,d+0.4,C(0xf2efe6));
+    windows(t,y+3.9,[-w*0.32,-w*0.06,w*0.14,w*0.34],1.3,1.3,CREAM); windows(t,y+1,[-w*0.3,w*0.3],1.4,1.4,CREAM); door(t,y,0,1.2,C(0x34373d));
+    { const a=e-w/2, b=e+w/2; tri(pt(a,f,y+3.3),pt(b,f,y+3.3),pt(a,f-1.1,y+2.6),blue); tri(pt(a,f-1.1,y+2.6),pt(b,f,y+3.3),pt(b,f-1.1,y+2.6),blue); }
+    for(let k=0;k<12;k++) slab(e-w/2-0.5-k*0.32,f+2,y+k*0.27,0.34,0.14,1.4,WOOD);
+    const sx=e-w/2-3, sz=f-9;
+    for(const a of [-1.55,1.55]) slab(sx+a,sz,y,0.24,6.6,0.24,C(0x23346b));
+    for(const face of ['s','n']) put(sx,sz+(face==='n'?0.05:-0.05),y+5.1,face,2.9,2.7,words('STORAGE\nRentals of America\nsroa.com','#f6f5f1','#a8202c'));
+    slab(sx,sz-1.4,y,3.2,0.7,1.8,C(0x8a5a48)); bush(sx-0.8,sz-1.4,y+0.7,0.55); bush(sx+0.7,sz-1.4,y+0.7,0.8);
+    for(let u=-w/2;u<w/2+3;u+=3) slab(e+u,f-4,y,1.8,0.16,0.3,C(0x2f62b0));
+    wall(e,n,y,w,d,7);
+  }
+  // Hopson Lumber: long rust-brown barn with a steep roof, solar panels and a flag
+  { const t=sites.lumber, y=base(t,-1), {e,n,w,d}=t, f=n+d/2, rust=C(0x7c4433), roof=C(0x6a3f35);
+    slab(e,n,y-1,w,5.6,d,rust); gable(t,y+4.6,4.6,roof,rust,0.6);
+    slab(e,f+0.55,y+3.4,w+1.2,0.35,1.2,roof); slab(e-w/2-0.55,n,y+3.4,1.2,0.35,d+1.2,roof);
+    for(let u=-w/2+0.6;u<w/2;u+=1.1) slab(e+u,f+0.04,y,0.1,3.3,0.08,C(0x693827));
+    slab(e+w*0.26,f+0.1,y,w*0.34,3.1,0.1,CREAM);
+    put(e+w*0.26,f+0.2,y+1.9,'n',5.4,1.9,words('HOPSON\nLUMBER COMPANY','#f4f0e4','#8a1f1f'));
+    door(t,y,-w*0.12,1.6,C(0x2c2e33)); windows(t,y+1,[-w*0.36],1.8,1.3,CREAM);
+    for(let k=0;k<6;k++){ const m=n-d*0.38+k*d*0.15; const a=e-w*0.34, b=e-w*0.12, h=u=>y+4.6+4.6*(1-Math.abs(u-e)/(w/2+0.6))+0.2;
+      tri(pt(a,m,h(a)),pt(b,m,h(b)),pt(a,m+d*0.12,h(a)),C(0x1d2c4a)); tri(pt(a,m+d*0.12,h(a)),pt(b,m,h(b)),pt(b,m+d*0.12,h(b)),C(0x1d2c4a)); }
+    flag(e-w/2-3,f+1.5,y,9);
     wall(e,n,y,w,d,7);
   }
 
   // ----- the street itself -----
-  const concrete=C(0xbab6ac), brick=C(0x9d5a48), curb=C(0x9d9a92);
+  const concrete=C(0xc2beb3), joint=C(0x9b978d), brick=C(0xa4523f), brick2=C(0x9a4a39), curb=C(0xd0ccc2);
   const busy=(e,n)=>{ const [x,z]=at(e,n); return pavement(x,z,edge(e,n>0?1:-1)?.y ?? o.y); };
-  // curbs and sidewalks both sides, with the brick strip through the old part of town
-  for(const side of [1,-1]) for(let e=-150;e<200;e+=2){
-    const a=edge(e,side), b=edge(e+2,side); if(!a||!b||Math.abs(a.n-b.n)>2) continue;
-    if(main.inLot(e+1,a.n+side*2)) continue;
-    const band=(from,to,color,lift)=>{
-      if(busy(e+1,a.n+side*(from+to)/2)) return;
-      const p=(u,m,q)=>{ const [x,z]=at(u,q.n+side*m); return [x,q.y+lift,z]; };
-      tri(p(e,from,a),p(e+2,from,b),p(e,to,a),color); tri(p(e,to,a),p(e+2,from,b),p(e+2,to,b),color);
+  const onRail=e=>Math.abs(e-eR)<4.5;
+  // curbs, brick band and jointed sidewalks on both sides
+  for(const side of [1,-1]) for(let e=-150;e<east;e+=1){
+    const a=edge(e,side), b=edge(e+1,side); if(!a||!b||Math.abs(a.n-b.n)>1.5||onRail(e+0.5)) continue;
+    const l=main.inLot(e+0.5,a.n+side*2);
+    const band=(from,to,color,lift,u0=0,u1=1)=>{
+      if(busy(e+0.5,a.n+side*Math.max((from+to)/2,0.75))) return;
+      const p=(k,m)=>pt(e+k,a.n+(b.n-a.n)*k+side*m,a.y+(b.y-a.y)*k+lift);
+      tri(p(u0,from),p(u1,from),p(u0,to),color); tri(p(u0,to),p(u1,from),p(u1,to),color);
     };
-    band(0,0.35,curb,0.16);
-    if(e>12){ band(0.35,1.1,brick,0.13); band(1.1,2.9,concrete,0.14); }
-    else band(0.35,1.6,concrete,0.1);
+    band(-0.4,0.3,curb,0.2);
+    if(!busy(e+0.5,a.n+side*0.75)) flat2(e,e+1,a.n,a.y-0.05,0.25,curb);
+    if(e>12){
+      band(0.3,1.3,(e&1)?brick:brick2,0.17);
+      if(!l){ band(1.3,3.2,concrete,0.17); if(e%2===0) band(1.3,3.2,joint,0.18,0,0.07); }
+    } else if(!l) { band(0.3,1.8,concrete,0.13); if(e%3===0) band(0.3,1.8,joint,0.14,0,0.07); }
   }
-  // raised-look median and turn arrows west of Old State, where Main is one wide road
+  // crosswalks: white bars at the signal, brick across Main downtown
   const across=e=>{ const ns=main.spine.filter(p=>Math.abs(p.e-e)<2.5).map(p=>p.n); return ns.length ? Math.max(...ns)-Math.min(...ns) : 99; };
+  const walk=(e,color,bars)=>{
+    const a=edge(e,1), s=edge(e,-1); if(!a||!s||a.n-s.n>26) return;
+    if(!bars){ flat(e-1.5,e+1.5,s.n,a.n,a.y+0.37,color); for(const u of [-1.7,1.5]) flat(e+u,e+u+0.2,s.n,a.n,a.y+0.39,curb); return; }
+    for(let m=s.n+0.5;m<a.n-0.5;m+=1.3) flat(e-1.4,e+1.4,m,m+0.6,a.y+0.39,color);
+  };
+  walk(-15,WHITE,true); walk(15,WHITE,true); walk(e1+6,brick);
+  // raised-look median and turn arrows west of Old State, where Main is one wide road
   for(let e=-130;e<-34;e+=3){
     const a=edge(e,1), b=edge(e+3,1), s=edge(e,-1); if(!a||!b||!s||across(e)>3) continue;
     const mid=(a.n+s.n)/2;
-    const p=(u,m,h)=>{ const [x,z]=at(u,m); return [x,h+0.3,z]; };
-    tri(p(e,mid-0.55,a.y),p(e+3,mid-0.55,b.y),p(e,mid+0.55,a.y),C(0xc7a66a)); tri(p(e,mid+0.55,a.y),p(e+3,mid-0.55,b.y),p(e+3,mid+0.55,b.y),C(0xc7a66a));
+    tri(pt(e,mid-0.55,a.y+0.3),pt(e+3,mid-0.55,b.y+0.3),pt(e,mid+0.55,a.y+0.3),C(0xc7a66a)); tri(pt(e,mid+0.55,a.y+0.3),pt(e+3,mid-0.55,b.y+0.3),pt(e+3,mid+0.55,b.y+0.3),C(0xc7a66a));
   }
   const arrow=(e,dir,turn)=>{   // dir 1 = eastbound, turn 1 = left, -1 = right
     const a=edge(e,1), s=edge(e,-1); if(!a||!s||across(e)>3) return;
     const half=(a.n-s.n)/2, mid=(a.n+s.n)/2, lane=mid-dir*(turn>0 ? half*0.22 : half*0.7);
-    const p=(f,l)=>{ const [x,z]=at(e+dir*f,lane+dir*l); return [x,a.y+0.36,z]; };
+    const p=(f,l)=>pt(e+dir*f,lane+dir*l,a.y+0.38);
     tri(p(-1.6,-0.14),p(0.3,-0.14),p(-1.6,0.14),WHITE); tri(p(-1.6,0.14),p(0.3,-0.14),p(0.3,0.14),WHITE);
     tri(p(0.02,0),p(0.3,turn*0.95),p(0.58,0),WHITE); tri(p(0.3,-0.14*turn),p(0.02,turn*0.45),p(0.58,turn*0.45),WHITE);
   };
   for(const e of [-28,-55]){ arrow(e,1,1); arrow(e,1,-1); }
   for(const e of [28,55]){ arrow(e,-1,1); arrow(e,-1,-1); }
-  // old-fashioned black lamp posts downtown
-  for(let e=18;e<200;e+=26) for(const side of [1,-1]){
-    const u=e+(side>0?0:13), m=edge(u,side); if(!m) continue; const n=m.n+side*1.3; if(busy(u,n) || main.inLot(u,n)) continue;
-    slab(u,n,m.y,0.34,0.6,0.34,DARK); slab(u,n,m.y+0.6,0.14,3.4,0.14,DARK); slab(u,n,m.y+4,0.46,0.55,0.46,C(0xfff1c4)); slab(u,n,m.y+4.55,0.62,0.14,0.62,DARK);
-    const [x,z]=at(u,n); bulbs.push(x,m.y+4.3,z); posts.push([x,z,m.y]);
+
+  // black lantern posts downtown
+  const lantern=(u,n,y)=>{
+    slab(u,n,y,0.46,0.25,0.46,BLACK); slab(u,n,y+0.25,0.3,0.55,0.3,BLACK); slab(u,n,y+0.8,0.13,2.9,0.13,BLACK); slab(u,n,y+3.6,0.26,0.16,0.26,BLACK);
+    slab(u,n,y+3.76,0.34,0.12,0.34,BLACK); slab(u,n,y+3.88,0.42,0.5,0.42,C(0xfff3cf)); slab(u,n,y+4.38,0.6,0.1,0.6,BLACK); slab(u,n,y+4.48,0.36,0.18,0.36,BLACK); slab(u,n,y+4.66,0.08,0.22,0.08,BLACK);
+    const [x,z]=at(u,n); bulbs.push(x,y+4.13,z); posts.push([x,z,y]);
+  };
+  for(let e=20;e<east-6;e+=24) for(const side of [1,-1]){
+    const u=e+(side>0?0:12), m=edge(u,side); if(!m||onRail(u)) continue; const n=m.n+side*1.75; if(busy(u,n) || main.inLot(u,m.n+side*5)) continue;
+    lantern(u,n,m.y);
+    if(Math.round(e/24)%3===1){ slab(u+1.3,n+side*0.5,m.y,0.55,0.85,0.55,C(0x2c3a34)); }
   }
-  // wooden utility poles and wires
+  // wooden utility poles: two crossarms, insulators, transformers, sagging wires
+  const POLE=C(0x6b4a30), WIRE=C(0x26272a);
+  const wire=(a,b,sag)=>{
+    let p=a;
+    for(let k=1;k<=5;k++){ const t=k/5, q=[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t-sag*4*t*(1-t), a[2]+(b[2]-a[2])*t];
+      tri(p,q,[p[0],p[1]-0.05,p[2]],WIRE); tri([p[0],p[1]-0.05,p[2]],q,[q[0],q[1]-0.05,q[2]],WIRE); p=q; }
+  };
   for(const side of [1,-1]){
-    let last=null;
-    for(let e=side>0?20:-120;e<215;e+=42){
-      const m=edge(e,side); if(!m){ last=null; continue; }
-      let n=m.n+side*3.6; for(let k=0;k<5 && (busy(e,n)||main.claimed(...at(e,n)));k++) n+=side*2;
-      if(busy(e,n)||main.claimed(...at(e,n))){ last=null; continue; }
-      const [x,z]=at(e,n), y=m.y;
-      slab(e,n,y,0.3,11,0.3,C(0x6b4a30)); slab(e,n,y+10.3,0.18,0.14,2.4,C(0x6b4a30)); wall(e,n,y,0.35,0.35,3); footprints.pop();
-      if(last) for(const off of [-1,1]){
-        const a=[last.x+nx*off,last.y+10.45,last.z+nz*off], b=[x+nx*off,y+10.45,z+nz*off], a2=[a[0],a[1]-0.07,a[2]], b2=[b[0],b[1]-0.07,b[2]];
-        tri(a,b,a2,DARK); tri(a2,b,b2,DARK);
+    let last=null, count=0;
+    for(let e=side>0?18:-126;e<east+12;e+=36){
+      const u=onRail(e)?e+7:e, m=edge(u,side); if(!m){ last=null; continue; }
+      let n=m.n+side*4; for(let k=0;k<6 && (busy(u,n)||main.claimed(...at(u,n)));k++) n+=side*1.5;
+      if(busy(u,n)){ last=null; continue; }
+      const y=m.y; count++;
+      slab(u,n,y,0.34,8,0.34,POLE); slab(u,n,y+8,0.26,4.2,0.26,POLE);
+      for(const [h,len] of [[11.6,2.6],[10.6,2]]){ slab(u,n,y+h,0.16,0.14,len,POLE); for(const o_ of [-len/2+0.15,-len/4,len/4,len/2-0.15]) slab(u,n+o_,y+h+0.14,0.09,0.2,0.09,C(0xcfd8da)); }
+      if(count%3===2){ slab(u,n+side*0.4,y+8.7,0.55,0.95,0.55,C(0x8f959b)); slab(u,n+side*0.4,y+9.65,0.16,0.2,0.16,BLACK); }
+      { const [x,z]=at(u,n); wallHash.add([x-0.2,z,x+0.2,z,y-1,y+3], x-0.2,z,x+0.2,z); posts.push([x,z,y]); }
+      if(last){
+        for(const o_ of [-1.15,-0.5,0.5,1.15]) wire(pt(last.u,last.n+o_,last.y+11.85),pt(u,n+o_,y+11.85),0.35);
+        wire(pt(last.u,last.n,last.y+9.4),pt(u,n,y+9.4),0.5);
       }
-      last={x,y,z};
+      last={u,n,y};
     }
+  }
+  // the rail crossing: overhead arm, flashers, raised gates and stop lines
+  for(const side of [1,-1]){
+    const u=eR-side*6, m=edge(u,side); if(!m) continue;
+    const n=m.n+side*1.4, y=m.y, mid=(m.n+(edge(u,-side)?.n ?? -m.n))/2, reach=Math.abs(n-mid);
+    slab(u,n,y,0.34,6.2,0.34,METAL); slab(u,(n+mid)/2,y+5.9,0.14,0.14,reach,METAL); slab(u,(n+mid)/2,y+5.4,0.1,0.1,reach,METAL);
+    const flasher=(m_,h)=>{ for(const a of [-0.4,0.4]){ slab(u,m_+a,h,0.14,0.55,0.55,BLACK); slab(u-side*0.1,m_+a,h+0.12,0.04,0.3,0.3,C(0xd2232a)); slab(u+side*0.1,m_+a,h+0.12,0.04,0.3,0.3,C(0x6e1418)); } };
+    flasher((n+mid)/2,y+4.75); flasher(n,y+2.7);
+    for(let k=0;k<9;k++) slab(u+side*0.5,n,y+1.2+k*0.55,0.14,0.55,0.14,C(k%2?0xf2f2f2:0xc4161c));
+    put(u-side*0.3,n,y+3.8,side>0?'w':'e',1.5,0.9,words('DO NOT STOP\nON TRACKS','#f7f7f4','#161616'));
+    flat(u-side*2.2-0.25,u-side*2.2+0.25,Math.min(m.n,mid),Math.max(m.n,mid),y+0.39,WHITE);
   }
 }
 // the drawn-in lamps make way for the real ones on Main
-const onMainStrip=(x,z)=>{ if(!main) return false; const [e,n]=main.rel(x,z); return e>-15 && e<205 && Math.abs(n)<20; };
+const onMainStrip=(x,z)=>{ if(!main) return false; const [e,n]=main.rel(x,z); return e>-15 && e<main.east && Math.abs(n)<20; };
 
 // ---------- buildings and water ----------
 const WALLS=[0xc9b8a0,0xa8624a,0xd8d4cc,0x9aa7ad,0xbfa27a].map(col), ROOFS=[0x55504c,0x6e4237,0x42525e,0x77706a].map(col);
@@ -1791,6 +2002,8 @@ function addSignals(ways){
     groups=groups.filter(g=>!near.includes(g));
     groups.push({pts:[[...at,y], ...near.flatMap(g=>g.pts)]});
   }
+  // Old State at Imperial Main has lights whether or not the map data marks them
+  if(main && !groups.some(g=>g.pts.some(q=>Math.hypot(q[0]-main.o.x,q[1]-main.o.z)<45))) groups.push({pts:[[main.o.x,main.o.z,main.o.y]]});
   for(const g of groups){
     const [cx,cz,cy]=[0,1,2].map(k=>g.pts.reduce((a,q)=>a+q[k],0)/g.pts.length);
     const R=Math.max(...g.pts.map(q=>Math.hypot(q[0]-cx,q[1]-cz)))+11;
