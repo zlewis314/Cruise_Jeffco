@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V2.3</title>
+<title>Cruise JeffCo V2.4</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -101,7 +101,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V2.3</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V2.4</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -119,10 +119,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V2.3</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V2.4</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V2.3.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V2.4.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -652,8 +652,9 @@ function placeShop(rings, places){
     if(u>lot.u0-m && u<lot.u1+m && v>front-m && v<lot.v1+m) H[j*NX+i]=Math.min(H[j*NX+i], y-0.5);
   }
 }
-// ground the shop has claimed: no other buildings, trees or name boards on it
+// ground the shop and Main Street have claimed: no other buildings, trees or name boards on it
 const nearShop=(px,pz)=>{
+  if(main?.claimed(px,pz)) return true;
   if(!shop) return false;
   const [u,v]=shop.local(px,pz), {lot,front}=shop;
   return (u>lot.u0-2 && u<lot.u1+2 && v>front-2 && v<lot.v1+2) || inRing(px,pz,shop.ring);
@@ -795,6 +796,304 @@ function buildShop(){
   const loop=new THREE.Mesh(new THREE.RingGeometry(3,3.6,40), new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide}));
   loop.rotation.x=-Math.PI/2; loop.position.set(shop.pad[0], y+0.06, shop.pad[2]); scene.add(loop);
 }
+
+// ---------- Imperial Main Street ----------
+// Spots are metres east and north of where Main meets Old State Rd. A business listed on the map overrides the estimate.
+const SPOTS={
+  urgent:{e:-123,n:98, w:[44,58], d:[14,20], find:/gohealth|mercy.*urgent|urgent care/i},
+  mobil: {e:-43, n:50, find:/\bmobil\b|on the run/i},
+  run:   {e:-72, n:64, w:[18,26], d:[10,15]},
+  mural: {e:36,  n:25, w:[20,34], d:[13,22], find:/cactus pete/i},
+  circle:{e:40,  n:-30, find:/circle ?k/i},
+  blue:  {e:82,  n:24, w:[13,17], d:[8,11]},
+  market:{e:125, n:22, w:[15,22], d:[9,13], find:/herrell/i},
+  yellow:{e:165, n:24, w:[15,20], d:[10,14]},
+};
+const MAIN_NAMES=/go ?health|urgent care|\bmobil\b|on the run|cactus pete|circle ?k|herrell/i;
+let main=null;
+function placeMain(rings, places){
+  const lines=re=>rawMap.elements.filter(e=>WIDTH[e.tags?.highway] && re.test(e.tags.name||'')).map(e=>({line:profiles.get(e.id ?? e)||[], half:WIDTH[e.tags.highway]/2, tags:e.tags}));
+  let mains=lines(/imperial main/i); if(!mains.length) mains=lines(/\bmain\b/i);
+  const olds=lines(/old state/i);
+  // where Main crosses Old State
+  let o=null, bd=25**2;
+  for(const a of mains) for(const p of a.line) for(const b of olds) for(const q of b.line){
+    const d=(p[0]-q[0])**2+(p[1]-q[1])**2; if(d<bd){ bd=d; o={x:p[0],z:p[1],y:p[2]}; }
+  }
+  if(!o) return;
+  // which way Main runs, taken about 100 m either side of the corner
+  let ex=0, ez=0;
+  for(const m of mains) for(const [x,z] of m.line){ const dx=x-o.x, dz=z-o.z, d=Math.hypot(dx,dz); if(d>30 && d<150){ const k=dx>=0?1:-1; ex+=k*dx/d; ez+=k*dz/d; } }
+  const len=Math.hypot(ex,ez); if(!len) return; ex/=len; ez/=len;
+  const nx=ez, nz=-ex;                                    // north of Main
+  const at=(e,n)=>[o.x+ex*e+nx*n, o.z+ez*e+nz*n];
+  const rel=(x,z)=>[(x-o.x)*ex+(z-o.z)*ez, (x-o.x)*nx+(z-o.z)*nz];
+  // Main itself, as points along the street
+  const spine=[];
+  for(const m of mains) for(let i=1;i<m.line.length;i++){
+    const a=m.line[i-1], b=m.line[i], k=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2)||1;
+    for(let j=0;j<k;j++){ const t=j/k, x=a[0]+(b[0]-a[0])*t, z=a[1]+(b[1]-a[1])*t, [e,n]=rel(x,z); if(e>-190 && e<230 && Math.abs(n)<60) spine.push({e,n,y:a[2]+(b[2]-a[2])*t,half:m.half}); }
+  }
+  // the outside edges of Main at a given distance from the corner
+  const edge=(e,side)=>{ let best=null; for(const p of spine) if(Math.abs(p.e-e)<2.5){ const v=p.n+side*p.half; if(!best || side*v>side*best.n) best={n:v,y:p.y}; } return best; };
+
+  const outlines=rings.map(r=>{ const p=r.map(([a,b])=>toXZ(a,b)); const c=p.reduce((a,q)=>[a[0]+q[0]/p.length,a[1]+q[1]/p.length],[0,0]); return {r,p,c}; });
+  const taken=new Set(), sites={}, lots=[];
+  for(const [key,sp] of Object.entries(SPOTS)){
+    let spot=at(sp.e,sp.n), listed=null;
+    if(sp.find) listed=places.map(p=>({p,at:toXZ(p.lat,p.lon)})).filter(q=>sp.find.test(q.p.name) && Math.hypot(q.at[0]-spot[0],q.at[1]-spot[1])<90).sort((a,b)=>Math.hypot(a.at[0]-spot[0],a.at[1]-spot[1])-Math.hypot(b.at[0]-spot[0],b.at[1]-spot[1]))[0];
+    if(listed) spot=listed.at;
+    let [e,n]=rel(...spot);
+    if(!sp.w){ sites[key]={e,n}; continue; }
+    // use the real building outline under or beside the spot
+    let hit=null, best=key==='blue'||key==='yellow'?18:28;
+    for(const b of outlines){
+      if(taken.has(b.r)) continue;
+      const d=inRing(...spot,b.p) ? 0 : Math.hypot(b.c[0]-spot[0], b.c[1]-spot[1]);
+      if(d<best){ best=d; hit=b; }
+    }
+    const clamp=(v,[a,b])=>Math.min(Math.max(v,a),b);
+    let w=(sp.w[0]+sp.w[1])/2, d=(sp.d[0]+sp.d[1])/2;
+    if(hit){
+      const q=hit.p.map(([x,z])=>rel(x,z)), es=q.map(v=>v[0]), ns=q.map(v=>v[1]);
+      w=clamp(Math.max(...es)-Math.min(...es), sp.w); d=clamp(Math.max(...ns)-Math.min(...ns), sp.d);
+      e=(Math.max(...es)+Math.min(...es))/2; n=(Math.max(...ns)+Math.min(...ns))/2;
+      taken.add(hit.r);
+    }
+    // never let a wall stand in the street
+    for(const step of [-w/2,0,w/2]){ const m=edge(e+step, n>=0?1:-1); if(m){ const near=Math.abs(n)-d/2, need=Math.abs(m.n)+4; if(near<need) n+=(n>=0?1:-1)*(need-near); } }
+    sites[key]={e,n,w,d};
+  }
+  // paved lots run from the street back to each business
+  const ground0=(e,n)=>ground(...at(e,n));
+  const lot=(e0,e1,side,far)=>{
+    const m=edge((e0+e1)/2,side) || {n:side*6,y:o.y};
+    lots.push({e0,e1,n0:Math.min(m.n,side*far),n1:Math.max(m.n,side*far),y:m.y+0.12});
+  };
+  const {mobil,circle,urgent,run,market}=sites;
+  lot(Math.min(mobil.e-18,run.e-run.w/2-2), mobil.e+17, 1, Math.max(mobil.n+10, run.n+run.d/2+2));
+  lot(circle.e-18, circle.e+20, -1, Math.abs(circle.n)+31);
+  lots.push({e0:urgent.e-urgent.w/2-4, e1:urgent.e+urgent.w/2+4, n0:urgent.n-urgent.d/2-24, n1:urgent.n+urgent.d/2+2, y:ground0(urgent.e,urgent.n-urgent.d/2-8)+0.1});
+  lot(market.e-market.w/2-2, market.e+market.w/2+2, 1, market.n-market.d/2+1);
+  const inLot=(e,n,m=0)=>lots.find(l=>e>l.e0-m && e<l.e1+m && n>l.n0-m && n<l.n1+m);
+  const claimed=(x,z)=>{
+    const [e,n]=rel(x,z);
+    if(inLot(e,n,1)) return true;
+    return Object.values(sites).some(t=>t.w && Math.abs(e-t.e)<t.w/2+2 && Math.abs(n-t.n)<t.d/2+2);
+  };
+  const view=(x,z)=>{ const [e,n]=rel(x,z); return [urgent,mobil,sites.run,circle].some(t=>Math.abs(e-t.e)<(t.w||30)/2+4 && n*t.n>0 && Math.abs(n)<Math.abs(t.n)); };
+  main={o,at,rel,edge,spine,sites,lots,taken,claimed,inLot,view,ex,ez,nx,nz,east:Math.atan2(ex,ez)};
+  // level the ground under each lot
+  for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){
+    const [e,n]=rel(minX+i*STEP, minZ+j*STEP), l=inLot(e,n,STEP*1.2);
+    if(l) H[j*NX+i]=Math.min(H[j*NX+i], l.y-0.4);
+  }
+}
+
+function sign(x,y,z,face,w,h,paint,both){
+  const c=document.createElement('canvas'); c.width=Math.round(w*64); c.height=Math.round(h*64);
+  paint(c.getContext('2d'),c.width,c.height);
+  const map=new THREE.CanvasTexture(c); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=4;
+  const geo=new THREE.PlaneGeometry(w,h), mat=new THREE.MeshBasicMaterial({map,transparent:true});
+  for(const turn of both?[0,Math.PI]:[0]){
+    const m=new THREE.Mesh(geo,mat); m.position.set(x+Math.sin(face+turn)*0.03,y,z+Math.cos(face+turn)*0.03); m.rotation.y=face+turn; scene.add(m);
+  }
+}
+const words=(text,bg,fg,font='800')=>(g,w,h)=>{
+  if(bg){ g.fillStyle=bg; g.fillRect(0,0,w,h); }
+  const rows=text.split('\n'), rh=h/rows.length;
+  g.fillStyle=fg; g.textAlign='center'; g.textBaseline='middle';
+  rows.forEach((t,i)=>{ let px=rh*0.72; g.font=`${font} ${px}px system-ui,sans-serif`; const need=g.measureText(t).width; if(need>w*0.92){ px*=w*0.92/need; g.font=`${font} ${px}px system-ui,sans-serif`; } g.fillText(t,w/2,rh*(i+0.52)); });
+};
+function mural(g,w,h){
+  const sky=g.createLinearGradient(0,0,0,h*0.6); sky.addColorStop(0,'#2f6fb5'); sky.addColorStop(1,'#bfe0ee'); g.fillStyle=sky; g.fillRect(0,0,w,h);
+  g.fillStyle='#ffd36b'; g.beginPath(); g.arc(w*0.72,h*0.24,h*0.1,0,7); g.fill();
+  const ridge=(base,peaks,color)=>{ g.fillStyle=color; g.beginPath(); g.moveTo(0,h); g.lineTo(0,h*base); peaks.forEach(([x,y])=>g.lineTo(w*x,h*y)); g.lineTo(w,h*base); g.lineTo(w,h); g.fill(); };
+  ridge(0.55,[[.12,.34],[.2,.34],[.3,.55],[.46,.28],[.55,.3],[.68,.57],[.84,.38],[.93,.4]],'#b5563a');
+  ridge(0.68,[[.18,.58],[.35,.7],[.52,.56],[.75,.72],[.9,.6]],'#d98a3d');
+  ridge(0.8,[[.3,.76],[.6,.84],[.8,.77]],'#e8b766');
+  g.strokeStyle='#2f7a46'; g.lineCap='round';
+  for(const [x,s] of [[.1,1],[.27,.65],[.63,.8],[.9,1.1]]){
+    const bx=w*x, by=h*0.95, u=h*0.3*s; g.lineWidth=u*0.16;
+    g.beginPath(); g.moveTo(bx,by); g.lineTo(bx,by-u); g.moveTo(bx,by-u*0.45); g.lineTo(bx-u*0.25,by-u*0.45); g.lineTo(bx-u*0.25,by-u*0.75); g.moveTo(bx,by-u*0.3); g.lineTo(bx+u*0.25,by-u*0.3); g.lineTo(bx+u*0.25,by-u*0.62); g.stroke();
+  }
+}
+
+function buildMain(){
+  if(!main) return;
+  const {o,at,rel,edge,sites,lots,east,ex,ez,nx,nz}=main;
+  const C=col;
+  // a box lined up with the street: e,n centre, w along Main, d across it
+  const slab=(e,n,y,w,h,d,color)=>{ const [x,z]=at(e,n); box(x,y,z,east,d,h,w,color); };
+  const wall=(e,n,y,w,d,h=4)=>{
+    const c=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>at(e+a*w/2,n+b*d/2));
+    c.forEach((a,i)=>{ const b=c[(i+1)%4]; wallHash.add([a[0],a[1],b[0],b[1],y-1,y+h], Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])); });
+    const [x,z]=at(e,n); footprints.push({x,z,r:Math.sqrt(w*d)/2,top:y+h});
+  };
+  const flat=(e0,e1,n0,n1,y,color)=>{ const p=(e,n)=>{ const [x,z]=at(e,n); return [x,y,z]; }; tri(p(e0,n0),p(e1,n0),p(e0,n1),color); tri(p(e0,n1),p(e1,n0),p(e1,n1),color); };
+  // signs face a compass way: 's' toward Main from the north side, and so on
+  const facing={s:Math.atan2(-nx,-nz), n:Math.atan2(nx,nz), w:Math.atan2(-ex,-ez), e:Math.atan2(ex,ez)};
+  const put=(e,n,y,face,w,h,paint,both)=>{ const [x,z]=at(e,n); sign(x,y,z,facing[face],w,h,paint,both); };
+  const hip=(e,n,y,w,d,rise,color,ridge=0.45)=>{
+    const p=(a,b,h)=>{ const [x,z]=at(e+a,n+b); return [x,y+h,z]; };
+    const a=p(-w/2,-d/2,0), b=p(w/2,-d/2,0), c=p(w/2,d/2,0), f=p(-w/2,d/2,0), r=w*ridge/2, l=p(-r,0,rise), m=p(r,0,rise);
+    tri(a,b,m,color); tri(a,m,l,color); tri(c,f,l,color); tri(c,l,m,color); tri(b,c,m,color); tri(f,a,l,color);
+  };
+  for(const l of lots) flat(l.e0,l.e1,l.n0,l.n1,l.y,C(0x8b8a86));
+  const base=(t,side)=>{ const m=edge(t.e,side); return main.inLot(t.e,t.n)?.y ?? Math.max(ground(...at(t.e,t.n)), m?m.y-0.5:-1e9); };
+
+  // ----- Mercy-GoHealth strip mall -----
+  { const t=sites.urgent, y=base(t,1), {e,n,w,d}=t, f=n-d/2;
+    slab(e,n,y-1,w,5.6,d,C(0xe3dac4)); slab(e,n,y+4.6,w+0.6,0.35,d+0.6,C(0xc9bd9f));
+    slab(e,n,y+4.6,14,1.5,d,C(0xe3dac4)); hip(e,n,y+6.1,14.6,d+0.6,1.4,C(0xc9bd9f),0.1);
+    slab(e,f-0.12,y,w-1,3,0.1,C(0x26333f));
+    for(let k=0;k<=8;k++){ const u=e-w/2+0.4+k*(w-0.8)/8; slab(u,f-0.3,y,0.8,1,0.6,C(0x9c4a38)); slab(u,f-0.3,y+1,0.5,3,0.4,C(0xe3dac4)); }
+    put(e,f-0.55,y+4,'s',11,1.7,words('Mercy-GoHealth\nURGENT CARE','#f7f3ea','#d4641c'));
+    [['PHARMAX PHARMACY',0.33],['Edward Jones',0.17],['DENTAL',-0.3]].forEach(([name,k])=>put(e+w*k,f-0.55,y+3.7,'s',7,0.8,words(name,'#f4efe2','#23313f')));
+    wall(e,n,y,w,d,6);
+    // roof-top billboard behind
+    for(const u of [-1.5,1.5]) slab(e+u,n+d/2+1,y,0.3,9,0.3,METAL);
+    put(e,n+d/2+1,y+10,'s',6.5,2.6,words('Mercy\nURGENT CARE','#ffffff','#1d4f8c'),true);
+  }
+  // ----- gas stations -----
+  const station=(t,side,{fascia,stripe,title,titleFg,cw,cd})=>{
+    const y=base(t,side), {e,n}=t;
+    for(const a of [-1,1]) for(const b of [-1,1]){ slab(e+a*cw*0.36,n+b*cd*0.22,y,0.45,4.6,0.45,C(0xd9d9d9)); wall(e+a*cw*0.36,n+b*cd*0.22,y,0.5,0.5,4.6); }
+    slab(e,n,y+4.6,cw,0.5,cd,C(0xeeeeee)); slab(e,n,y+5.1,cw+0.1,0.55,cd+0.1,fascia); slab(e,n,y+4.95,cw+0.16,0.15,cd+0.16,stripe);
+    for(const face of ['n','s']) put(e,n+(face==='n'?1:-1)*(cd/2+0.09),y+5.38,face,6,0.62,words(title,null,titleFg));
+    for(const a of [-0.36,0,0.36]){ slab(e+a*cw,n,y,1.3,0.2,3.6,C(0xc7c3b8)); slab(e+a*cw,n,y+0.2,0.7,1.6,1,C(0xe8e8e8)); slab(e+a*cw,n,y+1.3,0.74,0.4,1.04,fascia); wall(e+a*cw,n,y,0.8,1.2,1.8); }
+  };
+  const pylon=(e,side,y,brand,bg,fg,height)=>{
+    const m=edge(e,side); if(!m) return; const n=m.n+side*2.2;
+    for(const a of [-1,1]) slab(e+a*0.9,n,y,0.22,height-2,0.22,METAL);
+    for(const face of ['w','e']) put(e+(face==='e'?0.04:-0.04),n,y+height-1.4,face,2.6,3.2,words(brand+'\n3.19\n3.89',bg,fg));
+    wall(e,n,y,2,0.4,3);
+  };
+  { const t=sites.mobil, y=base(t,1);
+    station(t,1,{fascia:C(0x1647a0),stripe:C(0xd92b2b),title:'Mobil',titleFg:'#ffffff',cw:24,cd:11});
+    pylon(t.e+15,1,y,'Mobil','#f4f4f4','#1647a0',7.5);
+    const r=sites.run, ry=base(r,1), f=r.n-r.d/2;
+    slab(r.e,r.n,ry-1,r.w,4.8,r.d,C(0xc9a574)); hip(r.e,r.n,ry+3.8,r.w+1,r.d+1,2.2,C(0x5d5349));
+    slab(r.e,f-0.1,ry,r.w*0.6,2.6,0.1,C(0x26333f)); slab(r.e,f-0.9,ry+2.9,r.w*0.7,0.25,1.8,C(0xe8b22a));
+    put(r.e,f-1.82,ry+3.4,'s',7,1,words('On the Run','#f3c23b','#8a1f14','italic 800'));
+    wall(r.e,r.n,ry,r.w,r.d,5);
+    const px=r.e-r.w/2-3; slab(px,r.n+2,ry,0.35,15,0.35,METAL); for(const face of ['w','e']) put(px+(face==='e'?0.2:-0.2),r.n+2,ry+16,face,4.4,2,words('Mobil','#ffffff','#1647a0'));
+  }
+  { const t=sites.circle, y=base(t,-1);
+    station(t,-1,{fascia:C(0xc4161c),stripe:C(0xf08a1d),title:'CIRCLE K',titleFg:'#ffffff',cw:22,cd:12});
+    pylon(t.e-14,-1,y,'CIRCLE K','#b51218','#ffffff',8.5);
+    const n=t.n-19, f=n+6;
+    slab(t.e+2,n,y-1,24,5,12,C(0xd7cdb9)); slab(t.e+2,n,y+4,24.4,0.9,12.4,C(0xc4161c));
+    slab(t.e+2,f+0.1,y,13,2.8,0.1,C(0x26333f));
+    put(t.e+2,f+0.3,y+4.45,'n',8,0.85,words('CIRCLE K',null,'#ffffff'));
+    wall(t.e+2,n,y,24,12,5);
+  }
+  // ----- the mural building on the northeast corner -----
+  { const t=sites.mural, y=base(t,1), {e,n,w,d}=t, f=n-d/2;
+    slab(e,n,y-1,w,8.4,d,C(0xa9825a)); slab(e,n,y+7.4,w+0.5,0.45,d+0.5,C(0x7d5f42));
+    put(e-w/2-0.08,n,y+3.7,'w',d-0.6,6.6,mural);
+    for(let k=0;k<4;k++){ const u=e-w/2+(k+0.5)*w/4; slab(u,f-0.05,y+4.4,1.6,1.8,0.1,C(0x26333f)); slab(u,f-0.05,y+0.3,2.6,2.2,0.1,C(0x26333f)); slab(u,f-0.6,y+2.7,3,0.3,1.2,C(0x2f5c9e)); }
+    put(e,f-0.12,y+3.6,'s',12,1,words("CACTUS PETE'S FAMILY FUN CENTER",'#3b2a1d','#f2d38b'));
+    wall(e,n,y,w,d,8);
+  }
+  // ----- the blue house with the wooden ramp -----
+  { const t=sites.blue, y=base(t,1), {e,n,w,d}=t, f=n-d/2, blue=C(0x4f6179), white=C(0xf1f0ea), wood=C(0x9a6a3f), shingle=C(0x55575c);
+    slab(e,n,y-1,w,4,d,blue); hip(e,n,y+3,w+0.8,d+0.8,2.1,shingle,0.8);
+    const g=e+w*0.27, gw=w*0.42; slab(g,f-0.9,y-1,gw,4,1.8,blue);
+    { const p=(u,m,h)=>{ const [x,z]=at(u,m); return [x,y+h,z]; }, a=g-gw/2-0.3, b=g+gw/2+0.3, q=f-2;
+      tri(p(a,q+0.2,3),p(b,q+0.2,3),p(g,q+0.2,5),white); tri(p(a,q,3),p(g,q,5),p(g,n,5),shingle); tri(p(a,q,3),p(g,n,5),p(a,n,3),shingle); tri(p(b,q,3),p(g,n,5),p(g,q,5),shingle); tri(p(b,q,3),p(b,n,3),p(g,n,5),shingle); }
+    const glass=(u,m,a=1.2)=>{ slab(u,m-0.03,y+0.9,a+0.24,1.54,0.06,white); slab(u,m-0.07,y+1.02,a,1.3,0.06,C(0x33465c)); };
+    glass(g-1.3,f-1.8); glass(g+1.3,f-1.8); glass(e-w*0.4,f); glass(e-w*0.24,f);
+    slab(e-w*0.05,f-0.05,y+0.4,1.2,2.2,0.08,C(0x6fa0b8));
+    slab(e-w*0.1,n+0.5,y+3.8,0.8,2.2,0.8,C(0x93402f));
+    // deck, railing and ramp
+    slab(e-w*0.22,f-1.3,y,w*0.5,0.4,2.6,wood);
+    for(let k=0;k<=8;k++) slab(e-w*0.47+k*w*0.5/8,f-2.55,y+0.4,0.12,0.95,0.12,wood);
+    slab(e-w*0.22,f-2.55,y+1.3,w*0.5,0.12,0.14,wood); slab(e-w*0.22,f-2.55,y+0.85,w*0.5,0.12,0.1,wood);
+    slab(e+w*0.04,f-3.6,y,1.4,0.12,3.4,C(0xc9c7c0));
+    // the sign out front
+    for(const a of [-1,1]) slab(e+w/2+1+a*1.1,f-4,y,0.18,3.2,0.18,white);
+    for(const face of ['s','n']) put(e+w/2+1,f-4+(face==='n'?0.04:-0.04),y+2.3,face,2.2,1.6,words('LUCKY DOUGH\nBAKERY','#4a3355','#f0dca0'));
+    wall(e,n,y,w,d,4);
+    for(const u of [e-w*0.5,e-w*0.5+1.2]){ const m=edge(u,1); if(m){ slab(u,m.n+1.1,y,0.1,1.1,0.1,DARK); slab(u,m.n+1.1,y+1.1,0.3,0.3,0.5,DARK); } }
+  }
+  // ----- Herrell's Market -----
+  { const t=sites.market, y=base(t,1), {e,n,w,d}=t, f=n-d/2;
+    slab(e,n,y-1,w,4.4,d,C(0x6b3b2c)); hip(e,n,y+3.4,w+0.8,d+0.8,1.5,C(0x3f3a36),0.85);
+    slab(e,f-1.4,y+2.7,w,0.16,2.8,C(0x5f7f5a)); for(let k=0;k<=4;k++) slab(e-w/2+0.2+k*(w-0.4)/4,f-2.7,y,0.18,2.7,0.18,C(0x5a3a26));
+    put(e,f-2.85,y+3.3,'s',9,1,words("HERRELL'S MARKET",'#2f4a2c','#f4ead2'));
+    // tables of flowers
+    const blooms=[0xd83a55,0xe9719c,0xf2c230,0xf4f0e8,0x8c4fb8,0xe8622c];
+    for(let k=0;k<14;k++){ const u=e-w/2+0.8+k*(w-1.6)/13, m=f-1.1-(k%2)*0.9; slab(u,m,y,0.8,0.7,0.7,C(0x6e5136)); for(let j=0;j<3;j++) slab(u-0.25+j*0.25,m+(j%2)*0.15,y+0.7,0.28,0.35+(k+j)%3*0.1,0.3,C(j?blooms[(k+j)%6]:0x3f7a3a)); }
+    wall(e,n,y,w,d,4);
+  }
+  // ----- the yellow two-storey with the dark roof -----
+  { const t=sites.yellow, y=base(t,1), {e,n,w,d}=t, f=n-d/2, butter=C(0xe6d28c), trim=C(0xf5f1e4), roof=C(0x34353a);
+    slab(e,n,y-1,w,7.6,d,butter); hip(e,n,y+6.6,w+0.9,d+0.9,3,roof,0.55);
+    slab(e-w/2-3,n+1,y-1,6,4.6,d*0.7,butter); hip(e-w/2-3,n+1,y+3.6,6.6,d*0.7+0.8,2,roof,0.4);
+    slab(e,f-0.06,y+3.2,w,0.25,0.14,trim);
+    for(let k=0;k<4;k++){ const u=e-w/2+(k+0.5)*w/4; for(const h of [0.7,4.1]){ slab(u,f-0.04,y+h,1.6,2,0.08,trim); slab(u,f-0.09,y+h+0.15,1.3,1.65,0.06,C(0x33465c)); } slab(u-w/8,f-0.12,y,0.25,6.6,0.2,trim); }
+    wall(e,n,y,w,d,7);
+  }
+
+  // ----- the street itself -----
+  const concrete=C(0xbab6ac), brick=C(0x9d5a48), curb=C(0x9d9a92);
+  const busy=(e,n)=>{ const [x,z]=at(e,n); return pavement(x,z,edge(e,n>0?1:-1)?.y ?? o.y); };
+  // curbs and sidewalks both sides, with the brick strip through the old part of town
+  for(const side of [1,-1]) for(let e=-150;e<200;e+=2){
+    const a=edge(e,side), b=edge(e+2,side); if(!a||!b||Math.abs(a.n-b.n)>2) continue;
+    if(main.inLot(e+1,a.n+side*2)) continue;
+    const band=(from,to,color,lift)=>{
+      if(busy(e+1,a.n+side*(from+to)/2)) return;
+      const p=(u,m,q)=>{ const [x,z]=at(u,q.n+side*m); return [x,q.y+lift,z]; };
+      tri(p(e,from,a),p(e+2,from,b),p(e,to,a),color); tri(p(e,to,a),p(e+2,from,b),p(e+2,to,b),color);
+    };
+    band(0,0.35,curb,0.16);
+    if(e>12){ band(0.35,1.1,brick,0.13); band(1.1,2.9,concrete,0.14); }
+    else band(0.35,1.6,concrete,0.1);
+  }
+  // raised-look median and turn arrows west of Old State, where Main is one wide road
+  const across=e=>{ const ns=main.spine.filter(p=>Math.abs(p.e-e)<2.5).map(p=>p.n); return ns.length ? Math.max(...ns)-Math.min(...ns) : 99; };
+  for(let e=-130;e<-34;e+=3){
+    const a=edge(e,1), b=edge(e+3,1), s=edge(e,-1); if(!a||!b||!s||across(e)>3) continue;
+    const mid=(a.n+s.n)/2;
+    const p=(u,m,h)=>{ const [x,z]=at(u,m); return [x,h+0.3,z]; };
+    tri(p(e,mid-0.55,a.y),p(e+3,mid-0.55,b.y),p(e,mid+0.55,a.y),C(0xc7a66a)); tri(p(e,mid+0.55,a.y),p(e+3,mid-0.55,b.y),p(e+3,mid+0.55,b.y),C(0xc7a66a));
+  }
+  const arrow=(e,dir,turn)=>{   // dir 1 = eastbound, turn 1 = left, -1 = right
+    const a=edge(e,1), s=edge(e,-1); if(!a||!s||across(e)>3) return;
+    const half=(a.n-s.n)/2, mid=(a.n+s.n)/2, lane=mid-dir*(turn>0 ? half*0.22 : half*0.7);
+    const p=(f,l)=>{ const [x,z]=at(e+dir*f,lane+dir*l); return [x,a.y+0.36,z]; };
+    tri(p(-1.6,-0.14),p(0.3,-0.14),p(-1.6,0.14),WHITE); tri(p(-1.6,0.14),p(0.3,-0.14),p(0.3,0.14),WHITE);
+    tri(p(0.02,0),p(0.3,turn*0.95),p(0.58,0),WHITE); tri(p(0.3,-0.14*turn),p(0.02,turn*0.45),p(0.58,turn*0.45),WHITE);
+  };
+  for(const e of [-28,-55]){ arrow(e,1,1); arrow(e,1,-1); }
+  for(const e of [28,55]){ arrow(e,-1,1); arrow(e,-1,-1); }
+  // old-fashioned black lamp posts downtown
+  for(let e=18;e<200;e+=26) for(const side of [1,-1]){
+    const u=e+(side>0?0:13), m=edge(u,side); if(!m) continue; const n=m.n+side*1.3; if(busy(u,n) || main.inLot(u,n)) continue;
+    slab(u,n,m.y,0.34,0.6,0.34,DARK); slab(u,n,m.y+0.6,0.14,3.4,0.14,DARK); slab(u,n,m.y+4,0.46,0.55,0.46,C(0xfff1c4)); slab(u,n,m.y+4.55,0.62,0.14,0.62,DARK);
+    const [x,z]=at(u,n); bulbs.push(x,m.y+4.3,z); posts.push([x,z,m.y]);
+  }
+  // wooden utility poles and wires
+  for(const side of [1,-1]){
+    let last=null;
+    for(let e=side>0?20:-120;e<215;e+=42){
+      const m=edge(e,side); if(!m){ last=null; continue; }
+      let n=m.n+side*3.6; for(let k=0;k<5 && (busy(e,n)||main.claimed(...at(e,n)));k++) n+=side*2;
+      if(busy(e,n)||main.claimed(...at(e,n))){ last=null; continue; }
+      const [x,z]=at(e,n), y=m.y;
+      slab(e,n,y,0.3,11,0.3,C(0x6b4a30)); slab(e,n,y+10.3,0.18,0.14,2.4,C(0x6b4a30)); wall(e,n,y,0.35,0.35,3); footprints.pop();
+      if(last) for(const off of [-1,1]){
+        const a=[last.x+nx*off,last.y+10.45,last.z+nz*off], b=[x+nx*off,y+10.45,z+nz*off], a2=[a[0],a[1]-0.07,a[2]], b2=[b[0],b[1]-0.07,b[2]];
+        tri(a,b,a2,DARK); tri(a2,b,b2,DARK);
+      }
+      last={x,y,z};
+    }
+  }
+}
+// the drawn-in lamps make way for the real ones on Main
+const onMainStrip=(x,z)=>{ if(!main) return false; const [e,n]=main.rel(x,z); return e>-15 && e<205 && Math.abs(n)<20; };
 
 // ---------- buildings and water ----------
 const WALLS=[0xc9b8a0,0xa8624a,0xd8d4cc,0x9aa7ad,0xbfa27a].map(col), ROOFS=[0x55504c,0x6e4237,0x42525e,0x77706a].map(col);
@@ -984,7 +1283,7 @@ async function addTrees(){
         const j=((x*31+y*17+px*7+py*13)%11-5)*0.35, k=((x*13+y*29+px*11+py*5)%11-5)*0.35;
         const lon=(x+(px+j)/256)/n*360-180, lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+(py+k)/256)/n)))*180/Math.PI;
         const [wx,wz]=toXZ(lat,lon);
-        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||nearShop(wx,wz)||!clear(wx,wz)) continue;
+        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||(nearShop(wx,wz) || main?.view(wx,wz))||!clear(wx,wz)) continue;
         const key=Math.floor(wx/500)+','+Math.floor(wz/500);
         (spots.get(key)||spots.set(key,[]).get(key)).push([wx,wz,0.75+((px*3+py*7)%10)/18, new THREE.Color(r/1100+0.03, g/900+0.07, b/1400+0.02)]);
       }
@@ -1087,7 +1386,7 @@ function addNames(places){
   }
   const used=new Set(), seen=new Set(), key=t=>t.toLowerCase().replace(/&/g,'and').replace(/\b(llc|inc|co|the)\b/g,'').replace(/[^a-z0-9]/g,'');
   for(const {name,lat,lon} of [...list,...places.filter(p=>!p.weak)]){
-    const [x,z]=toXZ(lat,lon), k=key(name); if(!k || seen.has(k) || nearShop(x,z) || /john'?s auto ?body|caliber collision/i.test(name)) continue;
+    const [x,z]=toXZ(lat,lon), k=key(name); if(!k || seen.has(k) || nearShop(x,z) || /john'?s auto ?body|caliber collision/i.test(name) || (main && MAIN_NAMES.test(name))) continue;
     // nearest building within 30 m; no building, no sign
     let best=null, bd=30;
     for(const b of footprints){ const d=Math.hypot(b.x-x,b.z-z)-b.r; if(d<bd){ bd=d; best=b; } }
@@ -1291,6 +1590,7 @@ async function buildWorld(){
     : extra ? (extra.features||[]).flatMap(f=>(f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[]).map(q=>q[0].map(([lon,lat])=>[lat,lon])))
     : rawMap.elements.filter(e=>e.tags?.building && e.geometry).map(e=>e.geometry.map(g=>[g.lat,g.lon]));
   placeShop(outlines, places);
+  placeMain(outlines, places);
   status('Painting the ground...');
   await buildTerrain();
   drawLakes();
@@ -1318,9 +1618,10 @@ async function buildWorld(){
   // roads are all in place by now, so each house can face its street
   for(const b of houses){
     const c=b.ring.reduce((a,[lat,lon])=>{ const [px,pz]=toXZ(lat,lon); return [a[0]+px/b.ring.length, a[1]+pz/b.ring.length]; },[0,0]);
-    if(!nearShop(...c)) addBuilding(b.ring, b.height, b.roof);
+    if(!nearShop(...c) && !main?.taken.has(b.ring)) addBuilding(b.ring, b.height, b.roof);
   }
   buildShop();
+  buildMain();
   status('Planting trees...');
   await addTrees();
   status('Hanging signs...');
@@ -1573,6 +1874,7 @@ function addStreetFurniture(){
       const dir=Math.atan2(bx-ax,bz-az), [x,z]=beside([bx,bz],dir,r.w/2+1);
       if(lit.at(x,z).some(q=>Math.hypot(q[0]-x,q[1]-z)<25)) continue;
       const spot=clearSpot(x,z,by ?? ground(x,z)); if(!spot) continue;
+      if(onMainStrip(...spot)) { run=0; continue; }
       run=0; lit.add([x,z],x-25,z-25,x+25,z+25);
       lampSpots.push([...spot,dir,false,by]);
     }
@@ -2064,6 +2366,8 @@ function surface(x,z,y){
     if(d<best){ best=d; on=s; if(deck!==null) h=deck; }
   }
   if(!on && shop?.onLot(x,z) && Math.abs(y-shop.y)<4) h=shop.y+0.02;
+  const paved=!on && main?.inLot(...main.rel(x,z));
+  if(paved && Math.abs(y-paved.y)<4) h=paved.y+0.02;
   return {h: h+(on?on.lift:0), on};
 }
 function hitsWall(x,z,h){
@@ -2234,7 +2538,8 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) savePark(
 // ---------- sounds ----------
 // Everything is made by the browser as you play, so there are no audio files.
 const sfx=(()=>{
-  let ac=null, master, hiss, engine, squeal, wind, rotor, muted=false, gearWas=0, boosting=false, lastThud=0;
+  const LOUD=0.3;   // overall volume
+  let ac=null, master, hiss, engine, squeal, wind, rotor, road, gravel, brakes, muted=false, gearWas=0, boosting=false, lastThud=0, shiftAt=-9, wasGas=false, gasSince=null;
   try{ muted=localStorage.getItem('drive-mute')==='1'; }catch{}
   const gainTo=(dest,v=0)=>{ const g=ac.createGain(); g.gain.value=v; g.connect(dest); return g; };
   const filter=(type,f,q,dest)=>{ const n=ac.createBiquadFilter(); n.type=type; n.frequency.value=f; n.Q.value=q; n.connect(dest); return n; };
@@ -2243,16 +2548,30 @@ const sfx=(()=>{
   const glide=(p,v,t=0.06)=>p.setTargetAtTime(v,ac.currentTime,t);
   function build(){
     const Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx) return;
-    ac=new Ctx(); master=gainTo(ac.destination, muted?0:0.8);
+    ac=new Ctx(); master=gainTo(ac.destination, muted?0:LOUD);
     hiss=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
     const d=hiss.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
-    { const out=gainTo(master), low=filter('lowpass',600,1,out); engine={out,low,a:osc('sawtooth',50,low),b:osc('square',25,low)}; }
+    { // engine: two buzzy tones and exhaust rasp, driven a little into distortion, pulsing at idle
+      const out=gainTo(master), lope=gainTo(out,1), low=filter('lowpass',600,0.6,lope), drive=ac.createWaveShaper();
+      const curve=new Float32Array(257); for(let i=0;i<257;i++) curve[i]=Math.tanh((i/128-1)*1.1); drive.curve=curve; drive.connect(low);
+      const pre=gainTo(drive,0.6);
+      const amps=[0,1,0.5,0.25,0.18,0.08,0.05], wave=ac.createPeriodicWave(new Float32Array(amps.length),new Float32Array(amps));
+      const a=osc('sine',50,pre), b=osc('sine',25,pre); a.setPeriodicWave(wave); b.setPeriodicWave(wave); b.detune.value=9;
+      const rasp=gainTo(pre,0), band=filter('bandpass',320,0.9,rasp); noise(band);
+      const fire=gainTo(rasp.gain,0.5), pulse=osc('sawtooth',50,fire);
+      const depth=gainTo(lope.gain,0), lfo=osc('sine',9,depth);
+      engine={out,low,a,b,band,fire,pulse,depth,lfo}; }
     { const out=gainTo(master), band=filter('bandpass',2300,9,out); noise(band); squeal={out,band}; }
     { const out=gainTo(master), band=filter('bandpass',900,0.8,out); noise(band); wind={out,band}; }
-    { // rotor: rumbling noise chopped about eleven times a second
-      const out=gainTo(master), chop=gainTo(out,0.5), low=filter('lowpass',240,1,chop); noise(low);
+    { const out=gainTo(master), low=filter('lowpass',300,0.5,out); noise(low); road={out,low}; }
+    { const out=gainTo(master), band=filter('bandpass',1500,0.6,out); noise(band); gravel={out,band}; }
+    { const out=gainTo(master), band=filter('bandpass',3100,14,out); noise(band); brakes={out}; }
+    { // helicopter: blade thump from chopped noise and a low drum, with a turbine whine over it
+      const out=gainTo(master), chop=gainTo(out,0.5), low=filter('lowpass',320,1,chop); noise(low);
+      const drum=gainTo(chop,0.9); osc('sine',52,drum);
       const depth=ac.createGain(); depth.gain.value=0.5; depth.connect(chop.gain);
-      rotor={out, lfo:osc('square',11,depth)}; }
+      const whine=gainTo(out,0.01); osc('sine',940,whine); osc('sine',1412,whine);
+      rotor={out, lfo:osc('sawtooth',11,depth)}; }
   }
   // one-off sounds
   function burst(type,freq,q,vol,len,when=0,sweep=0){
@@ -2269,34 +2588,46 @@ const sfx=(()=>{
     o.connect(g); o.start(t); o.stop(t+len+0.05);
   }
   const live=()=>ac && !muted && ac.state==='running';
-  // idle pitch, pitch range, tone, loudness for Sedan (electric), Classic, Pickup, SUV, Sports, Motorcycle
-  const MOTORS=[[90,620,2400,0.035,'sine','triangle'],[48,120,520,0.13],[38,90,380,0.16],[44,100,430,0.13],[62,200,1100,0.1],[85,280,1800,0.09]];
+  // Sedan (electric), Classic, Pickup, SUV, Sports, Motorcycle: idle pitch, range, muffler, loudness, idle lope, rasp, gear spacing
+  const MOTORS=[[110,760,3200,0.05,0,0,0],[42,125,620,0.2,0.45,1.3,14],[33,95,440,0.23,0.3,1.6,13],[40,108,520,0.19,0.18,1,14],[58,230,1500,0.15,0.08,0.8,16],[72,300,2300,0.13,0.4,1.1,11]];
   return {
     // phones only allow sound after a tap, so this runs on every tap until it is going
     wake(){ if(!ac) build(); if(ac && ac.state!=='running') ac.resume().catch(()=>{}); },
     get muted(){ return muted; },
-    mute(on){ muted=on; try{ localStorage.setItem('drive-mute',on?'1':'0'); }catch{} if(ac) glide(master.gain,on?0:0.8,0.02); },
+    mute(on){ muted=on; try{ localStorage.setItem('drive-mute',on?'1':'0'); }catch{} if(ac) glide(master.gain,on?0:LOUD,0.02); },
     hidden(on){ if(ac) (on?ac.suspend():ac.resume()).catch(()=>{}); },
     // called every frame with what the car is doing
     tick(state){
       if(!ac) return;
-      const {driving,flying,speed,gas,boost,steer,style}=state, v=Math.abs(speed);
-      const [idle,range,cut,vol,w1,w2]=MOTORS[style];
-      engine.a.type=w1||'sawtooth'; engine.b.type=w2||'square';
+      const {driving,flying,speed,gas,boost,brake,dirt,steer,style}=state, v=Math.abs(speed), now=ac.currentTime;
+      const [idle,range,cut,vol,lope,rasp,span]=MOTORS[style], electric=style===0;
       // gas cars climb through gears; the electric sedan just keeps rising
-      const gear=style===0?0:Math.min(4,Math.floor(v/13)), rev=style===0 ? Math.min(v/55,1) : Math.min((v-gear*13)/13,1)*0.65+gear*0.09;
-      const f=idle+range*rev*(gas?1:0.85);
-      glide(engine.a.frequency,f); glide(engine.b.frequency,f*0.502); glide(engine.low.frequency,cut*(0.6+rev+(gas?0.4:0)));
-      // the sedan is silent standing still
-      glide(engine.out.gain, driving ? vol*(style===0 ? Math.min(v/6,1) : gas?1:0.6) : 0);
-      if(driving && gear>gearWas) glide(engine.out.gain,vol*0.3,0.02);
+      const gear=electric?0:Math.min(4,Math.floor(v/span));
+      if(driving && gear>gearWas){ shiftAt=now; if(live()) tone('sine',95,45,0.05,0.12); }
       gearWas=gear;
-      const skid=driving && v>11 ? Math.max(0,Math.abs(steer)*v-2.6) : 0;
-      glide(squeal.out.gain, Math.min(skid*0.09,0.22), 0.04); glide(squeal.band.frequency,2000+v*14);
-      glide(wind.out.gain, driving ? (boost?0.14:0)+Math.min(v/60,1)*0.05 : 0, 0.12); glide(wind.band.frequency, boost?1600:700, 0.2);
-      if(driving && boost && !boosting && live()) burst('bandpass',300,1.2,0.5,0.7,0,3200);
+      const shifting=now-shiftAt<0.16;
+      const rev=electric ? Math.min(v/55,1) : Math.min(Math.max((v-gear*span)/span,0),1)*0.6+gear*0.1+(gas&&v<3?0.15:0);
+      const f=idle+range*rev*(gas?1:0.85);
+      glide(engine.a.frequency,f,shifting?0.03:0.07); glide(engine.b.frequency,f*(electric?2.01:0.5),0.07); glide(engine.pulse.frequency,f*0.5);
+      glide(engine.low.frequency,cut*(0.45+rev*0.5+(gas?0.25:0))); glide(engine.band.frequency,220+f*2);
+      glide(engine.fire.gain, rasp*(gas?0.35:0.2));
+      glide(engine.lfo.frequency, 7+rev*30); glide(engine.depth.gain, lope*Math.max(0,1-v/14), 0.15);
+      // the sedan is silent standing still
+      if(!gas) gasSince=now; else if(gasSince===null) gasSince=now;
+      const tired=gas ? 1-0.45*Math.min(Math.max((now-gasSince-2)/3,0),1) : 1;
+      glide(engine.out.gain, driving ? vol*(electric ? Math.min(v/6,1)*(gas?0.7:0.25) : gas?0.8:v<2?0.3:0.35)*tired*(shifting?0.5:1) : 0, shifting?0.03:0.15);
+      // a blip off the throttle
+      if(driving && !electric && wasGas && !gas && v>22 && live()) for(let i=0;i<3;i++) burst('lowpass',900,1,vol*0.5,0.05,0.08+i*0.09+Math.random()*0.03);
+      wasGas=gas;
+      glide(road.out.gain, driving&&!dirt ? Math.min(v/35,1)*0.07 : 0, 0.15); glide(road.low.frequency,220+v*11,0.15);
+      glide(gravel.out.gain, driving&&dirt&&v>1 ? Math.min(v/14,1)*(0.05+Math.random()*0.09) : 0, 0.02); glide(gravel.band.frequency,900+Math.random()*1600,0.02);
+      glide(brakes.out.gain, driving&&brake&&!dirt&&v>2&&v<14 ? 0.012 : 0, 0.05);
+      const skid=driving && v>11 && !dirt ? Math.max(0,Math.abs(steer)*v-2.6) : 0;
+      glide(squeal.out.gain, Math.min(skid*0.02,0.05), 0.04); glide(squeal.band.frequency,2000+v*14);
+      glide(wind.out.gain, driving ? (boost?0.07:0)+Math.min(v/60,1)*0.025 : 0, 0.12); glide(wind.band.frequency, boost?1600:700, 0.2);
+      if(driving && boost && !boosting && live()) burst('bandpass',300,1.2,0.2,0.7,0,3200);
       boosting=boost;
-      glide(rotor.out.gain, flying?0.55:0, 0.15); glide(rotor.lfo.frequency, boost&&flying?15:11, 0.3);
+      glide(rotor.out.gain, flying?0.28:0, 0.15); glide(rotor.lfo.frequency, boost&&flying?15:11, 0.3);
     },
     crash(speed){
       const v=Math.abs(speed); if(!live() || v<3 || ac.currentTime-lastThud<0.35) return;
@@ -2325,7 +2656,8 @@ document.addEventListener('visibilitychange',()=>sfx.hidden(document.hidden));
 function update(dt){
   {
     const busy=garage.open || panels.some(p=>p.classList.contains('open'));
-    sfx.tick({driving:started && !busy && !fly.on, flying:started && !busy && fly.on, speed:S.v, gas:keys.up||keys.boost, boost:!!keys.boost, steer:S.steer, style:myCar.b});
+    const dirt=!real.on && !surface(S.x,S.z,S.y).on && !shop?.onLot(S.x,S.z) && !(main && main.inLot(...main.rel(S.x,S.z)));
+    sfx.tick({driving:started && !busy && !fly.on, flying:started && !busy && fly.on, speed:S.v, gas:keys.up||keys.boost, boost:!!keys.boost, brake:keys.brake||(keys.down&&S.v>0), dirt, steer:S.steer, style:myCar.b});
   }
   if(panels.some(p=>p.classList.contains('open'))) dt=0;
   if(garage.open){ orbit(dt); return; }
