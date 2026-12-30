@@ -1,5 +1,5 @@
 // Cruise JeffCo multiplayer: one shared room that relays where every car is
-const MAX_PLAYERS = 100;
+const MAX_PLAYERS = 25;
 
 // keep public name tags short and free of the obvious slurs and swearing
 const BLOCKED = /(fuck|shit|bitch|cunt|nigg|fag|retard|whore|slut|dick|cock|pussy|rape|nazi|hitler)/i;
@@ -8,10 +8,35 @@ function cleanName(n) {
   return BLOCKED.test(n.replace(/[\s_.'-]/g, '')) ? '' : n;
 }
 
+const OWNER = '24a987dcfb0aa1fd56a73194627daf309d627ab2dc8571742cc8cbf1f00fd611';
+
 export class Room {
-  constructor() { this.players = new Map(); this.nextId = 1; this.changed = false; this.timer = null; }
+  constructor(state) { this.state = state; this.tries = new Map(); this.players = new Map(); this.nextId = 1; this.changed = false; this.timer = null; }
+
+  // one account per driver name; only a scrambled copy of the PIN is kept
+  async login(request) {
+    const reply = (body) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
+    let m;
+    try { m = JSON.parse((await request.text()).slice(0, 200)); } catch { return reply({ error: 'Try again.' }); }
+    const name = cleanName(String(m?.name ?? '')), pin = String(m?.pin ?? '');
+    if (!name) return reply({ error: 'Pick a different name.' });
+    if (!/^\d{4}$/.test(pin)) return reply({ error: 'Type a 4-digit PIN.' });
+    const key = name.toLowerCase(), now = Date.now(), t = this.tries.get(key);
+    if (t && t.count >= 5 && now - t.at < 60000) return reply({ error: 'Too many tries. Wait a minute.' });
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cruise:' + key + ':' + pin));
+    const mark = [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const saved = key === 'zach' ? OWNER : await this.state.storage.get('user:' + key);
+    if (saved && saved !== mark) {
+      this.tries.set(key, { count: t && now - t.at < 60000 ? t.count + 1 : 1, at: now });
+      return reply({ error: 'Wrong PIN for that name.' });
+    }
+    if (!saved) await this.state.storage.put('user:' + key, mark);
+    this.tries.delete(key);
+    return reply({ ok: true, created: !saved });
+  }
 
   fetch(request) {
+    if (request.headers.get('Upgrade') !== 'websocket') return this.login(request);
     const [client, socket] = Object.values(new WebSocketPair());
     socket.accept();
     if (this.players.size >= MAX_PLAYERS) {
@@ -62,7 +87,8 @@ export class Room {
 
 export default {
   fetch(request, env) {
-    if (request.headers.get('Upgrade') !== 'websocket') return new Response('Cruise JeffCo server is running.');
+    const login = request.method === 'POST' && new URL(request.url).pathname === '/login';
+    if (!login && request.headers.get('Upgrade') !== 'websocket') return new Response('Cruise JeffCo server is running.');
     return env.ROOM.get(env.ROOM.idFromName('main')).fetch(request);
   },
 };
