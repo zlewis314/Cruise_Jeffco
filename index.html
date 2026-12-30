@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V1.8</title>
+<title>Cruise JeffCo V1.9</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -45,6 +45,21 @@
 #players:empty{display:none}
 #who div{display:flex;justify-content:space-between;gap:28px;padding:7px 0;border-bottom:1px solid #fff2}
 #heliBtn{display:none;position:fixed;left:10px;top:136px}
+#shopBtn{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:170px;background:#ffd23f;color:#111;font-weight:800;padding:12px 20px;white-space:nowrap}
+#goShop{display:block;margin:0 0 10px;background:#ffd23f;color:#111;font-weight:800}
+#garage{display:none;position:fixed;left:0;right:0;bottom:0;height:50%;z-index:3;background:#101820f2;border-radius:16px 16px 0 0;flex-direction:column;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+#garageRows{flex:1;overflow:auto;touch-action:pan-y}
+.pick b{font-size:12px;color:#ffd27a}
+.pick p{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.pick button.on{outline:3px solid #ffd23f;background-color:#3d5872}
+.pick button.swatch{width:34px;height:34px;border-radius:50%;border:2px solid #fff6}
+#stats div{display:flex;align-items:center;gap:8px;font-size:12px;margin:3px 0}
+#stats span{width:74px}
+#stats i{flex:1;height:8px;border-radius:4px;background:#fff2;overflow:hidden}
+#stats u{display:block;height:100%;background:#ffd27a}
+#garageDone{background:#e8760c;font-weight:800;margin-top:8px;padding:12px}
+body.garage #garage{display:flex}
+body.garage .box,body.garage #map,body.garage #touch,body.garage #boost,body.garage #dusk,body.garage #infoBtn,body.garage #heliBtn,body.garage #shopBtn,body.garage #signalHud,body.garage #credit{display:none!important}
 #lift{display:none;position:fixed;right:16px;bottom:100px;flex-direction:column;gap:8px}
 #lift button{width:74px;height:48px;font-weight:700;touch-action:none}
 body.flying #lift{display:flex}
@@ -80,10 +95,12 @@ body.real #gcredit{display:block}
 <div id="lift"><button data-k="rise">⤒ Up</button><button data-k="sink">⤓ Down</button></div>
 <div id="signalHud"><i></i><span></span></div>
 <div id="toast"></div>
+<button id="shopBtn">🔧 Customize car</button>
+<div id="garage"><div id="garageRows"></div><button id="garageDone">Done</button></div>
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V1.8</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V1.9</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -93,6 +110,7 @@ body.real #gcredit{display:block}
 </div>
 <div class="panel" id="mapPanel"><div class="card">
   <button class="close">✕</button><h2>Where you can drive</h2>
+  <button id="goShop">🔧 Drive me to John's shop</button>
   <canvas id="bigmap"></canvas>
   <div>White lines are roads you can drive. The red dot is you, blue dots are other drivers. In the helicopter, tap anywhere to jump there.</div>
 </div></div>
@@ -101,10 +119,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V1.8</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V1.9</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V1.8.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V1.9.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -548,6 +566,97 @@ function buildBridges(){
   }
 }
 
+// ---------- John's Auto Body & Paint, 6207 W Outer Rd ----------
+let shop=null;
+// find the road out front and level a lot beside it
+function placeShop(){
+  const [wx,wz]=toXZ(38.36006,-90.38974); let best=null, bd=150**2;
+  for(const e of rawMap.elements){
+    const t=e.tags||{}; if(!WIDTH[t.highway] || /motorway|service|track/.test(t.highway)) continue;
+    const line=profiles.get(e.id ?? e)||[];
+    for(let i=1;i<line.length;i++){
+      const [ax,az,ay]=line[i-1],[bx,bz,by]=line[i], ex=bx-ax, ez=bz-az, L=Math.hypot(ex,ez); if(!L) continue;
+      const u=Math.min(Math.max(((wx-ax)*ex+(wz-az)*ez)/(L*L),0),1), px=ax+ex*u, pz=az+ez*u, d=(wx-px)**2+(wz-pz)**2;
+      if(d<bd){ bd=d; best={px,pz,y:ay+(by-ay)*u,tx:ex/L,tz:ez/L,half:WIDTH[t.highway]/2}; }
+    }
+  }
+  if(!best) return;
+  let nx=-best.tz, nz=best.tx; if((wx-best.px)*nx+(wz-best.pz)*nz<0){ nx=-nx; nz=-nz; }
+  const out=best.half+23, x=best.px+nx*out, z=best.pz+nz*out, y=best.y+0.3;
+  // u runs left to right as you face the shop, v runs from the road toward the back
+  const at=(u,v,h=0)=>[x-nz*u+nx*v, y+h, z+nx*u+nz*v];
+  const local=(px,pz)=>[-(px-x)*nz+(pz-z)*nx, (px-x)*nx+(pz-z)*nz];
+  const front=-out+best.half+0.3;
+  shop={x,z,y,nx,nz,at,local,front,heading:Math.atan2(nx,nz),pad:at(6,-12),
+    onLot:(px,pz)=>{ const [u,v]=local(px,pz); return Math.abs(u)<15 && v>front && v<8; }};
+  for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){
+    const px=minX+i*STEP, pz=minZ+j*STEP;
+    if(Math.hypot(px-(x-nx*7),pz-(z-nz*7))<34) H[j*NX+i]=Math.min(H[j*NX+i], y-0.5);
+  }
+}
+const nearShop=(px,pz)=>shop && Math.hypot(px-(shop.x-shop.nx*6), pz-(shop.z-shop.nz*6))<30;
+function lettering(w,h,paint){
+  const c=document.createElement('canvas'); c.width=w; c.height=h; paint(c.getContext('2d'));
+  const map=new THREE.CanvasTexture(c); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=8;
+  return new THREE.MeshBasicMaterial({map,transparent:true});
+}
+function shopName(g,w,h){
+  g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round';
+  g.font='italic 900 '+Math.round(h*0.58)+'px Georgia,serif';
+  g.lineWidth=h*0.07; g.strokeStyle='#fff'; g.strokeText("John's",w/2,h*0.33,w*0.9);
+  g.fillStyle='#1d55b5'; g.fillText("John's",w/2,h*0.33,w*0.9);
+  g.fillStyle='#fff'; g.fillRect(w*0.04,h*0.67,w*0.92,h*0.27);
+  g.fillStyle='#12233f'; g.font='italic 700 '+Math.round(h*0.19)+'px Georgia,serif'; g.fillText('Auto Body & Paint',w/2,h*0.81,w*0.86);
+}
+function buildShop(){
+  if(!shop) return;
+  const {at,front,heading,y}=shop;
+  const siding=col(0xbcae8c), groove=col(0xa3967a), trim=col(0x2a2d33), roofc=col(0x383b41), blue=col(0x1c2f7a), glassc=col(0x35506a), shine=col(0xd9b46a), frame=col(0x8a9099), asphalt=col(0x2e3034), curb=col(0xc9c6bd), red=col(0xc92a2a);
+  const quad=(a,b,c,d,color)=>{ tri(a,b,c,color); tri(a,c,d,color); };
+  const slab=(u,v,h,w,tall,deep,color)=>{ const p=at(u,v,h); box(p[0],p[1],p[2],heading,w,tall,deep,color); };
+  const face=(u0,u1,h0,h1,v,color)=>quad(at(u0,v,h0),at(u1,v,h0),at(u1,v,h1),at(u0,v,h1),color);
+  // lot, curb and footing
+  quad(at(-15,front,0),at(15,front,0),at(15,8,0),at(-15,8,0),asphalt);
+  for(const u of [-15,15]) quad(at(u,front,-2),at(u,8,-2),at(u,8,0),at(u,front,0),curb);
+  for(const u of [-7,3]) slab(u,-8.6,0,3.2,0.18,0.35,curb);
+  // walls and the gable over the front
+  for(const v of [-6,7]){ face(-11,11,0,5,v,siding); tri(at(-11,v,5),at(11,v,5),at(0,v,9.4),siding); }
+  for(const u of [-11,11]) quad(at(u,-6,0),at(u,7,0),at(u,7,5),at(u,-6,5),siding);
+  for(let u=-10.4;u<11;u+=0.75) face(u,u+0.05,0,5+4.4*(1-Math.abs(u)/11),-6.02,groove);
+  // dark roof with a deep overhang and fascia
+  for(const k of [-1,1]){
+    quad(at(k*12,-7.4,4.75),at(0,-7.4,9.75),at(0,7.6,9.75),at(k*12,7.6,4.75),roofc);
+    quad(at(k*12,-7.42,4.4),at(0,-7.42,9.4),at(0,-7.42,9.78),at(k*12,-7.42,4.78),trim);
+  }
+  // blue awning
+  quad(at(-11.3,-6.05,4),at(11.3,-6.05,4),at(11.3,-7.9,3.25),at(-11.3,-7.9,3.25),blue);
+  face(-11.3,11.3,2.85,3.25,-7.9,blue);
+  // storefront windows and the double door
+  const pane=(u0,u1,h0,h1,splits)=>{
+    face(u0-0.14,u1+0.14,h0-0.14,h1+0.14,-6.06,frame); face(u0,u1,h0,h1,-6.09,glassc);
+    face(u0,u1,h0,h0+(h1-h0)*0.3,-6.11,shine);
+    for(let i=1;i<splits;i++){ const u=u0+(u1-u0)*i/splits; face(u-0.06,u+0.06,h0,h1,-6.13,frame); }
+  };
+  pane(-9.6,-6.8,0.8,2.6,2); pane(-5,-1.6,0.8,2.8,3); pane(1.2,4,0,2.8,2); pane(7.2,10,0.7,2.8,2);
+  const sign=(w,h,mat,u,v,up,turn=0)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat); m.position.set(...at(u,v,up)); m.rotation.y=heading+Math.PI+turn; scene.add(m); };
+  sign(10.5,4.6,lettering(1024,448,g=>shopName(g,1024,448)),0,-6.2,6.3);
+  // the tall sign on its red pole, out by the road
+  const pv=front+1.8;
+  slab(-10.5,pv,0,0.5,8,0.5,red); slab(-10.5,pv,7.8,6,3,0.35,col(0x14213f));
+  const board=lettering(768,384,g=>{ g.fillStyle='#14213f'; g.fillRect(0,0,768,384); shopName(g,768,384); });
+  sign(5.7,2.75,board,-10.5,pv-0.2,9.3); sign(5.7,2.75,board,-10.5,pv+0.2,9.3,Math.PI);
+  for(const [u0,v0,u1,v1] of [[-11,-6,11,-6],[11,-6,11,7],[11,7,-11,7],[-11,7,-11,-6]]){
+    const a=at(u0,v0), b=at(u1,v1);
+    wallHash.add([a[0],a[2],b[0],b[2],y-2,y+6], Math.min(a[0],b[0])-1, Math.min(a[2],b[2])-1, Math.max(a[0],b[0])+1, Math.max(a[2],b[2])+1);
+  }
+  // a classic on display, like the one out front
+  const show=makeCar({b:1,c:9,w:2,r:1,s:2,x:0}).group;
+  show.position.set(...at(-6,-11.5)); show.rotation.y=heading+Math.PI-0.75; scene.add(show);
+  // drive onto the yellow ring to work on your car
+  const ring=new THREE.Mesh(new THREE.RingGeometry(3,3.6,40), new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2; ring.position.set(...at(6,-12,0.06)); scene.add(ring);
+}
+
 // ---------- buildings and water ----------
 const WALLS=[0xc9b8a0,0xa8624a,0xd8d4cc,0x9aa7ad,0xbfa27a].map(col), ROOFS=[0x55504c,0x6e4237,0x42525e,0x77706a].map(col);
 const DOOR=col(0x4a2f22), GLASS=col(0x2b3d52), GARAGE=col(0xe6e2da), TRIM=col(0xf2efe8), BRICK=col(0x7d3f33);
@@ -736,7 +845,7 @@ async function addTrees(){
         const j=((x*31+y*17+px*7+py*13)%11-5)*0.35, k=((x*13+y*29+px*11+py*5)%11-5)*0.35;
         const lon=(x+(px+j)/256)/n*360-180, lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+(py+k)/256)/n)))*180/Math.PI;
         const [wx,wz]=toXZ(lat,lon);
-        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||!clear(wx,wz)) continue;
+        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||nearShop(wx,wz)||!clear(wx,wz)) continue;
         const key=Math.floor(wx/500)+','+Math.floor(wz/500);
         (spots.get(key)||spots.set(key,[]).get(key)).push([wx,wz,0.75+((px*3+py*7)%10)/18, new THREE.Color(r/1100+0.03, g/900+0.07, b/1400+0.02)]);
       }
@@ -839,7 +948,7 @@ function addNames(places){
   }
   const used=new Set(), seen=new Set(), key=t=>t.toLowerCase().replace(/&/g,'and').replace(/\b(llc|inc|co|the)\b/g,'').replace(/[^a-z0-9]/g,'');
   for(const {name,lat,lon} of [...list,...places]){
-    const [x,z]=toXZ(lat,lon), k=key(name); if(!k || seen.has(k)) continue;
+    const [x,z]=toXZ(lat,lon), k=key(name); if(!k || seen.has(k) || nearShop(x,z) || /john'?s auto ?body/i.test(name)) continue;
     // nearest building within 30 m; no building, no sign
     let best=null, bd=30;
     for(const b of footprints){ const d=Math.hypot(b.x-x,b.z-z)-b.r; if(d<bd){ bd=d; best=b; } }
@@ -1034,6 +1143,7 @@ async function buildWorld(){
   if(!extra && !overture) document.getElementById('credit').append(' · HOUSES FAILED TO LOAD');
   status('Surveying roads and water...');
   planRoads();
+  placeShop();
   const water = await overtureWater();
   if(!water.length) for(const e of rawMap.elements){ const g=e.geometry; if(e.tags?.natural==='water' && g?.length>3 && g[0].lat===g.at(-1).lat) water.push([g.map(q=>toXZ(q.lat,q.lon))]); }
   water.forEach(addLake);
@@ -1062,7 +1172,11 @@ async function buildWorld(){
   status('Matching roof colors to aerial photos...');
   await colorRoofs(houses);
   // roads are all in place by now, so each house can face its street
-  for(const b of houses) addBuilding(b.ring, b.height, b.roof);
+  for(const b of houses){
+    const c=b.ring.reduce((a,[lat,lon])=>{ const [px,pz]=toXZ(lat,lon); return [a[0]+px/b.ring.length, a[1]+pz/b.ring.length]; },[0,0]);
+    if(!nearShop(...c)) addBuilding(b.ring, b.height, b.roof);
+  }
+  buildShop();
   status('Planting trees...');
   await addTrees();
   status('Hanging signs...');
@@ -1376,35 +1490,134 @@ function undo(){ mine.pop(); store(); drawMine(); }
 const truck = new THREE.Group(), body = new THREE.Group();
 truck.add(body);
 const wheels = [];
-function block(w,h,l,color,x,y,z){
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,l), new THREE.MeshLambertMaterial({color}));
-  m.position.set(x,y,z); body.add(m); return m;
-}
-// a smooth side profile (z forward, y up) pushed out to the car's width
-function shell(points,width,color){
-  const sh = new THREE.Shape(); sh.moveTo(...points[0]);
-  for(const q of points.slice(1)) q.length===4 ? sh.quadraticCurveTo(...q) : sh.lineTo(...q);
-  const g = new THREE.ExtrudeGeometry(sh,{depth:width-0.3, bevelThickness:0.15, bevelSize:0.1, bevelSegments:3, curveSegments:12});
-  g.translate(0,0,-(width-0.3)/2); g.rotateY(-Math.PI/2);
-  const m = new THREE.Mesh(g, new THREE.MeshPhongMaterial({color, shininess:90, specular:0x666666}));
-  body.add(m); return m;
-}
 const PAINT = 0xf4f6f8;
-shell([[-2.4,0.5],[2.15,0.5],[2.5,0.5,2.45,0.82],[2.3,1.05,1.3,1.18],[-1.7,1.22],[-2.45,1.2,-2.45,0.95],[-2.4,0.5]], 2.05, PAINT);
-shell([[-1.75,1.15],[1.35,1.15],[0.5,1.88,-0.15,1.88],[-0.9,1.9,-1.75,1.15]], 1.78, 0x16212c);   // glass
-shell([[-0.95,1.81],[0.05,1.83],[-0.4,1.97,-0.95,1.81]], 1.6, PAINT);                             // roof
-for(const x of [-0.65,0.65]) block(0.5,0.08,0.06,0xeaf6ff, x,0.93,2.55);
-block(1.7,0.09,0.06,0xd91e2a, 0,1.05,-2.57);
-for(const x of [-1.12,1.12]) block(0.2,0.14,0.3,PAINT, x,1.3,0.95);
-for(const [x,z] of [[-0.98,1.55],[0.98,1.55],[-0.98,-1.55],[0.98,-1.55]]){
-  const pivot = new THREE.Group(); pivot.position.set(x,0.47,z);
-  const w = new THREE.Group();
-  for(const [r,d,c] of [[0.47,0.34,0x111111],[0.3,0.36,0xb9c0c6]]){
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r,r,d,20), new THREE.MeshLambertMaterial({color:c}));
-    m.rotation.z = Math.PI/2; w.add(m);
-  }
-  pivot.add(w); body.add(pivot); wheels.push({pivot,w,front:z>0});
+const COLORS=[0xf4f6f8,0x1e6fd9,0xd62828,0x2a9d4b,0xf4a300,0x8338ec,0x00a6a6,0x222222,0xff5d8f,0xe8dcb5,0x8a9099,0x7a1020];
+const STYLES=['Sedan','Classic','Pickup','SUV','Sports','Motorcycle'];
+const WHEELS=['Stock','Black','Chrome','Gold','Off-road'];
+const RIDES=['Lowered','Stock','Lifted','Big lift'];
+const STRIPES=['None','White','Black','Red'];
+const EXTRAS=['Spoiler','Light bar','Underglow','Tinted glass'];
+// top speed, pick-up and handling for each style
+const STATS=[[1,1,1],[1.08,1.1,0.9],[0.88,0.85,0.9],[0.92,0.9,0.95],[1.15,1.25,1.15],[1.1,1.4,1.25]];
+const stock=()=>({b:0,c:0,w:0,r:1,s:0,x:0});
+const carCode=c=>[c.b,c.c,c.w,c.r,c.s,c.x].join('.');
+function carFrom(code){
+  const n=String(code||'').split('.').map(Number), top=[STYLES.length,COLORS.length,WHEELS.length,RIDES.length,STRIPES.length,16];
+  return n.length===6 && n.every((v,i)=>Number.isInteger(v) && v>=0 && v<top[i]) ? {b:n[0],c:n[1],w:n[2],r:n[3],s:n[4],x:n[5]} : null;
 }
+function makeCar(cfg){
+  const group=new THREE.Group(), chassis=new THREE.Group(), wheels=[]; group.add(chassis);
+  const paint=COLORS[cfg.c], glass=cfg.x&8 ? 0x07090c : 0x2e4a60;
+  const mesh=(geo,color,x,y,z,into=chassis,mat=THREE.MeshPhongMaterial)=>{ const m=new mat({color}); if(m.shininess!==undefined) m.shininess=70; const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); into.add(o); return o; };
+  const block=(w,h,l,color,x,y,z,into,mat)=>mesh(new THREE.BoxGeometry(w,h,l),color,x,y,z,into,mat);
+  // a smooth side profile (z forward, y up) pushed out to the car's width
+  const shell=(points,width,color)=>{
+    const sh=new THREE.Shape(); sh.moveTo(...points[0]);
+    for(const q of points.slice(1)) q.length===4 ? sh.quadraticCurveTo(...q) : sh.lineTo(...q);
+    const g=new THREE.ExtrudeGeometry(sh,{depth:width-0.3, bevelThickness:0.15, bevelSize:0.1, bevelSegments:3, curveSegments:12});
+    g.translate(0,0,-(width-0.3)/2); g.rotateY(-Math.PI/2);
+    return mesh(g,color,0,0,0);
+  };
+  const bike=cfg.b===5, offroad=cfg.w===4;
+  const R=(bike?0.45:cfg.b===4?0.44:0.47)+(offroad?0.11:0)+(cfg.r===3?0.05:0);
+  const lift=[-0.14,0,0.26,0.52][cfg.r]+(offroad?0.08:0);
+  chassis.position.y=lift;
+  let stripes=[], roof=1.9, tail=-2.3, deck=1.2, half=1.05;
+  if(cfg.b===0){
+    shell([[-2.4,0.5],[2.15,0.5],[2.5,0.5,2.45,0.82],[2.3,1.05,1.3,1.18],[-1.7,1.22],[-2.45,1.2,-2.45,0.95],[-2.4,0.5]],2.05,paint);
+    shell([[-1.75,1.15],[1.35,1.15],[0.5,1.88,-0.15,1.88],[-0.9,1.9,-1.75,1.15]],1.78,glass);
+    shell([[-0.95,1.81],[0.05,1.83],[-0.4,1.97,-0.95,1.81]],1.6,paint);
+    for(const x of [-0.65,0.65]) block(0.5,0.08,0.06,0xeaf6ff,x,0.93,2.55);
+    block(1.7,0.09,0.06,0xd91e2a,0,1.05,-2.57);
+    stripes=[[2.38,1.06,1.3,1.29],[-0.25,1.99,-0.75,1.97],[-1.8,1.33,-2.35,1.31]];
+  } else if(cfg.b===1){
+    shell([[-2.4,0.55],[2.45,0.55],[2.5,1.08],[2.25,1.17],[0.5,1.22],[-2.4,1.24],[-2.45,0.55]],2.05,paint);
+    shell([[-1.95,1.2],[0.6,1.2],[0.02,1.75],[-0.7,1.76]],1.76,glass);
+    shell([[-0.85,1.74],[0.06,1.73],[-0.35,1.86,-0.85,1.74]],1.62,paint);
+    block(1.5,0.32,0.08,0x16181b,0,0.92,2.58);
+    for(const x of [-0.86,0.86]) mesh(new THREE.SphereGeometry(0.14,10,8),0xfff6d0,x,0.94,2.56);
+    for(const z of [2.62,-2.6]) block(2.12,0.14,0.14,0xd7dde2,0,0.62,z);
+    for(const x of [-0.7,0.7]) block(0.4,0.16,0.06,0xd91e2a,x,0.98,-2.58);
+    stripes=[[2.4,1.27,0.55,1.33],[0.02,1.9,-0.75,1.88],[-2.0,1.34,-2.45,1.34]]; roof=1.86; deck=1.24;
+  } else if(cfg.b===2){
+    shell([[-2.55,0.6],[2.4,0.6],[2.45,1.3],[1.25,1.42],[-0.55,1.42],[-0.55,1.05],[-2.55,1.05]],2.1,paint);
+    shell([[-0.55,1.38],[1.3,1.38],[0.8,2.18],[-0.55,2.18]],1.86,glass);
+    block(1.95,0.14,1.45,paint,0,2.26,0.12);
+    for(const x of [-1.0,1.0]) block(0.14,0.45,2.0,paint,x,1.27,-1.55);
+    block(2.1,0.45,0.14,paint,0,1.27,-2.6);
+    block(1.5,0.4,0.08,0x16181b,0,0.98,2.55);
+    for(const x of [-0.9,0.9]){ block(0.24,0.2,0.08,0xfff6d0,x,1.1,2.56); block(0.14,0.3,0.06,0xd91e2a,x,1.25,-2.7); }
+    stripes=[[2.4,1.42,1.3,1.53],[0.8,2.35,-0.55,2.35]]; roof=2.33; tail=-2.45; deck=1.5; half=1.1;
+  } else if(cfg.b===3){
+    shell([[-2.3,0.6],[2.3,0.6],[2.38,1.18],[1.25,1.36],[-2.3,1.36]],2.1,paint);
+    shell([[-2.25,1.32],[1.28,1.32],[0.68,2.12],[-2.15,2.12]],1.9,glass);
+    block(1.95,0.14,2.95,paint,0,2.2,-0.72);
+    for(const z of [-2.15,-0.75]) block(2.0,0.8,0.12,paint,0,1.72,z);
+    for(const x of [-0.8,0.8]) block(0.08,0.08,2.6,0x222426,x,2.36,-0.75);
+    for(const x of [-0.8,0.8]){ block(0.45,0.16,0.06,0xfff6d0,x,1.02,2.47); block(0.2,0.45,0.06,0xd91e2a,x,1.18,-2.42); }
+    stripes=[[2.38,1.3,1.28,1.48],[0.65,2.29,-2.15,2.29]]; roof=2.38; tail=-2.25; deck=2.25; half=1.1;
+  } else if(cfg.b===4){
+    shell([[-2.3,0.42],[2.45,0.42],[2.42,0.68],[1.0,1.02],[-1.7,1.14],[-2.35,1.0]],2.12,paint);
+    shell([[-1.45,1.05],[1.0,1.0],[0.0,1.5],[-0.65,1.5]],1.7,glass);
+    shell([[-0.75,1.46],[0.1,1.45],[-0.3,1.58,-0.75,1.46]],1.5,paint);
+    for(const x of [-0.75,0.75]) block(0.5,0.07,0.1,0xeaf6ff,x,0.7,2.5);
+    block(1.8,0.08,0.06,0xd91e2a,0,0.92,-2.45);
+    stripes=[[2.45,0.82,1.0,1.17],[0.0,1.62,-0.65,1.62],[-1.7,1.29,-2.35,1.15]]; roof=1.58; deck=1.08; half=1.06;
+  } else {
+    block(0.34,0.3,1.3,0x2b2f33,0,0.66,0); block(0.46,0.34,0.7,paint,0,0.98,0.22); block(0.36,0.16,0.8,0x141414,0,0.98,-0.45);
+    block(0.3,0.2,0.5,paint,0,0.95,-1.0); block(0.16,0.14,0.06,0xd91e2a,0,0.98,-1.28);
+    for(const x of [-0.16,0.16]) block(0.07,0.95,0.07,0xd7dde2,x,0.9,0.92).rotation.x=-0.38;
+    block(0.9,0.07,0.07,0x222426,0,1.38,0.74); mesh(new THREE.SphereGeometry(0.17,10,8),0xfff6d0,0,1.14,0.92);
+    block(0.1,0.1,0.9,0xb9c0c6,0.24,0.5,-0.55);
+    // the rider
+    block(0.52,0.72,0.34,0x20262e,0,1.5,-0.22).rotation.x=0.38;
+    mesh(new THREE.SphereGeometry(0.27,14,10),paint,0,2.04,0.02); block(0.36,0.11,0.1,0x07090c,0,2.05,0.26);
+    for(const x of [-0.32,0.32]){ block(0.13,0.13,0.72,0x20262e,x,1.55,0.3).rotation.x=0.3; block(0.18,0.62,0.2,0x2f3a4a,x*0.8,0.9,0.02).rotation.x=-0.5; }
+    roof=2.3; tail=-1.0; deck=1.05; half=0.35;
+  }
+  if(cfg.s) for(const [z1,y1,z2,y2] of stripes) for(const x of [-0.27,0.27]){
+    const L=Math.hypot(z2-z1,y2-y1), m=block(0.2,0.025,L,[0,0xffffff,0x0b0b0b,0xd91e2a][cfg.s],x,(y1+y2)/2+0.01,(z1+z2)/2);
+    m.rotation.x=Math.atan((y2-y1)/(z1-z2));
+  }
+  if(cfg.x&1){ const w=bike?0.7:1.8; for(const x of [-w/3,w/3]) block(0.08,0.34,0.12,0x14161a,x,deck+0.17,tail+0.15); block(w,0.08,0.42,paint,0,deck+0.36,tail+0.1); }
+  if(cfg.x&2){
+    const y=bike?1.5:roof+0.06, z=bike?0.82:-0.2, w=bike?0.5:1.3;
+    block(w,0.1,0.14,0x14161a,0,y,z);
+    for(let i=0;i<4;i++) block(w/5,0.1,0.05,0xfffbe0,(i-1.5)*w/4.2,y,z+0.09,chassis,THREE.MeshBasicMaterial);
+  }
+  if(cfg.x&4){
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(half*2+0.9, bike?3:5.4), new THREE.MeshBasicMaterial({color:0x2fd8ff,transparent:true,opacity:0.45,depthWrite:false,blending:THREE.AdditiveBlending}));
+    m.rotation.x=-Math.PI/2; m.position.y=0.07; group.add(m);
+  }
+  const rim=[0xb9c0c6,0x23262a,0xeef3f7,0xd4a62a,0x3a3d42][cfg.w], spokes=[0,5,8,6,6][cfg.w];
+  const places=bike ? [[0,1.12],[0,-1.05]] : [[-0.98,1.55],[0.98,1.55],[-0.98,-1.55],[0.98,-1.55]];
+  const wide=bike?0.22:offroad?0.48:0.34;
+  for(const [x,z] of places){
+    const pivot=new THREE.Group(); pivot.position.set(x*(offroad?1.06:1),R,z);
+    const w=new THREE.Group();
+    for(const [r,d,c] of [[R,wide,0x111111],[R*0.66,wide+0.02,cfg.w===1?0x0d0e10:rim]]) mesh(new THREE.CylinderGeometry(r,r,d,20),c,0,0,0,w,THREE.MeshLambertMaterial).rotation.z=Math.PI/2;
+    for(let i=0;i<spokes;i++){
+      const a=i/spokes*Math.PI*2;
+      block(wide+0.06,R*0.56,cfg.w===2?0.04:0.09,cfg.w===1?0x5a6068:cfg.w===2?0x8d98a2:0x14161a,0,Math.cos(a)*R*0.33,Math.sin(a)*R*0.33,w).rotation.x=a;
+    }
+    mesh(new THREE.CylinderGeometry(R*0.14,R*0.14,wide+0.09,10),rim,0,0,0,w).rotation.z=Math.PI/2;
+    if(offroad) for(let i=0;i<14;i++){ const a=i/14*Math.PI*2; block(wide,0.09,0.14,0x0a0a0a,0,Math.cos(a)*R,Math.sin(a)*R,w).rotation.x=a; }
+    pivot.add(w); group.add(pivot); wheels.push({pivot,w,front:z>0});
+  }
+  if(cfg.r>1 && !bike) for(const z of [1.55,-1.55]){     // axles and struts show under a lift
+    block(1.7,0.12,0.12,0x222426,0,R,z,group);
+    for(const x of [-0.6,0.6]) block(0.12,lift+0.3,0.12,0xd91e2a,x,R+(lift+0.3)/2,z,group);
+  }
+  return {group,wheels};
+}
+function dropCar(g){ g.traverse(m=>{ m.geometry?.dispose(); m.material?.dispose?.(); }); g.removeFromParent(); }
+let myCar=stock(), skin=null;
+function applyCar(cfg){
+  if(skin) dropCar(skin.group);
+  myCar=cfg; skin=makeCar(cfg); body.add(skin.group);
+  wheels.length=0; wheels.push(...skin.wheels);
+}
+applyCar(stock());
 scene.add(truck);
 
 // the helicopter, also used to show other drivers who are in the air
@@ -1454,15 +1667,19 @@ function flyUpdate(dt){
   $('road').textContent=Math.round(fly.alt*3.28)+' ft up';
 }
 
-const template = body.clone(true);   // copied now, before headlights are added
 const others = new Map();
 let myId=0, socket=null, online=0, lastSent='';
-const COLORS=[0x1e6fd9,0xd62828,0x2a9d4b,0xf4a300,0x8338ec,0x00a6a6,0x222222,0xff5d8f];
 function remoteCar(id){
-  const car=new THREE.Group(), copy=template.clone(true);
-  copy.traverse(m=>{ if(m.material?.color?.getHex()===PAINT){ m.material=m.material.clone(); m.material.color.setHex(COLORS[id%COLORS.length]); } });
-  const chopper=makeHeli(COLORS[id%COLORS.length]); chopper.visible=false;
-  car.userData={copy,chopper}; car.add(copy,chopper); scene.add(car); return car;
+  const car=new THREE.Group(), copy=new THREE.Group(), color=1+id%8;
+  copy.add(makeCar({...stock(), c:color}).group);
+  const chopper=makeHeli(COLORS[color]); chopper.visible=false;
+  car.userData={copy,chopper,code:''}; car.add(copy,chopper); scene.add(car); return car;
+}
+// swap in the car that driver has built
+function dress(car,code){
+  const cfg=carFrom(code); if(!cfg || car.userData.code===code) return;
+  car.userData.code=code;
+  const copy=car.userData.copy; [...copy.children].forEach(dropCar); copy.add(makeCar(cfg).group);
 }
 let myName='';
 const clean=n=>String(n||'').replace(/[^\p{L}\p{N} _.'-]/gu,'').trim().slice(0,16);
@@ -1475,7 +1692,7 @@ function nameTag(text){
 function connect(){
   if(!SERVER) return;
   socket = new WebSocket(SERVER.replace(/^http/,'ws'));
-  socket.onopen = ()=>socket.send(JSON.stringify({name:myName}));
+  socket.onopen = ()=>{ socket.send(JSON.stringify({name:myName})); socket.send(JSON.stringify({car:carCode(myCar)})); };
   socket.onmessage = e=>{
     const m=JSON.parse(e.data);
     if(m.you) myId=m.you;
@@ -1484,12 +1701,13 @@ function connect(){
     if(!m.cars) return;
     online=m.count;
     const here=new Set();
-    for(const [id,x,z,y,h,name] of m.cars){
+    for(const [id,x,z,y,h,name,code] of m.cars){
       if(id===myId) continue;
       here.add(id);
       let o=others.get(id);
       if(!o){ o={car:remoteCar(id)}; others.set(id,o); o.car.position.set(x,y,z); o.car.rotation.y=h; }
       o.to={x,y,z,h};
+      dress(o.car,code);
       const label=clean(name)||'Driver '+id;
       if(o.name!==label){ if(o.tag) o.car.remove(o.tag); o.name=label; o.tag=nameTag(label); o.car.add(o.tag); }
     }
@@ -1663,6 +1881,7 @@ function surface(x,z,y){
     if(deck!==null && Math.abs(deck-y)>3) continue;
     if(d<best){ best=d; on=s; if(deck!==null) h=deck; }
   }
+  if(!on && shop?.onLot(x,z) && Math.abs(y-shop.y)<4) h=shop.y+0.02;
   return {h: h+(on?on.lift:0), on};
 }
 function hitsWall(x,z,h){
@@ -1689,6 +1908,72 @@ function slide([ax,az,bx,bz],h,dt){
     if(!hitsWall(x,z,nh)){ S.x=x; S.z=z; S.h=nh; S.v*=1-(1-along)*dt*6; return; }
   }
   S.v=-S.v*0.25;
+}
+
+// ---------- garage ----------
+const garage={open:false, turn:0};
+let myPin='';
+const carKey=()=>'drive-car-'+myName.toLowerCase();
+function orbit(dt){
+  garage.turn+=dt*0.5;
+  // swing back and forth on the road side of the car, so the camera never ends up inside the shop
+  const a=Math.atan2(-shop.nx,-shop.nz)+Math.sin(garage.turn*0.7)*1.2, far=innerHeight>innerWidth?11:9;
+  camera.position.set(S.x+Math.sin(a)*far, S.y+3.6, S.z+Math.cos(a)*far);
+  camera.lookAt(S.x, S.y+1, S.z);
+  truck.position.set(S.x,S.y,S.z); body.rotation.x=0; skin.group.rotation.z=0;
+}
+function frameGarage(){
+  if(garage.open) camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*0.24,innerWidth,innerHeight); else camera.clearViewOffset();
+  camera.fov=55; camera.updateProjectionMatrix();
+}
+function drawGarage(){
+  const row=(title,names,key)=>{
+    const d=document.createElement('div'); d.className='pick';
+    const label=document.createElement('b'); label.textContent=title; d.append(label);
+    const line=document.createElement('p'); d.append(line);
+    names.forEach((name,i)=>{
+      const b=document.createElement('button');
+      const chosen = key==='x' ? myCar.x>>i&1 : myCar[key]===i;
+      if(key==='c'){ b.className='swatch'; b.style.background='#'+name.toString(16).padStart(6,'0'); b.setAttribute('aria-label','Color '+(i+1)); }
+      else b.textContent=name;
+      if(chosen) b.classList.add('on');
+      b.onclick=()=>{ applyCar({...myCar, [key]: key==='x' ? myCar.x^(1<<i) : i}); drawGarage(); };
+      line.append(b);
+    });
+    return d;
+  };
+  const [fast,pull,grip]=STATS[myCar.b];
+  const stats=document.createElement('div'); stats.id='stats';
+  for(const [name,v] of [['Top speed',fast*(myCar.r===3?0.94:1)],['Pick-up',pull],['Handling',grip*[1.08,1,0.95,0.9][myCar.r]],['Off-road',myCar.r>1||myCar.w===4?1.35:0.75]]){
+    const d=document.createElement('div'); d.innerHTML='<span></span><i><u></u></i>';
+    d.firstChild.textContent=name; d.querySelector('u').style.width=Math.min(100,v/1.45*100)+'%'; stats.append(d);
+  }
+  const box=$('garageRows'), scrolled=box.scrollTop;
+  box.replaceChildren(row('Style',STYLES,'b'), row('Color',COLORS,'c'), row('Wheels',WHEELS,'w'), row('Height',RIDES,'r'), row('Stripes',STRIPES,'s'), row('Extras',EXTRAS,'x'), stats);
+  box.scrollTop=scrolled;
+}
+function openGarage(){
+  // park in the middle of the ring, side-on enough to see the whole car
+  S.x=shop.pad[0]; S.z=shop.pad[2]; S.y=shop.y; S.h=shop.heading+2.3; truck.rotation.y=S.h;
+  garage.open=true; garage.turn=0; S.v=0; S.steer=0; for(const k in keys) keys[k]=false;
+  document.body.classList.add('garage'); drawGarage(); frameGarage();
+}
+function closeGarage(){
+  garage.open=false; document.body.classList.remove('garage'); frameGarage();
+  camera.position.set(S.x-Math.sin(S.h)*13, S.y+6, S.z-Math.cos(S.h)*13);
+  const car=carCode(myCar);
+  try{ localStorage.setItem(carKey(), car); }catch{}
+  if(socket?.readyState===1) socket.send(JSON.stringify({car}));
+  if(SERVER) fetch(SERVER+'/car', {method:'POST', body:JSON.stringify({name:myName,pin:myPin,car})}).catch(()=>{});
+  say('Car saved');
+}
+function goToShop(){
+  if(!shop) return;
+  if(fly.on) toggleHeli();
+  const p=shop.at(6,shop.front+3);
+  S.x=p[0]; S.z=p[2]; S.y=shop.y; S.h=shop.heading; S.v=0;
+  camera.position.set(S.x-Math.sin(S.h)*13, S.y+6, S.z-Math.cos(S.h)*13);
+  closePanels();
 }
 
 // ---------- red lights ----------
@@ -1728,18 +2013,21 @@ function spawn(x,z){
 
 function update(dt){
   if(panels.some(p=>p.classList.contains('open'))) dt=0;
+  if(garage.open){ orbit(dt); return; }
   if(fly.on){ flyUpdate(dt); tickToast(dt); return; }
   const on = real.on || surface(S.x,S.z,S.y).on;
   const boost = keys.boost;
-  const top = boost ? (on?54:20) : (on?31:11);   // m/s: 70 mph, or 120 with boost
-  if(boost && !keys.down && !keys.brake) S.v += 20*Math.max(1-Math.max(S.v,0)/60,0)*dt;
-  else if(keys.up)   S.v += (S.v<0 ? 14 : 10*(1-Math.max(S.v,0)/45))*dt;
+  const [fast,pull,grip]=STATS[myCar.b], rough=myCar.r>1||myCar.w===4;   // lifted and off-road tyres cope off the pavement
+  const tall=myCar.r===3?0.94:1;
+  const top = (boost ? (on?54:rough?28:20) : (on?31:rough?17:11))*fast*tall;   // m/s: stock is 70 mph, or 120 with boost
+  if(boost && !keys.down && !keys.brake) S.v += 20*pull*Math.max(1-Math.max(S.v,0)/(60*fast),0)*dt;
+  else if(keys.up)   S.v += (S.v<0 ? 14 : 10*pull*Math.max(1-Math.max(S.v,0)/(45*fast),0))*dt;
   else if(keys.down) S.v -= (S.v>0 ? 14 : 4)*dt;
   else               S.v -= Math.sign(S.v)*Math.min(Math.abs(S.v), 1.5*dt);
   if(keys.brake)     S.v -= Math.sign(S.v)*Math.min(Math.abs(S.v), 22*dt);
   if(S.v>top) S.v = Math.max(top, S.v-(boost?0:12)*dt);
   S.v = Math.max(S.v,-7);
-  const target = ((keys.left?1:0)-(keys.right?1:0)) * 0.6/(1+Math.abs(S.v)/12);
+  const target = ((keys.left?1:0)-(keys.right?1:0)) * 0.6*grip*[1.08,1,0.95,0.9][myCar.r]/(1+Math.abs(S.v)/12);
   S.steer += (target-S.steer)*Math.min(1,dt*8);
   const h = S.h + S.v/3.6*Math.tan(S.steer)*dt;
   const x = S.x + Math.sin(h)*S.v*dt, z = S.z + Math.cos(h)*S.v*dt;
@@ -1757,6 +2045,7 @@ function update(dt){
   truck.rotation.y = S.h;
   body.rotation.x = real.on ? real.pitch : -Math.atan2(front-back, 3.6);
   for(const w of wheels){ w.w.rotation.x += S.v*dt/0.47; if(w.front) w.pivot.rotation.y = S.steer; }
+  skin.group.rotation.z = myCar.b===5 ? -S.steer*Math.min(Math.abs(S.v),25)/25*1.3 : 0;   // bikes lean
 
   // only draw nearby trees so slower computers keep up
   if(!real.on) for(const c of treeChunks){ const d=Math.hypot(c.x-S.x,c.z-S.z); c.a.visible=d<800; c.t.visible=d<300; }
@@ -1771,7 +2060,8 @@ function update(dt){
   if(Math.abs(camera.fov-fov)>0.1){ camera.fov += (fov-camera.fov)*k; camera.updateProjectionMatrix(); }
 
   document.getElementById('speed').textContent = Math.round(Math.abs(S.v)*2.237)+' mph';
-  document.getElementById('road').textContent = s.on ? s.on.name : 'Off road';
+  document.getElementById('road').textContent = s.on ? s.on.name : shop?.onLot(S.x,S.z) ? "John's lot" : 'Off road';
+  $('shopBtn').style.display = shop && Math.hypot(S.x-shop.pad[0], S.z-shop.pad[2])<7 && Math.abs(S.v)<5 ? 'block' : 'none';
   if(dt>0){ if(!real.on) watchLights(); tickToast(dt); }
 }
 
@@ -1845,6 +2135,7 @@ function bigMap(){
     g.textAlign='center'; g.lineWidth=size/4; const ty=name==='You' ? py+size*1.35 : py-size*0.65;
     g.strokeText(name,tx,ty); g.fillStyle='#fff'; g.fillText(name,tx,ty);
   };
+  if(shop){ g.fillStyle='#ffd23f'; const px=X(shop.x), py=Y(shop.z); g.fillRect(px-size*0.35,py-size*0.35,size*0.7,size*0.7); g.font='700 '+Math.round(size*0.8)+'px system-ui,sans-serif'; g.textAlign='center'; g.fillText("John's",Math.max(size*1.6,Math.min(c.width-size*1.6,px)),py+size*1.2); }
   for(const o of others.values()) person(o.car.position.x, o.car.position.z, o.name||'Driver', '#4db8ff');
   person(S.x,S.z,'You','#ff4d4d');
 }
@@ -1864,6 +2155,10 @@ setInterval(()=>{ if(started && document.getElementById('mapPanel').classList.co
 document.getElementById('map').onclick=()=>{ if(started){ bigMap(); openPanel('mapPanel'); } };
 on('infoBtn',()=>openPanel('infoPanel'));
 on('heliBtn',toggleHeli);
+on('shopBtn',openGarage);
+on('garageDone',closeGarage);
+on('goShop',goToShop);
+addEventListener('resize',()=>{ if(garage.open) frameGarage(); });
 // while flying, tapping the big map jumps straight there
 $('bigmap').onclick=e=>{
   if(!fly.on || !mapView) return;
@@ -1904,7 +2199,9 @@ on('start',async b=>{
   const res=await logIn(name,pin);
   b.disabled=false;
   if(!res.ok){ loadEl.textContent=res.error; return; }
-  myName=name; try{ localStorage.setItem('drive-name',name); }catch{}
+  myName=name; myPin=pin; try{ localStorage.setItem('drive-name',name); }catch{}
+  let saved=res.car; try{ saved ||= localStorage.getItem(carKey()); }catch{}
+  applyCar(carFrom(saved)||stock());
   if(await fingerprint(name,pin)===OWNER) $('heliBtn').style.display='block';
   started=true; connect(); $('title').remove();
 }); on('addStop',()=>place('stop')); on('addLight',()=>place('light')); on('addSignal',()=>place('signal')); on('undo',undo);
@@ -1951,7 +2248,7 @@ try {
     if(real.on) updateReal();
     renderer.render(scene,camera);
   });
-  window.game = {fly, real, bridges, stopLines, state, wallHash, hitsWall, truck, S, keys, roads, posts, pavement, others:()=>others.size, footprints, boards:()=>boards.length, mine:()=>mine, buildings:()=>bCount, trees:()=>treeCount};
+  window.game = {fly, get shop(){return shop}, get car(){return myCar}, garage, real, bridges, stopLines, state, wallHash, hitsWall, truck, S, keys, roads, posts, pavement, others:()=>others.size, footprints, boards:()=>boards.length, mine:()=>mine, buildings:()=>bCount, trees:()=>treeCount};
 } catch(err) { console.error(err); status(err.message); }
 </script>
 </body>

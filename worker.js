@@ -8,6 +8,8 @@ function cleanName(n) {
   return BLOCKED.test(n.replace(/[\s_.'-]/g, '')) ? '' : n;
 }
 
+// a car is six small numbers, such as 0.2.4.3.0.6
+const CAR = /^\d{1,2}(\.\d{1,2}){5}$/;
 const OWNER = '24a987dcfb0aa1fd56a73194627daf309d627ab2dc8571742cc8cbf1f00fd611';
 
 export class Room {
@@ -32,7 +34,12 @@ export class Room {
     }
     if (!saved) await this.state.storage.put('user:' + key, mark);
     this.tries.delete(key);
-    return reply({ ok: true, created: !saved });
+    // the same checked name and PIN can also save that driver's car
+    if (new URL(request.url).pathname === '/car') {
+      if (CAR.test(m.car)) await this.state.storage.put('car:' + key, m.car);
+      return reply({ ok: true });
+    }
+    return reply({ ok: true, created: !saved, car: await this.state.storage.get('car:' + key) });
   }
 
   fetch(request) {
@@ -63,6 +70,10 @@ export class Room {
           const same = player.name.toLowerCase();
           if (same) for (const [other, q] of this.players) if (other !== id && q.name.toLowerCase() === same) this.drop(other, { replaced: true });
         }
+        return;
+      }
+      if (p && !Array.isArray(p) && typeof p.car === 'string') {
+        if (CAR.test(p.car)) { player.car = p.car; this.changed = true; }
         return;
       }
       if (now - player.last < 60) return;
@@ -97,7 +108,7 @@ export class Room {
     if (!this.changed) return;
     this.changed = false;
     const cars = [];
-    for (const [id, p] of this.players) if (p.pos) cars.push([id, ...p.pos, p.name]);
+    for (const [id, p] of this.players) if (p.pos) cars.push([id, ...p.pos, p.name, p.car]);
     const message = JSON.stringify({ cars, count: this.players.size });
     for (const p of this.players.values()) { try { p.socket.send(message); } catch {} }
   }
@@ -105,7 +116,7 @@ export class Room {
 
 export default {
   fetch(request, env) {
-    const login = request.method === 'POST' && new URL(request.url).pathname === '/login';
+    const login = request.method === 'POST' && ['/login', '/car'].includes(new URL(request.url).pathname);
     if (!login && request.headers.get('Upgrade') !== 'websocket') return new Response('Cruise JeffCo server is running.');
     return env.ROOM.get(env.ROOM.idFromName('main')).fetch(request);
   },
