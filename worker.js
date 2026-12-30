@@ -9,11 +9,20 @@ function cleanName(n) {
 }
 
 // a car is six small numbers, such as 0.2.4.3.0.6
+// chat: the last few lines are kept so people who join can read back
+const CHAT_KEEP = 30;
+const CHAT_LONG = 200;   // only there so one giant paste cannot clog the server
+const BLOCKED_WORD = new RegExp('\\b' + BLOCKED.source + '\\w*', 'gi');
+const cleanChat = (t) => t.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, CHAT_LONG).replace(BLOCKED_WORD, '***');
+
 const CAR = /^\d{1,2}(\.\d{1,2}){5}$/;
 const OWNER = '24a987dcfb0aa1fd56a73194627daf309d627ab2dc8571742cc8cbf1f00fd611';
 
 export class Room {
-  constructor(state) { this.state = state; this.tries = new Map(); this.players = new Map(); this.nextId = 1; this.changed = false; this.timer = null; }
+  constructor(state) { this.state = state; this.tries = new Map(); this.players = new Map(); this.nextId = 1; this.changed = false; this.timer = null;
+    this.chat = [];
+    state.blockConcurrencyWhile(async () => { this.chat = (await state.storage.get('chat')) || []; });
+  }
 
   // one account per driver name; only a scrambled copy of the PIN is kept
   async login(request) {
@@ -59,7 +68,7 @@ export class Room {
 
     socket.addEventListener('message', (e) => {
       const now = Date.now();
-      if (typeof e.data !== 'string' || e.data.length > 100) return;
+      if (typeof e.data !== 'string' || e.data.length > 1500) return;
       let p;
       try { p = JSON.parse(e.data); } catch { return; }
       player.seen = now;
@@ -69,7 +78,13 @@ export class Room {
           // signing in again takes over from the car left behind
           const same = player.name.toLowerCase();
           if (same) for (const [other, q] of this.players) if (other !== id && q.name.toLowerCase() === same) this.drop(other, { replaced: true });
+          socket.send(JSON.stringify({ chat: this.chat }));
         }
+        return;
+      }
+      if (p && !Array.isArray(p) && typeof p.say === 'string') {
+        const text = cleanChat(p.say);
+        if (text && player.name) this.say(player.name, text);
         return;
       }
       if (p && !Array.isArray(p) && typeof p.car === 'string') {
@@ -85,6 +100,14 @@ export class Room {
     socket.addEventListener('error', leave);
     this.timer ??= setInterval(() => this.tick(), 125);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  say(name, text) {
+    this.chat.push([name, text]);
+    this.chat.splice(0, this.chat.length - CHAT_KEEP);
+    this.state.storage.put('chat', this.chat);
+    const message = JSON.stringify({ say: [name, text] });
+    for (const p of this.players.values()) { try { p.socket.send(message); } catch {} }
   }
 
   drop(id, goodbye) {
