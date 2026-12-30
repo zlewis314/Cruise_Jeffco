@@ -45,7 +45,7 @@ export class Room {
       return new Response(null, { status: 101, webSocket: client });
     }
     const id = this.nextId++;
-    const player = { socket, pos: null, last: 0, name: '' };
+    const player = { socket, pos: null, last: 0, name: '', seen: Date.now() };
     this.players.set(id, player);
     socket.send(JSON.stringify({ you: id }));
     this.changed = true;
@@ -55,24 +55,42 @@ export class Room {
       if (typeof e.data !== 'string' || e.data.length > 100) return;
       let p;
       try { p = JSON.parse(e.data); } catch { return; }
+      player.seen = now;
       if (p && !Array.isArray(p) && typeof p.name === 'string') {
-        if (!player.name) { player.name = cleanName(p.name); this.changed = true; }   // set once per visit
+        if (!player.name) {   // set once per visit
+          player.name = cleanName(p.name); this.changed = true;
+          // signing in again takes over from the car left behind
+          const same = player.name.toLowerCase();
+          if (same) for (const [other, q] of this.players) if (other !== id && q.name.toLowerCase() === same) this.drop(other, { replaced: true });
+        }
         return;
       }
       if (now - player.last < 60) return;
       if (!Array.isArray(p) || p.length !== 4 || !p.every((n) => Number.isFinite(n) && Math.abs(n) < 100000)) return;
       player.pos = p; player.last = now; this.changed = true;
     });
-    const leave = () => {
-      if (!this.players.delete(id)) return;
-      this.changed = true;
-      this.send();
-      if (!this.players.size) { clearInterval(this.timer); this.timer = null; }
-    };
+    const leave = () => this.drop(id);
     socket.addEventListener('close', leave);
     socket.addEventListener('error', leave);
-    this.timer ??= setInterval(() => this.send(), 125);
+    this.timer ??= setInterval(() => this.tick(), 125);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  drop(id, goodbye) {
+    const p = this.players.get(id);
+    if (!p) return;
+    this.players.delete(id);
+    try { if (goodbye) p.socket.send(JSON.stringify(goodbye)); p.socket.close(1000, 'gone'); } catch {}
+    this.changed = true;
+    this.send();
+    if (!this.players.size) { clearInterval(this.timer); this.timer = null; }
+  }
+
+  tick() {
+    // phones that lock or close without saying goodbye go quiet; clear their cars away
+    const now = Date.now();
+    for (const [id, p] of this.players) if (now - p.seen > 12000) this.drop(id);
+    this.send();
   }
 
   send() {
