@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V2.9.3</title>
+<title>Cruise JeffCo V2.9.4</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -26,7 +26,7 @@
   #start{display:none;background:#fff;color:#0b1622;font-size:20px;font-weight:800;padding:14px 34px}
   #map{cursor:pointer}
   #infoBtn{position:fixed;right:10px;top:198px}
-  #dusk{position:fixed;right:80px;top:198px}
+  
   #boost{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#e8760c;font-weight:800;padding:12px 24px;user-select:none;touch-action:none}
   .panel{display:none;position:fixed;inset:0;z-index:4;background:#000a;align-items:center;justify-content:center}
   .panel.open{display:flex}
@@ -39,7 +39,7 @@
   #credit a{color:#fff}
   #touch{display:none}
   #touch button{position:fixed;bottom:24px;width:66px;height:66px;font-size:24px;user-select:none}
-  @media (pointer:coarse){#touch{display:block}#map{width:120px;height:120px}#infoBtn{top:138px}#dusk{top:138px}#boost{bottom:104px}}
+  @media (pointer:coarse){#touch{display:block}#map{width:120px;height:120px}#infoBtn{top:138px}#boost{bottom:104px}}
 #realBtn{position:fixed;left:10px;top:160px;display:none;z-index:2}
 #players{display:block;padding:4px 8px;margin-top:4px;font-size:13px}
 #players:empty{display:none}
@@ -78,7 +78,7 @@
 #stats u{display:block;height:100%;background:#ffd27a}
 #garageDone{background:#e8760c;font-weight:800;margin-top:8px;padding:12px}
 body.garage #garage{display:flex}
-body.garage .box,body.garage #map,body.garage #touch,body.garage #boost,body.garage #dusk,body.garage #infoBtn,body.garage #heliBtn,body.garage #muteBtn,body.garage #stuckBtn,body.garage #menuBtn,body.garage #zmenu,body.garage #chat,body.garage #chatForm,body.garage #shopBtn,body.garage #signalHud,body.garage #credit{display:none!important}
+body.garage .box,body.garage #map,body.garage #touch,body.garage #boost,body.garage #infoBtn,body.garage #heliBtn,body.garage #muteBtn,body.garage #stuckBtn,body.garage #menuBtn,body.garage #zmenu,body.garage #chat,body.garage #chatForm,body.garage #shopBtn,body.garage #signalHud,body.garage #credit{display:none!important}
 #lift{display:none;position:fixed;right:16px;bottom:100px;flex-direction:column;gap:8px}
 #lift button{width:74px;height:48px;font-weight:700;touch-action:none}
 body.flying #lift{display:flex}
@@ -88,7 +88,7 @@ body.flying #signalHud{display:none!important}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:270px;width:max-content;max-width:86vw;text-align:center;font:800 20px system-ui,sans-serif;text-shadow:0 2px 4px #000;pointer-events:none}
 #gcredit{position:fixed;left:8px;bottom:4px;display:none;z-index:3;color:#fff;font:11px sans-serif;text-shadow:0 0 3px #000;max-width:96vw;pointer-events:none}
 #gcredit b{font-size:14px;margin-right:6px}
-body.real #chat,body.real #chatForm,body.real #stuckBtn,body.flying #stuckBtn,body.real #map,body.real #dusk,body.real #heliBtn,body.real #signalHud,body.real #road,body.real #credit,body.real #mapPanel{display:none!important}
+body.real #chat,body.real #chatForm,body.real #stuckBtn,body.flying #stuckBtn,body.real #map,body.real #heliBtn,body.real #signalHud,body.real #road,body.real #credit,body.real #mapPanel{display:none!important}
 body.real #gcredit{display:block}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer/three":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.three.js","3d-tiles-renderer/core/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.core-plugins.js"}}</script>
@@ -115,7 +115,6 @@ body.real #gcredit{display:block}
 <div id="zmenu">
   <button id="stuckBtn">🔄 Restart car</button>
   <button id="muteBtn">🔊 Sound on</button>
-  <button id="dusk">☾ Dusk</button>
   <button id="realBtn">🌎 Real view</button>
   <button id="infoBtn">ⓘ Info</button>
 </div>
@@ -127,7 +126,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V2.9.3</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V2.9.4</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -145,10 +144,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V2.9.3</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V2.9.4</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V2.9.3.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V2.9.4.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -3478,12 +3477,26 @@ const boostBtn=document.getElementById('boost');
 boostBtn.onpointerdown=e=>{ boostBtn.setPointerCapture(e.pointerId); keys.boost=true; };
 boostBtn.onpointerup=boostBtn.onpointercancel=()=>{ keys.boost=false; boostBtn.blur(); };
 const beam=new THREE.SpotLight(0xfff1d0, 0, 90, 0.5, 0.5, 0.6); beam.position.set(0,1.2,2.4); beam.target.position.set(0,0,20); body.add(beam, beam.target); body.userData.beam=beam; beam.color.setHex(HEADLIGHT[myCar.h||0]);
-let dusk=false;
-on('dusk',b=>{
-  dusk=!dusk; b.textContent=dusk?'☀ Day':'☾ Dusk';
-  const c=dusk?0x2a2f55:0x9cc4e4; scene.background.setHex(c); scene.fog.color.setHex(c);
-  sky.intensity=dusk?0.6:1.7; sun.intensity=dusk?0.35:1.4; sun.color.setHex(dusk?0xff8a4c:0xfff2dd); beam.intensity=dusk?60:0; if(glow) glow.visible=dusk;
-});
+// ---------- day and night by the real sun over Imperial ----------
+// height of the sun in degrees at a moment in time; works whatever time zone the phone is set to
+function sunHeight(ms, lat=38.37, lon=-90.385){
+  const R=Math.PI/180, d=ms/86400000-10957.5;                       // days since noon UT, 1 Jan 2000
+  const g=(357.529+0.98560028*d)*R, q=280.459+0.98564736*d;
+  const L=(q+1.915*Math.sin(g)+0.020*Math.sin(2*g))*R, e=23.439*R;
+  const ra=Math.atan2(Math.cos(e)*Math.sin(L), Math.cos(L)), dec=Math.asin(Math.sin(e)*Math.sin(L));
+  const H=(280.46061837+360.98564736629*d+lon)*R-ra;
+  return Math.asin(Math.sin(lat*R)*Math.sin(dec)+Math.cos(lat*R)*Math.cos(dec)*Math.cos(H))/R;
+}
+function paintSky(){
+  const h=sunHeight(Date.now());
+  // 0 is full day, 1 is full night; the change runs from a little before sunset to a little after
+  const n=Math.min(Math.max((4-h)/10,0),1);
+  const glowing=Math.max(0,1-Math.abs(h)/7);      // orange around sunrise and sunset
+  const mix=(day,night,warm)=>{ const c=new THREE.Color(day).lerp(new THREE.Color(night),n); return warm ? c.lerp(new THREE.Color(warm),glowing*0.6) : c; };
+  const back=mix(0x9cc4e4,0x111a33,0xe58a55); scene.background.copy(back); scene.fog.color.copy(back);
+  sky.intensity=1.7-1.15*n; sun.intensity=1.4-1.1*n; sun.color.copy(mix(0xfff2dd,0x8fa6e0,0xff8a4c));
+  beam.intensity=60*n; if(glow) glow.visible=n>0.3;
+}
 let started=false;
 const panels=[...document.querySelectorAll('.panel')];
 const closePanels=()=>panels.forEach(p=>p.classList.remove('open'));
@@ -3639,6 +3652,7 @@ try {
   document.getElementById('fill').style.width='100%';
   loadEl.textContent='Ready when you are.';
   document.getElementById('start').style.display='inline-block';
+  paintSky(); setInterval(paintSky,30000); document.addEventListener('visibilitychange',paintSky);
   if(GOOGLE_KEY){ const r=document.getElementById('realBtn'); r.style.display='block'; r.onclick=()=>{ r.blur(); toggleReal(); }; }
   // the sign and light tools are for you only: add ?edit to the web address
   if(new URLSearchParams(location.search).has('edit')) document.getElementById('menu').style.display='flex';
