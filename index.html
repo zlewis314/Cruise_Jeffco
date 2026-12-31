@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.1.5</title>
+<title>Cruise JeffCo V3.1.6</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -164,7 +164,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.1.5</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.1.6</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -182,7 +182,7 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.1.5</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.1.6</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
   <p><b>This is V3.1.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
@@ -325,12 +325,47 @@ const H = new Float32Array(NX*NZ);
 let base = 0;
 
 const tiles = new Map();
+// The height tiles are read straight out of the PNG file. Reading them back off a canvas is not safe: privacy
+// settings on some phones add a little noise there, and here one step of red is 256 metres of hill.
+async function pngPixels(file){
+  const view=new DataView(file), bytes=new Uint8Array(file), idat=[];
+  let w=0, h=0, n=0;
+  for(let o=8;o<bytes.length;){
+    const len=view.getUint32(o), type=String.fromCharCode(...bytes.subarray(o+4,o+8)), data=o+8;
+    if(type==='IHDR'){
+      w=view.getUint32(data); h=view.getUint32(data+4); n=bytes[data+9]===2 ? 3 : bytes[data+9]===6 ? 4 : 0;
+      if(bytes[data+8]!==8 || !n || bytes[data+12]) throw new Error('unexpected tile format');
+    }
+    if(type==='IDAT') idat.push(bytes.subarray(data,data+len));
+    o=data+len+4;
+  }
+  const raw=new Uint8Array(await new Response(new Blob(idat).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  const row=w*n, px=new Uint8Array(row*h);
+  if(!w || raw.length<(row+1)*h) throw new Error('short tile');
+  for(let y=0;y<h;y++){
+    const filter=raw[y*(row+1)], from=y*(row+1)+1;
+    for(let x=0;x<row;x++){
+      const i=y*row+x, a=x>=n?px[i-n]:0, b=y?px[i-row]:0, c=y&&x>=n?px[i-row-n]:0;
+      let add=0;
+      if(filter===1) add=a; else if(filter===2) add=b; else if(filter===3) add=(a+b)>>1;
+      else if(filter===4){ const q=a+b-c, pa=Math.abs(q-a), pb=Math.abs(q-b), pc=Math.abs(q-c); add=pa<=pb&&pa<=pc?a:pb<=pc?b:c; }
+      px[i]=raw[from+x]+add;
+    }
+  }
+  if(n===4) return px;
+  const out=new Uint8Array(w*h*4);
+  for(let i=0;i<w*h;i++){ out.set(px.subarray(i*3,i*3+3),i*4); out[i*4+3]=255; }
+  return out;
+}
 async function tile(x,y){
   const k = x+'/'+y;
   if(!tiles.has(k)) tiles.set(k, (async()=>{
     const r = await mapFetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${Z}/${k}.png`);
     if(!r.ok) throw new Error('elevation '+r.status);
-    const bmp = await createImageBitmap(await r.blob(), {colorSpaceConversion:'none', premultiplyAlpha:'none'});
+    const file = await r.arrayBuffer();
+    try { return await pngPixels(file); } catch(e) { console.warn(e); }
+    // older browsers: read it through a canvas instead
+    const bmp = await createImageBitmap(new Blob([file],{type:'image/png'}), {colorSpaceConversion:'none', premultiplyAlpha:'none'});
     const c = new OffscreenCanvas(256,256).getContext('2d', {willReadFrequently:true});
     c.drawImage(bmp,0,0);
     return c.getImageData(0,0,256,256).data;
@@ -353,6 +388,8 @@ async function loadElevation(){
       H[q] = d[o]*256 + d[o+1] + d[o+2]/256 - 32768;
     });
     base = H.reduce((a,b)=>Math.min(a,b), Infinity);
+    // this corner of Jefferson County has no mountains: anything wilder than this is bad data
+    if(!(H.reduce((a,b)=>Math.max(a,b), -Infinity)-base<400)) throw new Error('elevation makes no sense');
     for(let q=0;q<H.length;q++) H[q] -= base;
   } catch(e) { console.warn(e); H.fill(0); document.getElementById('credit').append(' · HILLS FAILED TO LOAD'); }
 }
@@ -3394,9 +3431,9 @@ function moveOthers(dt){
     else {
       // wheels on the pavement between updates, nose following the slope
       const road=surface(p.x,p.z,t.y).h;
-      p.y=Math.abs(road-t.y)<2.5 ? road : p.y+(t.y-p.y)*k;
+      p.y=t.y<road+2.5 ? road : p.y+(t.y-p.y)*k;      // never draw anyone under my ground
       const fx=Math.sin(o.car.rotation.y), fz=Math.cos(o.car.rotation.y);
-      copy.rotation.x=-Math.atan2(surface(p.x+fx*1.8,p.z+fz*1.8,p.y).h-surface(p.x-fx*1.8,p.z-fz*1.8,p.y).h, 3.6);
+      copy.rotation.x=Math.min(0.3,Math.max(-0.3,-Math.atan2(surface(p.x+fx*1.8,p.z+fz*1.8,p.y).h-surface(p.x-fx*1.8,p.z-fz*1.8,p.y).h, 3.6)));
     }
     if(o.tag) o.tag.position.y = up ? 5.2 : 3.2;
     if(o.tag) o.tag.visible = !snap.on && camera.position.distanceTo(p)>15;   // hide up close so it never fills the screen
