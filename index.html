@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.0.1</title>
+<title>Cruise JeffCo V3.0.2</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -142,7 +142,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.0.1</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.0.2</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -160,10 +160,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.0.1</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.0.2</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V3.0.1.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V3.0.2.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -3176,6 +3176,7 @@ function clearView(dx,dz,most){
 // ---------- Zach's Tow Service ----------
 const DECK=0.72, REACH=4.2;      // REACH: hitch to the middle of the trailer
 const BATCH=5;                    // wrecks put out at a time
+const NEAREST=800;                // metres: and none closer than half a mile
 const FARTHEST=3200;              // metres: no wreck is ever more than 2 miles from John's
 // what each fifth tow earns; nothing is named until it has been earned
 const REWARDS=[[5,'Camo paint',"Pick it under Color in Customize car at John's."],[10,'Flames',"Turn them on under Extras in Customize car at John's."],[15,'Gold wrap',"Pick it under Color in Customize car at John's."],[20,'Helicopter',"Tap the 🚁 button at the bottom left to fly."]];
@@ -3226,11 +3227,11 @@ function wreckSpot(taken){
     const x=b[0]+Math.cos(h)*off, z=b[1]-Math.sin(h)*off, y=b[2] ?? ground(x,z);
     if(x<minX+20||x>maxX-20||z<minZ+20||z>maxZ-20 || Math.abs(y-ground(x,z))>2) continue;
     const spot={x,z,y,h}, d=Math.hypot(x-tow.home.x, z-tow.home.z);
-    if(d<60 || d>FARTHEST) continue;
+    if(d<NEAREST || d>FARTHEST) continue;
     fallback=spot;
-    // not too close, not too far; the limits loosen if the roads nearby will not allow it
+    // half a mile to two miles out, spread apart; only the spacing between wrecks loosens if it has to
     const slack=1+Math.floor(n/300)*0.5;
-    if(d>300/slack && d<Math.min(1200*slack,FARTHEST) && taken.every(w=>Math.hypot(x-w.x,z-w.z)>180/slack)) return spot;
+    if(taken.every(w=>Math.hypot(x-w.x,z-w.z)>400/slack)) return spot;
   }
   return fallback;
 }
@@ -3248,7 +3249,7 @@ function fillWrecks(){
   saveWrecks();
 }
 // the batch is remembered, so reloading the game leaves every wreck where it was
-const wreckKey=()=>'drive-wrecks-'+myName.toLowerCase();
+const wreckKey=()=>'drive-wrecks2-'+myName.toLowerCase();
 function saveWrecks(){
   const all=tow.carried ? [...tow.wrecks,tow.carried] : tow.wrecks;
   try{ localStorage.setItem(wreckKey(), JSON.stringify(all.map(w=>[w.x,w.z,w.y,w.h,w.k]))); }catch{}
