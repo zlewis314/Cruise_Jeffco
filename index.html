@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.5</title>
+<title>Cruise JeffCo V4.6</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -176,7 +176,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.5</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.6</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -194,10 +194,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.5</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.6</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.5.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.6.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -1621,7 +1621,7 @@ function placeKimm(rings){
     if(w.d<=10 || inLot(w)) return frame(w.u,0).y;
     return onLawn(w) ? frame(w.u,0).y-0.25 : null;
   };
-  kimm={P,frame,where,claimed,taken,floor};
+  kimm={P,frame,where,claimed,taken,floor,onLot:(x,z)=>inLot(where(x,z))};
   for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){
     const w=where(minX+i*STEP, minZ+j*STEP);
     const px=minX+i*STEP, pz=minZ+j*STEP, back=[[0,0],[STEP,0],[-STEP,0],[0,STEP],[0,-STEP]].some(([a,b])=>{ const q=where(px+a,pz+b); return inLot(q) || onLawn(q); });
@@ -2816,7 +2816,7 @@ async function addTrees(){
         const j=((x*31+y*17+px*7+py*13)%11-5)*0.35, k=((x*13+y*29+px*11+py*5)%11-5)*0.35;
         const lon=(x+(px+j)/256)/n*360-180, lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+(py+k)/256)/n)))*180/Math.PI;
         const [wx,wz]=toXZ(lat,lon);
-        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||(nearShop(wx,wz) || main?.view(wx,wz) || kimm?.claimed(wx,wz) || plaza?.onLot(wx,wz) || plaza?.onDrive(wx,wz) || onDrive(wx,wz) || windsor?.claimed(wx,wz))||!clear(wx,wz)) continue;
+        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||(nearShop(wx,wz) || main?.view(wx,wz) || kimm?.claimed(wx,wz) || plaza?.onLot(wx,wz) || plaza?.onDrive(wx,wz) || onDrive(wx,wz) || windsor?.claimed(wx,wz))||treeOnPaving(wx,wz)||!clear(wx,wz)) continue;
         const key=Math.floor(wx/500)+','+Math.floor(wz/500);
         (spots.get(key)||spots.set(key,[]).get(key)).push([wx,wz,0.75+((px*3+py*7)%10)/18, new THREE.Color(r/1100+0.03, g/900+0.07, b/1400+0.02)]);
       }
@@ -2948,6 +2948,8 @@ function planRoads(){
   for(let j=1;j<NZ-1;j++) for(let i=1;i<NX-1;i++){ const q=j*NX+i; H[q]=(tmp[q]*4+(tmp[q-1]+tmp[q+1]+tmp[q-NX]+tmp[q+NX])*2+tmp[q-NX-1]+tmp[q-NX+1]+tmp[q+NX-1]+tmp[q+NX+1])/16; }
 
   smoothCampus();
+  pickCampusLevel();
+  levelGround(0);
 
   // 2. one connected network of points, a few metres apart
   const V=[], byNode=new Map(), ways=[];
@@ -3008,6 +3010,9 @@ function planRoads(){
     next.forEach((y,i)=>V[i].y=y);
   }
 
+  // the school roads come onto the campus at its own height
+  if(campusLevel!==null) for(const v of V) if(!v.bridge) v.y+=(campusLevel-v.y)*levelShare(v.x,v.z);
+
   // 4. shape the ground to meet the roads: level beside them, then easing back into the hill with no step
   const sum=new Float32Array(H.length), weight=new Float32Array(H.length), near=new Float32Array(H.length).fill(1e9);
   const FLAT=26, REACH=75;
@@ -3023,6 +3028,7 @@ function planRoads(){
     const t=Math.min(Math.max((REACH-near[q])/(REACH-FLAT),0),1), ease=t*t*(3-2*t);
     H[q]+=(sum[q]/weight[q]-0.05-H[q])*ease;
   }
+  levelGround(0.05);   // the road shaping must not put the lumps back
 
   // 5. lift every bridge clear of whatever road passes beneath it
   const segs=hash();
@@ -3211,6 +3217,23 @@ function smoothCampus(){
     cells.forEach(([q],n)=>H[q]=next[n]);
   }
 }
+// the fields, courts and big lots all sit on one level, with the hills easing back in round them
+const LEVEL_AREAS=[[1060,350,1300,700],[1300,500,1565,680]], LEVEL_EASE=70;   // x0, z0, x1, z1
+let campusLevel=null;
+function levelShare(x,z){
+  const d=Math.min(...LEVEL_AREAS.map(([x0,z0,x1,z1])=>Math.hypot(Math.max(x0-x,0,x-x1), Math.max(z0-z,0,z-z1))));
+  const t=Math.max(0,1-d/LEVEL_EASE); return t*t*(3-2*t);
+}
+function levelGround(drop){
+  if(campusLevel===null) return;
+  for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){ const w=levelShare(minX+i*STEP,minZ+j*STEP); if(w) H[j*NX+i]+=(campusLevel-drop-H[j*NX+i])*w; }
+}
+function pickCampusLevel(){
+  const hs=[];
+  for(const [x0,z0,x1,z1] of LEVEL_AREAS) for(let x=x0;x<=x1;x+=STEP) for(let z=z0;z<=z1;z+=STEP) if(inside([x,z])) hs.push(ground(x,z));
+  if(hs.length){ hs.sort((a,b)=>a-b); campusLevel=hs[hs.length>>1]; }
+}
+const schoolCars=[];
 function placeWindsor(){
   const school=new Map();
   for(const e of rawMap.elements){
@@ -3227,8 +3250,7 @@ function placeWindsor(){
     ...[[[385,915],[455,900],[500,1300],[505,1490],[455,1500],[300,1505],[215,1500],[270,1420],[320,1160]],
       [[500,440],[660,430],[690,520],[500,540]],
       [[665,520],[775,520],[800,690],[830,760],[715,765],[675,640]],
-      [[415,1615],[520,1615],[565,1720],[415,1720]],
-      [[625,1165],[855,1120],[830,1190],[640,1200]]].map(p=>({p:p.map(q=>S_(...q)), dir:[-0.986,-0.168]})),
+      [[415,1615],[520,1615],[565,1720],[415,1720]]].map(p=>({p:p.map(q=>S_(...q)), dir:[-0.986,-0.168]})),
     {p:[[1044,642],[1090,646],[1088,692],[1042,684]], dir:[0.16,0.99]},
     {p:[[872,552],[928,562],[889,765],[838,752]], dir:[-0.2,0.98]},
     // round the high school, and out toward the football field
@@ -3256,6 +3278,8 @@ function placeWindsor(){
   for(let i=0;i<=16;i++){ const a=Math.PI/2+i*Math.PI/16; apron.push(field.at(-mid+Math.cos(a)*64, Math.sin(a)*64)); }
   for(let i=16;i>=0;i--){ const a=Math.PI/2+i*Math.PI/16; apron.push(field.at(-mid+Math.cos(a)*45, Math.sin(a)*45)); }
   const claims=[apron, ...school.values(), ...pads, ...lots.map(l=>l.p), rectOf(sheriff,14,13), rectOf(frame([press[0]-14,press[1]],[press[0]+14,press[1]]),14,14)];
+  // the mouth where the drive along the school comes into the lot
+  lots.push({p:[[1304,598],[1340,610],[1341,634],[1326,634],[1318,625]], dir:[0,1], plain:true});
   windsor={school, field, diamond, courts, lots, sheriff, apron, onLot:(x,z)=>lots.some(l=>inArea(l.p,x,z)) || inArea(apron,x,z), claimed:(x,z)=>claims.some(p=>inArea(p,x,z))};
 }
 function buildWindsor(){
@@ -3356,8 +3380,9 @@ function buildWindsor(){
   const keep=[apron, ...courts.map(c=>rectOf(c,c.L/2+2,20)), diamond, rectOf(field,field.L/2+2,48), ...school.values()];
   const taken=(x,z)=>keep.some(k=>inArea(k,x,z));
   fill(apron,col(0xb9b6ac),0.08);
-  lots.forEach(({p,dir},n)=>{
+  lots.forEach(({p,dir,plain},n)=>{
     fill(p,asphalt,0.05);
+    if(plain) return;
     const [dx,dz]=dir, L=Math.hypot(dx,dz), ax=dx/L, az=dz/L, along=q=>q[0]*ax+q[1]*az, across=q=>-q[0]*az+q[1]*ax;
     const s0=Math.min(...p.map(along)), s1=Math.max(...p.map(along)), t0=Math.min(...p.map(across)), t1=Math.max(...p.map(across));
     const W_=(s,t)=>[ax*s-az*t, az*s+ax*t];
@@ -3366,9 +3391,9 @@ function buildWindsor(){
       for(let s=s0+2;s+2.9<s1;s+=2.9){
         if(!(ok(s,t+from)&&ok(s,t+to)&&ok(s+2.9,t+from)&&ok(s+2.9,t+to))) continue;
         stripe(W_(s,t+from),W_(s,t+to),0.14,paint,0.08); stripe(W_(s+2.9,t+from),W_(s+2.9,t+to),0.14,paint,0.08);
-        if(rnd()<0.22){ const c=W_(s+1.45,t+(from+to)/2), ang=Math.atan2(-az,ax), color=PAINTS[Math.floor(rnd()*PAINTS.length)];
-          slab(c[0],c[1],0.35,ang,1.9,0.75,4.3,color); slab(c[0],c[1],1.1,ang,1.75,0.6,2.3,glass); slab(c[0],c[1],1.7,ang,1.7,0.08,2.1,color);
-          slab(c[0],c[1],0.05,ang,2,0.4,2.9,black); const a=W_(s+1.45,t+from+0.6), b=W_(s+1.45,t+to-0.6); solid(P(...a),P(...b),ground(...c)); }
+        if(rnd()<0.22){ const c=W_(s+1.45,t+(from+to)/2);
+          schoolCars.push({x:c[0], z:c[1], h:Math.atan2(-az,ax)+(rnd()<0.2?Math.PI:0), kind:Math.floor(rnd()*3), color:Math.floor(rnd()*97)});
+          const a=W_(s+1.45,t+from+0.6), b=W_(s+1.45,t+to-0.6); solid(P(...a),P(...b),ground(...c)); }
       }
     }
     for(const t of [t0+14,t1-14]) for(let s=s0+14;s<s1-8;s+=38){ const q=W_(s,t); if(inArea(p,...q) && !taken(...q) && !nearRoad(q[0],q[1],1)){ slab(q[0],q[1],0,0,1,0.8,1,col(0xc9b23a)); lamp(q[0],q[1],9); } }
@@ -3454,9 +3479,11 @@ function buildWindsor(){
     for(const [a,b] of [[[-L/2,-D/2],[L/2,-D/2]],[[L/2,-D/2],[L/2,D/2]],[[L/2,D/2],[-L/2,D/2]],[[-L/2,D/2],[-L/2,-D/2]]]) solid(e(...a,0),e(...b,0),y);
     sign("SHERIFF\nWindsor Substation",cx+8.5,y+2.2,cz+f+3.2,0,5,1.8,'#14213f','#f0c020',0.5); }
   // marquee at the highway corner
-  { const x=866, z=545, y=ground(x,z); slab(x,z,0,0,0.6,2,4.6,brick); slab(x,z,2,0,0.5,2.4,4.6,black);
-    for(const k of [-1,1]) sign('WINDSOR C-1 SCHOOLS\nHOME OF THE OWLS',x+k*0.3,y+3.2,z,k*Math.PI/2,4.4,2.1,'#3a0d0d','#ffb02e',0.45);
-    solid(P(x,z-2.3),P(x,z+2.3),y); }
+  { // in the grass beside Windsor Harbor Road, running the same way as that road
+    const x=891, z=551, ang=Math.atan2(18,3), ux=Math.sin(ang), uz=Math.cos(ang), y=ground(x,z);
+    slab(x,z,0,ang,0.6,2,4.6,brick); slab(x,z,2,ang,0.5,2.4,4.6,black);
+    for(const k of [-1,1]) sign('WINDSOR C-1 SCHOOLS\nHOME OF THE OWLS',x+k*uz*0.3,y+3.2,z-k*ux*0.3,ang+k*Math.PI/2,4.4,2.1,'#3a0d0d','#ffb02e',0.45);
+    solid(P(x-ux*2.3,z-uz*2.3),P(x+ux*2.3,z+uz*2.3),y); }
 }
 
 // ---------- rail ----------
@@ -4815,7 +4842,23 @@ function npcMesh(kind,color,empty){
 }
 // cars left in painted spaces. Who is parked where changes every few minutes, only out of your sight.
 const PARKED_MOST=36, PARKED_RANGE=260;
+// the cars in the school lots: the same shapes as the traffic, drawn in one go for each kind and colour
+let schoolCarsOut=false;
+function parkSchoolCars(){
+  schoolCarsOut=true;
+  const groups=new Map(), m=new THREE.Matrix4(), turn=new THREE.Quaternion(), one=new THREE.Vector3(1,1,1), up=new THREE.Vector3(0,1,0);
+  for(const c of schoolCars){ const key=c.kind+':'+(c.color%NPC_PAINT.length); if(!groups.has(key)) groups.set(key,[]); groups.get(key).push(c); }
+  for(const [key,cars] of groups){
+    const [kind,color]=key.split(':').map(Number), shape=npcShape(kind,color,true);
+    for(const [geo,mat] of [[shape.solid,npcBody],[shape.lit,npcLights]]){
+      const mesh=new THREE.InstancedMesh(geo,mat,cars.length);
+      cars.forEach((c,i)=>mesh.setMatrixAt(i,m.compose(new THREE.Vector3(c.x,ground(c.x,c.z)+0.05,c.z),turn.setFromAxisAngle(up,c.h),one)));
+      mesh.computeBoundingSphere(); scene.add(mesh);
+    }
+  }
+}
 function parkedTick(keep){
+  if(!schoolCarsOut) parkSchoolCars();
   const bucket=Math.floor(Date.now()/420000), near=[];
   spaces.forEach((p,i)=>{
     const far=Math.hypot(p.x-S.x,p.z-S.z), have=traffic.live.has('p'+i);
@@ -5094,6 +5137,10 @@ const overRoad=(x,z)=>roadHash.at(x,z).some(({a,b,w})=>{ const ex=b[0]-a[0], ez=
 // wherever a visitor's way would cross grass, a driveway is laid there. Remembered until the visits are all planned.
 const driveways=[];
 const onPaving=(x,z)=>!!(main?.inLot(...main.rel(x,z)) || plazaPaved(x,z) || bowl?.onLot(x,z) || shop?.onLot(x,z) || onStationLot(x,z) || overRoad(x,z));
+// blacktop of any sort drives like a road
+function paved(x,z){ return !!(main?.inLot(...main.rel(x,z)) || plazaPaved(x,z) || bowl?.onLot(x,z) || shop?.onLot(x,z) || home?.onLot(x,z) || kimm?.onLot(x,z) || windsor?.onLot(x,z) || windsor?.courts.some(c=>inArea(rectOf(c,c.L/2,18),x,z))); }
+// a tree's branches reach a few metres, so it has to stand that far back from any blacktop
+const treeOnPaving=(x,z)=>[[0,0],[4,0],[-4,0],[0,4],[0,-4],[3,3],[-3,3],[3,-3],[-3,-3]].some(([dx,dz])=>paved(x+dx,z+dz));
 function planDrive(pts){
   const add=[];
   for(let i=1;i<pts.length;i++){
@@ -5949,14 +5996,14 @@ document.addEventListener('visibilitychange',()=>sfx.hidden(document.hidden));
 function update(dt){
   {
     const busy=garage.open || panels.some(p=>p.classList.contains('open'));
-    const dirt=!real.on && !surface(S.x,S.z,S.y).on && !shop?.onLot(S.x,S.z) && !home?.onLot(S.x,S.z) && !bowl?.onLot(S.x,S.z) && !(main && main.inLot(...main.rel(S.x,S.z)));
+    const dirt=!real.on && !surface(S.x,S.z,S.y).on && !paved(S.x,S.z);
     sfx.tick({driving:started && !busy && !fly.on, flying:started && !busy && fly.on, speed:S.v, gas:keys.up||keys.boost, boost:!!keys.boost, brake:keys.brake||(keys.down&&S.v>0), dirt, steer:S.steer, style:myCar.b});
   }
   if(panels.some(p=>p.classList.contains('open'))) dt=0;
   if(garage.open){ orbit(dt); return; }
   if(snap.on){ photoView(); return; }
   if(fly.on){ flyUpdate(dt); tickToast(dt); return; }
-  const on = real.on || surface(S.x,S.z,S.y).on;
+  const on = real.on || surface(S.x,S.z,S.y).on || paved(S.x,S.z);
   const boost = keys.boost;
   const [fast,pull,grip]=STATS[myCar.b], rough=myCar.r>1||myCar.w===4;   // lifted and off-road tyres cope off the pavement
   const tall=myCar.r===3?0.94:1;
