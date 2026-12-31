@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.1</title>
+<title>Cruise JeffCo V3.1.1</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -164,7 +164,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.1</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.1.1</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -182,7 +182,7 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.1</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.1.1</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
   <p><b>This is V3.1.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
@@ -834,8 +834,9 @@ function buildShop(){
   const sign=(w,h,mat,pos,turn)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat); m.position.set(...pos); m.rotation.y=turn; scene.add(m); };
   // which way the front wall looks, in world terms
   const a=at(cu,cv), b=at(cu+out[0],cv+out[1]), turn=Math.atan2(b[0]-a[0], b[2]-a[2]);
-  const sw=Math.min(10.5,gw*1.5);
-  sign(sw,sw*0.44,lettering(1024,448,g=>shopName(g,1024,448)),p(0,0.25,H+1.4),turn);
+  // sized to sit inside the gable: clear of both the roof edges and the band along the bottom
+  const slope=(gw+0.7)/4.85, room=3.9*slope-0.35, sw=Math.min(10.5, room/(0.46+0.145*slope), room/(0.34+0.422*slope));
+  sign(sw,sw*0.44,lettering(1024,448,g=>shopName(g,1024,448)),p(0,0.5,H+0.45+sw*0.22),turn);
   // the tall sign on its red pole, out by the road
   const pv=front+3.4, pu=side>0 ? u0-1.5 : u1+1.5;
   slab(pu,pv,0,0.5,8,0.5,red); { const p=at(pu,pv,7.8); box(p[0],p[1],p[2],heading+Math.PI/2,6,3,0.35,col(0x14213f)); }
@@ -2671,7 +2672,7 @@ const FINISHES=['Gloss','Matte','Metallic','Chrome'];
 const SMOKES=['None',0xf2f2f2,0x111111,0xd62828,0x2b5cff,0x39e75f,0x9b3cff,0xff5d8f,0xffc61a];
 const HORNS=['Standard','Truck horn','Musical','Train'];
 // add-ons are one number of on/off switches, grouped the way the shop lists them
-const ADDONS=[['Truck gear',['Smoke stacks','Brush guard','Roof rack','Mud flaps'],0],['Sporty',['Hood scoop','Side exhaust','Big wing'],4],['Fun',['Dog','Antenna flag','Antlers','Hydraulics'],7]];
+const ADDONS=[['Truck gear',['Smoke stacks','Brush guard','Roof rack','Mud flaps'],0],['Sporty',['Hood scoop','Side exhaust','Big wing'],4],['Fun',['Dog','American flag','Antlers','Hydraulics'],7]];
 const cleanPlate=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9 ]/g,'').trim().slice(0,8);
 // the graphic rides along with the stripes number, so the server needs no change
 // the newer choices follow a ~, with the plate last
@@ -2725,6 +2726,20 @@ function plateMap(text){
   g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#b4232f'; g.font='700 22px system-ui,sans-serif'; g.fillText('MISSOURI',128,24);
   g.fillStyle='#14233d'; g.font='900 52px system-ui,sans-serif'; g.fillText(text,128,70,232);
   const map=new THREE.CanvasTexture(c); map.colorSpace=THREE.SRGBColorSpace; return map;
+}
+let flagMap=null;
+function usFlag(){
+  if(flagMap) return flagMap;
+  const c=document.createElement('canvas'); c.width=380; c.height=208; const g=c.getContext('2d'), stripe=c.height/13;
+  for(let i=0;i<13;i++){ g.fillStyle=i%2?'#fff':'#b22234'; g.fillRect(0,i*stripe,c.width,stripe+1); }
+  const w=152, h=stripe*7;
+  g.fillStyle='#3c3b6e'; g.fillRect(0,0,w,h);
+  g.fillStyle='#fff';
+  for(let row=0;row<9;row++) for(let k=0;k<(row%2?5:6);k++){          // fifty stars, six and five to a row
+    const x=(2*k+(row%2?2:1))*w/12, y=(row+1)*h/10;
+    g.beginPath(); for(let p=0;p<10;p++){ const r=p%2?2.5:6, a=p*Math.PI/5; g.lineTo(x+Math.sin(a)*r, y-Math.cos(a)*r); } g.fill();
+  }
+  flagMap=new THREE.CanvasTexture(c); flagMap.colorSpace=THREE.SRGBColorSpace; flagMap.anisotropy=4; return flagMap;
 }
 function makeCar(cfg){
   const group=new THREE.Group(), chassis=new THREE.Group(), wheels=[]; group.add(chassis);
@@ -2901,7 +2916,13 @@ function makeCar(cfg){
     for(const k of [-1,1]){ block(0.09,0.3,0.16,ear,x+k*0.23,y+0.03,z-0.02).rotation.z=k*0.35; ball(0.04,0x141414,k*0.1,0.07,0.22); }
     block(0.07,0.04,0.13,0xe86a78,x,y-0.16,z+0.33); block(0.3,0.4,0.3,fur,x+(two?0:0.1),y-0.32,z-0.08);
   }
-  if(on_(8)){ const x=two?0.3:half-0.12, z=tail+0.2; mesh(new THREE.CylinderGeometry(0.02,0.02,2.0,6),black,x,deck+1.0,z); block(0.03,0.34,0.6,0xd91e2a,x,deck+1.82,z-0.31); block(0.035,0.11,0.6,0xffffff,x,deck+1.82,z-0.31); }
+  if(on_(8)){       // Old Glory on a whip antenna, stars toward the pole
+    const x=two?0.3:half-0.12, z=tail+0.2, w=two?0.8:1.05, h=w*0.55;
+    mesh(new THREE.CylinderGeometry(0.025,0.025,2.2,6),black,x,deck+1.1,z);
+    mesh(new THREE.SphereGeometry(0.05,8,6),0xd4a62a,x,deck+2.22,z);
+    const flag=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:usFlag(),side:THREE.DoubleSide}));
+    flag.rotation.y=Math.PI/2; flag.position.set(x,deck+2.16-h/2,z-w/2-0.025); chassis.add(flag);
+  }
   if(on_(9)){ const y=two?1.5:roof-0.1, z=two?0.7:semi?2.0:0.2, x0=two?0.35:half-0.05;
     for(const k of [-1,1]){ const bar=(w,h,d,dx,dy,tilt)=>{ block(w,h,d,0x8a6a45,k*(x0+dx),y+dy,z).rotation.z=k*tilt; };
       bar(0.55,0.09,0.09,0.22,0.12,0.45); bar(0.09,0.42,0.09,0.3,0.4,-0.15); bar(0.09,0.34,0.09,0.55,0.46,-0.4); } }
