@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.1.1</title>
+<title>Cruise JeffCo V3.1.2</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -164,7 +164,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.1.1</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.1.2</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -182,7 +182,7 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.1.1</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.1.2</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
   <p><b>This is V3.1.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
@@ -542,7 +542,7 @@ function addRoad(tags, geom, e){
   const w = WIDTH[tags.highway]; if(!w || geom.length<2) return;
   const all = profiles.get(e.id ?? e) || smooth(geom.map(g=>toXZ(g.lat,g.lon))).map(([x,z])=>[x,z,ground(x,z)]);
   // keep only what lies inside the drivable area
-  const runs=[[]]; for(const q of all) inside(q) && !(tags.highway==='service' && shop?.onLot(q[0],q[1])) ? runs.at(-1).push(q) : runs.at(-1).length && runs.push([]);
+  const runs=[[]]; for(const q of all) inside(q) && !(tags.highway==='service' && (shop?.onLot(q[0],q[1]) || bowl?.onLot(q[0],q[1]))) ? runs.at(-1).push(q) : runs.at(-1).length && runs.push([]);
   for(const pts of runs) if(pts.length>1) drawRoad(tags,w,pts);
 }
 // is there a road below height y close to this spot?
@@ -734,9 +734,147 @@ function placeShop(rings, places){
     if(u>lot.u0-m && u<lot.u1+m && v>front-m && v<lot.v1+m) H[j*NX+i]=Math.min(H[j*NX+i], y-0.5);
   }
 }
-// ground the shop and Main Street have claimed: no other buildings, trees or name boards on it
+// ---------- Strike & Spare Imperial Bowl, 6045 W Outer Rd ----------
+// Long white building set back from the road, lined lot in front and to the north, the giant pin to the south.
+let bowl=null;
+function placeBowl(rings){
+  const pin=toXZ(38.36588,-90.38648);      // where the giant pin stands
+  if(pin[0]<minX||pin[0]>maxX||pin[1]<minZ||pin[1]>maxZ) return;
+  // the road past it, and how high that road is anywhere along it
+  const segs=[];
+  for(const e of rawMap.elements){
+    const t=e.tags||{}; if(!WIDTH[t.highway] || !/outer/i.test(t.name||'')) continue;
+    const line=profiles.get(e.id ?? e)||[];
+    for(let i=1;i<line.length;i++) segs.push([line[i-1],line[i],WIDTH[t.highway]/2]);
+  }
+  const roadAt=(px,pz)=>{
+    let best=null, bd=Infinity;
+    for(const [[ax,az,ay],[bx,bz,by],half] of segs){
+      const ex=bx-ax, ez=bz-az, L=Math.hypot(ex,ez); if(!L) continue;
+      const k=Math.min(Math.max(((px-ax)*ex+(pz-az)*ez)/(L*L),0),1), qx=ax+ex*k, qz=az+ez*k, d=(px-qx)**2+(pz-qz)**2;
+      if(d<bd){ bd=d; best={px:qx,pz:qz,y:ay+(by-ay)*k,tx:ex/L,tz:ez/L,half,d:Math.sqrt(d)}; }
+    }
+    return best;
+  };
+  const road=roadAt(...pin); if(!road || road.d>90) return;
+  // the biggest building near the pin, on the same side of the road
+  let ring=null, most=900;
+  for(const r of rings){
+    const p=r.map(([a,o])=>toXZ(a,o));
+    if(p.length>1 && Math.hypot(p[0][0]-p.at(-1)[0], p[0][1]-p.at(-1)[1])<0.1) p.pop();
+    if(p.length<3) continue;
+    const cx=p.reduce((a,c)=>a+c[0],0)/p.length, cz=p.reduce((a,c)=>a+c[1],0)/p.length;
+    if(Math.hypot(cx-pin[0],cz-pin[1])>110 || (shop && inRing(cx,cz,shop.ring))) continue;
+    if((cx-road.px)*(pin[0]-road.px)+(cz-road.pz)*(pin[1]-road.pz)<0) continue;
+    let area=0; p.forEach(([ax,az],i)=>{ const [bx,bz]=p[(i+1)%p.length]; area+=(ax*bz-bx*az)/2; });
+    if(Math.abs(area)>most){ most=Math.abs(area); ring=p; }
+  }
+  // (nx,nz) points from the road back into the lot
+  let nx=-road.tz, nz=road.tx;
+  if((pin[0]-road.px)*nx+(pin[1]-road.pz)*nz<0){ nx=-nx; nz=-nz; }
+  let x, z;
+  if(ring){
+    x=ring.reduce((a,c)=>a+c[0],0)/ring.length; z=ring.reduce((a,c)=>a+c[1],0)/ring.length;
+    let long=0, ex=nx, ez=nz;
+    ring.forEach(([ax,az],i)=>{ const [bx,bz]=ring[(i+1)%ring.length], L=Math.hypot(bx-ax,bz-az); if(L>long){ long=L; ex=(bx-ax)/L; ez=(bz-az)/L; } });
+    [nx,nz]=[[ex,ez],[-ex,-ez],[-ez,ex],[ez,-ex]].reduce((a,c)=>c[0]*nx+c[1]*nz>a[0]*nx+a[1]*nz?c:a);
+  } else {      // not on the map data: put it up where the aerial view has it, north of the pin
+    x=road.px+nx*(road.half+62)-nz*36; z=road.pz+nz*(road.half+62)+nx*36;
+  }
+  const y=road.y+0.3;
+  // u runs left to right (south to north) facing the building, v from the road toward the back
+  const local=(px,pz)=>[-(px-x)*nz+(pz-z)*nx, (px-x)*nx+(pz-z)*nz];
+  const at=(u,v,h=0)=>[x-nz*u+nx*v, y+h, z+nx*u+nz*v];
+  const box_=ring ? ring.map(p=>local(...p)) : [[-28,-24],[28,-24],[28,24],[-28,24]];
+  const us=box_.map(p=>p[0]), vs=box_.map(p=>p[1]);
+  const u0=Math.min(...us), u1=Math.max(...us), v0=Math.min(...vs), v1=Math.max(...vs);
+  const front=local(road.px,road.pz)[1]+road.half+0.3;
+  const strip=Math.min(14, Math.max(4, (v0-front)*0.3));     // the grass bank by the road
+  const lot={u0:u0-5, u1:u1+42, v0:front+strip, v1:v1+8};
+  // the pin: its real spot if that is clear of the building, else just off the south corner
+  let [pu,pv]=local(...pin);
+  if(!(pu<u0-3 && pu>u0-30 && pv>front+3 && pv<v1)){ pu=u0-9; pv=Math.max(front+6, v0+2); }
+  bowl={x,z,y,nx,nz,at,local,front,u0,u1,v0,v1,lot,pu,pv,roadAt,uv:box_,
+    ring:box_.map(([u,v])=>{ const q=at(u,v); return [q[0],q[2]]; }),
+    onLot:(px,pz)=>{ const [u,v]=local(px,pz); return u>lot.u0 && u<lot.u1 && v>front && v<lot.v1; }};
+  for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){
+    const [u,v]=local(minX+i*STEP, minZ+j*STEP), m=STEP*1.5;
+    if(u>lot.u0-m && u<lot.u1+m && v>front-m && v<lot.v1+m) H[j*NX+i]=Math.min(H[j*NX+i], y-0.5);
+  }
+}
+function buildBowl(){
+  if(!bowl) return;
+  const {at,nx,nz,y,front,u0,u1,v0,v1,lot,pu,pv,uv,roadAt}=bowl, heading=Math.atan2(nx,nz);
+  const white=col(0xe9e9e4), rib=col(0xcfd0cb), red=col(0xb8242c), roofc=col(0xd8dadb), asphalt=col(0x45474c), paint=col(0xd9d9d2), grass=col(0x5c8a3a), curb=col(0xc9c6bd), dark=col(0x3a342f), glassc=col(0x2c3e52), metal=col(0x9aa1a8), wood=col(0x6b4a30);
+  const quad=(a,b,c,d,color)=>{ tri(a,b,c,color); tri(a,c,d,color); };
+  const flat=(a,b,c,d,color,h=0)=>quad(at(a,c,h),at(b,c,h),at(b,d,h),at(a,d,h),color);
+  const slab=(u,v,h,w,tall,deep,color)=>{ const p=at(u,v,h); box(p[0],p[1],p[2],heading,w,tall,deep,color); };
+  flat(lot.u0,lot.u1,lot.v0,lot.v1,asphalt);
+  for(const u of [lot.u0,lot.u1]) quad(at(u,lot.v0,-2),at(u,lot.v1,-2),at(u,lot.v1,0),at(u,lot.v0,0),curb);
+  quad(at(lot.u0,lot.v1,-2),at(lot.u1,lot.v1,-2),at(lot.u1,lot.v1,0),at(lot.u0,lot.v1,0),curb);
+  // grass bank from the road edge to the lot, cut by a driveway at each end
+  const drives=[[u0+1,u0+9],[u1+24,u1+34]];
+  const cuts=[lot.u0,lot.u1,...drives.flat()]; for(let u=lot.u0+6;u<lot.u1;u+=6) cuts.push(u);
+  cuts.sort((a,b)=>a-b);
+  const roadY=u=>{ const q=at(u,front); return (roadAt(q[0],q[2])?.y ?? y)+0.04; };
+  for(let i=1;i<cuts.length;i++){
+    const a=cuts[i-1], b=cuts[i]; if(b-a<0.05 || a<lot.u0 || b>lot.u1) continue;
+    const drive=drives.some(([p,q])=>a>=p-0.01 && b<=q+0.01), A=at(a,front), B=at(b,front);
+    quad([A[0],roadY(a),A[2]],[B[0],roadY(b),B[2]],at(b,lot.v0,0.01),at(a,lot.v0,0.01),drive?asphalt:grass);
+  }
+  // painted parking rows
+  const stalls=(a,b,near,far)=>{ for(let u=a;u<=b+0.01;u+=2.9){ flat(u-0.08,u+0.08,near,far,paint,0.04); } };
+  const row=(a,b,v)=>{ const n=Math.floor((b-a)/2.9); if(n<1 || v-5.2<lot.v0 || v+0.1>lot.v1) return; const end=a+n*2.9; stalls(a,end,v-5.2,v); flat(a,end,v-0.14,v,paint,0.04); };
+  row(u0,u1,v0-2.2);                                       // along the front of the building
+  for(let v=v0-14;v-5.2>=lot.v0+1;v-=16){ row(u0,u1,v); row(u0,u1,v+5.2); }
+  for(let v=lot.v0+12;v+5.2<=lot.v1-1;v+=17){ row(u1+6,lot.u1-3,v); row(u1+6,lot.u1-3,v+5.2); }   // the north lot
+  // the building
+  const H=5.4;
+  let area=0; uv.forEach(([au,av],i)=>{ const [bu,bv]=uv[(i+1)%uv.length]; area+=(au*bv-bu*av)/2; });
+  uv.forEach(([au,av],i)=>{
+    const [bu,bv]=uv[(i+1)%uv.length], L=Math.hypot(bu-au,bv-av)||1, k=area>0?1:-1, ou=k*(bv-av)/L, ov=-k*(bu-au)/L;
+    const cu=(au+bu)/2, cv=(av+bv)/2, p=(s,o,h)=>at(cu-ov*s+ou*o, cv+ou*s+ov*o, h);
+    quad(p(-L/2,0,-1),p(L/2,0,-1),p(L/2,0,H),p(-L/2,0,H),white);
+    for(let s=-L/2+1;s<L/2-0.3;s+=1.1) quad(p(s,0.02,0),p(s+0.06,0.02,0),p(s+0.06,0.02,H),p(s,0.02,H),rib);
+    quad(p(-L/2,0.08,H-0.05),p(L/2,0.08,H-0.05),p(L/2,0.08,H+0.4),p(-L/2,0.08,H+0.4),red);
+    solid(p(-L/2,0,0),p(L/2,0,0),y);
+  });
+  for(const f of THREE.ShapeUtils.triangulateShape(uv.map(([u,v])=>new THREE.Vector2(u,v)),[])) tri(...f.map(i=>at(uv[i][0],uv[i][1],H+0.1)), roofc);
+  const w=u1-u0, mid=(u0+u1)/2;
+  for(const [a,b] of [[-0.3,0.4],[-0.05,0.55],[0.2,0.35],[0.33,0.6]]) slab(mid+a*w, v0+(v1-v0)*b, H+0.1, 3.2,1.5,2.4, metal);
+  const front_=(u,h0,wide,tall,color,out=0.08)=>quad(at(u-wide/2,v0-out,h0),at(u+wide/2,v0-out,h0),at(u+wide/2,v0-out,h0+tall),at(u-wide/2,v0-out,h0+tall),color);
+  front_(u0+w*0.12,0,2.4,2.4,dark); front_(u0+w*0.55,0,2.6,2.6,dark); front_(u0+w*0.55,0.5,1.8,1.7,glassc,0.1);
+  // the way in, under its red awning, toward the north end
+  const door=u0+w*0.8;
+  front_(door,0,6,2.7,dark); for(const k of [-1.5,0,1.5]) front_(door+k,0.1,1.35,2.4,glassc,0.11);
+  quad(at(door-4.2,v0,3.8),at(door+4.2,v0,3.8),at(door+4.2,v0-2.2,2.9),at(door-4.2,v0-2.2,2.9),red);
+  quad(at(door-4.2,v0-2.2,2.5),at(door+4.2,v0-2.2,2.5),at(door+4.2,v0-2.2,2.9),at(door-4.2,v0-2.2,2.9),red);
+  // IMPERIAL BOWL on the wall
+  const sw=Math.min(13,w*0.28), name=new THREE.Mesh(new THREE.PlaneGeometry(sw,sw*0.34),lettering(1024,348,g=>{
+    g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#b01f28'; g.font='900 150px Georgia,serif';
+    g.fillText('IMPERIAL',590,92,760); g.fillText('BOWL',590,255,560);
+    g.fillStyle='#fff'; g.strokeStyle='#8d9096'; g.lineWidth=8;      // a little pin beside the words
+    g.beginPath(); g.ellipse(105,235,62,100,0,0,7); g.fill(); g.stroke(); g.beginPath(); g.ellipse(105,85,36,55,0,0,7); g.fill(); g.stroke();
+    g.fillStyle='#b01f28'; g.fillRect(76,128,58,12); g.fillRect(78,148,54,10);
+  }));
+  name.position.set(...at(u0+w*0.68,v0-0.14,3.9)); name.rotation.y=heading+Math.PI; scene.add(name);
+  // the giant pin on its pad
+  const shape=[[0,0],[0.62,0],[0.95,0.7],[1.08,1.45],[0.98,2.2],[0.68,2.95],[0.45,3.55],[0.42,3.95],[0.55,4.45],[0.6,4.85],[0.48,5.25],[0.25,5.45],[0,5.5]].map(([r,h])=>new THREE.Vector2(r,h));
+  const big=new THREE.Mesh(new THREE.LatheGeometry(shape,24), new THREE.MeshLambertMaterial({color:0xf6f5f0,emissive:0x222222}));
+  big.position.set(...at(pu,pv,0.3)); scene.add(big);
+  const band=new THREE.MeshLambertMaterial({color:0xc4161c,emissive:0x330000});
+  for(const [r,h] of [[0.49,3.45],[0.44,3.85]]){ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r+0.03,0.2,24,1,true),band); m.position.set(...at(pu,pv,h+0.3)); scene.add(m); }
+  slab(pu,pv,-1.5,3,1.8,3,curb); solid(at(pu-1,pv),at(pu+1,pv),y); solid(at(pu,pv-1),at(pu,pv+1),y);
+  // tall banner sign by the pin, dumpster at the south end, the power pole in the grass
+  slab(pu+3,pv-2,0,0.18,4,0.18,metal); slab(pu+3,pv-2,1.2,1,2.8,0.2,col(0x3a3f6b));
+  slab(pu-8,pv+3,-0.2,3.4,1.9,2.2,col(0x34495a)); slab(pu-8,pv+3,1.7,3.5,0.18,2.3,dark); solid(at(pu-9.7,pv+3),at(pu-6.3,pv+3),y);
+  { const u=u0+w*0.62, v=Math.max(front+2,lot.v0-2); slab(u,v,-1,0.34,13,0.34,wood); slab(u,v,11.2,2.6,0.14,0.16,wood); slab(u+0.45,v,9,0.6,1.1,0.6,metal); solid(at(u-0.2,v),at(u+0.2,v),y); }
+}
+
+// ground the shop, the bowling alley and Main Street have claimed: no other buildings, trees or name boards on it
 const nearShop=(px,pz)=>{
   if(main?.claimed(px,pz)) return true;
+  if(bowl){ const [u,v]=bowl.local(px,pz), {lot,front}=bowl; if((u>lot.u0-12 && u<lot.u1+2 && v>front-2 && v<lot.v1+2) || inRing(px,pz,bowl.ring)) return true; }
   if(!shop) return false;
   const [u,v]=shop.local(px,pz), {lot,front}=shop;
   return (u>lot.u0-2 && u<lot.u1+2 && v>front-2 && v<lot.v1+2) || inRing(px,pz,shop.ring);
@@ -2285,6 +2423,7 @@ async function buildWorld(){
     : extra ? (extra.features||[]).flatMap(f=>(f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[]).map(q=>q[0].map(([lon,lat])=>[lat,lon])))
     : rawMap.elements.filter(e=>e.tags?.building && e.geometry).map(e=>e.geometry.map(g=>[g.lat,g.lon]));
   placeShop(outlines, places);
+  placeBowl(outlines);
   placeMain(outlines, places);
   placeKimm(outlines);
   status('Painting the ground...');
@@ -2318,6 +2457,7 @@ async function buildWorld(){
     if(!nearShop(...c) && !main?.taken.has(b.ring) && !kimm?.taken.has(b.ring)) addBuilding(b.ring, b.height, b.roof);
   }
   buildShop();
+  buildBowl();
   placeTow();
   buildMain();
   buildKimm();
@@ -2666,7 +2806,7 @@ const STRIPES=['None','White','Black','Red'];
 const EXTRAS=['Spoiler','Light bar','Underglow','Tinted glass','Flames'];
 // top speed, pick-up and handling for each style
 const STATS=[[1,1,1],[1.08,1.1,0.9],[0.88,0.85,0.9],[0.92,0.9,0.95],[1.15,1.25,1.15],[1.1,1.4,1.25],[1.18,1.2,0.92],[0.9,0.85,0.9],[0.8,1.15,1.2],[0.55,0.8,1.15],[0.85,0.65,0.75]];
-const GRAPHICS=['None','Flames','Race number','Lightning','Checkers',"John's"];
+const GRAPHICS=['None','Flames','Race number','Lightning','Checkers',"John's",'A Pinch of Salt'];
 const stock=()=>({b:0,c:0,w:0,r:1,s:0,x:0,g:0,u:0,h:0,f:0,t2:0,sm:0,a:0,hn:0,p:''});
 const FINISHES=['Gloss','Matte','Metallic','Chrome'];
 const SMOKES=['None',0xf2f2f2,0x111111,0xd62828,0x2b5cff,0x39e75f,0x9b3cff,0xff5d8f,0xffc61a];
@@ -2687,6 +2827,22 @@ function carFrom(code){
   if(!(Number.isInteger(t) && t>=0 && t<10)) return null;
   return n.length===8 && n.every((v,i)=>Number.isInteger(v) && v>=0 && v<top[i]) ? {b:n[0],c:n[1],w:n[2],r:n[3],s:n[4]%STRIPES.length,x:n[5],g:Math.floor(n[4]/STRIPES.length),u:n[6],h:n[7],t,f:e[0],t2:e[1],sm:e[2],a:e[3],hn:e[4],p:cleanPlate(plate)} : null;
 }
+let logoImg=null;
+function fromLogo(draw,g,tex){       // copy parts of pinch.jpg onto a canvas once it has loaded
+  if(!logoImg){ logoImg=new Image(); logoImg.src='pinch.jpg'; }
+  const go=()=>{ const k=logoImg.width/873; draw()((x,y,w,h,...to)=>g.drawImage(logoImg,x*k,y*k,w*k,h*k,...to)); tex().needsUpdate=true; };
+  if(logoImg.complete && logoImg.width) queueMicrotask(go); else logoImg.addEventListener('load',go);
+}
+let badgeMap=null;
+function hoodBadge(){
+  if(badgeMap) return badgeMap;
+  const c=document.createElement('canvas'); c.width=c.height=512; const g=c.getContext('2d');
+  g.fillStyle='#f9f6f1'; g.beginPath(); g.arc(256,256,255,0,7); g.fill();
+  badgeMap=new THREE.CanvasTexture(c); badgeMap.colorSpace=THREE.SRGBColorSpace; badgeMap.anisotropy=4;
+  g.beginPath(); g.arc(256,256,255,0,7); g.clip();      // keep the picture's square corners off the paint
+  fromLogo(()=>part=>part(30,20,820,800, 26,31,460,449),g,()=>badgeMap);
+  return badgeMap;
+}
 const decals=new Map();
 function decal(kind){
   if(decals.has(kind)) return decals.get(kind);
@@ -2704,6 +2860,11 @@ function decal(kind){
     shape('#ffe324',[[50,48],[222,38],[190,72],[450,34],[282,90],[320,58],[70,88],[180,56]]);
   } else if(kind===4){
     for(let i=0;i<16;i++) for(let j=0;j<3;j++){ g.fillStyle=(i+j)%2?'#fff':'#111'; g.fillRect(i*32,16+j*32,32,32); }
+  } else if(kind===6){     // just the words on the sides; the whole logo goes on the hood
+    g.fillStyle='#fbf6f2'; g.beginPath(); g.roundRect(68,0,376,128,18); g.fill();
+    fromLogo(()=>part=>{ part(170,335,550,145, 91,0,330,87); part(237,546,408,68, 136,87,240,40);
+      g.fillStyle='#fbf6f2'; for(const [ax,bx,by] of [[91,130,33],[421,380,33]]){ g.beginPath(); g.moveTo(ax,0); g.lineTo(bx,0); g.lineTo(ax,by); g.fill(); }   // paint out the roof line
+    },g,()=>map);
   } else {
     g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round';
     g.font='italic 900 92px Georgia,serif'; g.lineWidth=12; g.strokeStyle='#fff'; g.strokeText("John's",256,54); g.fillStyle='#1d55b5'; g.fillText("John's",256,54);
@@ -2880,11 +3041,16 @@ function makeCar(cfg){
     const side=bike ? 0.245 : quad ? 0.83 : cart ? 0.765 : semi ? 1.215 : cfg.b===6||cfg.b===7 ? 1.085 : half===1.1 ? 1.075 : cfg.b===4 ? 1.085 : 1.05;
     const [long,tall,y,z]=bike ? [0.66,0.3,0.99,0.22] : quad ? [0.7,0.22,0.9,0.75] : cart ? [1.4,0.32,0.56,0] : semi ? [2.0,0.55,1.55,1.6] : [2.5,0.62,cfg.b===4?0.72:0.86,0];
     for(const k of [-1,1]){
-      const geo=new THREE.PlaneGeometry(long,tall);
+      const geo=new THREE.PlaneGeometry(long,cfg.g===6?long/4:tall);      // the words shrink to fit, never squashed
       // flames start at the front: flip them on the side where the front is to the viewer's left
       if(k>0 && cfg.g===1){ const uv=geo.attributes.uv; for(let i=0;i<uv.count;i++) uv.setX(i,1-uv.getX(i)); }
       const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:decal(cfg.g),transparent:true,depthWrite:false}));
       m.position.set(k*side,y,z); m.rotation.y=k*Math.PI/2; chassis.add(m);
+    }
+    if(cfg.g===6 && stripes[0]){       // the logo lies on the hood, right way up from in front
+      const [z1,y1,z2,y2]=stripes[0], size=Math.min(Math.hypot(z2-z1,y2-y1), quad?0.55:1.3);
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map:hoodBadge(),transparent:true,depthWrite:false}));
+      m.position.set(0,(y1+y2)/2+0.04,(z1+z2)/2); m.rotation.x=-Math.PI/2+Math.atan2(y2-y1,z1-z2); chassis.add(m);
     }
   }
   if(cfg.x&1){ const w=bike?0.7:1.8; for(const x of [-w/3,w/3]) block(0.08,0.34,0.12,0x14161a,x,deck+0.17,tail+0.15); block(w,0.08,0.42,paint,0,deck+0.36,tail+0.1); }
@@ -3279,6 +3445,7 @@ function surface(x,z,y){
     if(d<best){ best=d; on=s; if(deck!==null) h=deck; }
   }
   if(!on && shop?.onLot(x,z) && Math.abs(y-shop.y)<4) h=shop.y+0.02;
+  if(!on && bowl?.onLot(x,z) && Math.abs(y-bowl.y)<4){ const [,v]=bowl.local(x,z); if(v>=bowl.lot.v0) h=bowl.y+0.02; else { const r=bowl.roadAt(x,z)?.y ?? bowl.y; h=r+(bowl.y-r)*(v-bowl.front)/(bowl.lot.v0-bowl.front)+0.03; } }
   const paved=!on && main?.inLot(...main.rel(x,z));
   if(paved && Math.abs(y-paved.y)<4) h=(paved.h ? paved.h(...main.rel(x,z)) : paved.y)+0.02;
   if(!on && !paved){ const f=kimm?.floor(x,z); if(f!=null && Math.abs(y-f)<4) h=Math.max(h,f-0.03); }
@@ -3937,7 +4104,7 @@ document.addEventListener('visibilitychange',()=>sfx.hidden(document.hidden));
 function update(dt){
   {
     const busy=garage.open || panels.some(p=>p.classList.contains('open'));
-    const dirt=!real.on && !surface(S.x,S.z,S.y).on && !shop?.onLot(S.x,S.z) && !(main && main.inLot(...main.rel(S.x,S.z)));
+    const dirt=!real.on && !surface(S.x,S.z,S.y).on && !shop?.onLot(S.x,S.z) && !bowl?.onLot(S.x,S.z) && !(main && main.inLot(...main.rel(S.x,S.z)));
     sfx.tick({driving:started && !busy && !fly.on, flying:started && !busy && fly.on, speed:S.v, gas:keys.up||keys.boost, boost:!!keys.boost, brake:keys.brake||(keys.down&&S.v>0), dirt, steer:S.steer, style:myCar.b});
   }
   if(panels.some(p=>p.classList.contains('open'))) dt=0;
@@ -3996,7 +4163,7 @@ function update(dt){
   if(Math.abs(camera.fov-fov)>0.1){ camera.fov += (fov-camera.fov)*k; camera.updateProjectionMatrix(); }
 
   document.getElementById('speed').textContent = Math.round(Math.abs(S.v)*2.237)+' mph';
-  document.getElementById('road').textContent = s.on ? s.on.name : shop?.onLot(S.x,S.z) ? "John's lot" : 'Off road';
+  document.getElementById('road').textContent = s.on ? s.on.name : shop?.onLot(S.x,S.z) ? "John's lot" : bowl?.onLot(S.x,S.z) ? 'Imperial Bowl lot' : 'Off road';
   $('shopBtn').style.display = shop && Math.hypot(S.x-shop.pad[0], S.z-shop.pad[2])<7 && Math.abs(S.v)<5 ? 'block' : 'none';
   if(dt>0){ if(!real.on) watchLights(); tickToast(dt); }
 }
