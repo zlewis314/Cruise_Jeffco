@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.9.8</title>
+<title>Cruise JeffCo V3.9.9</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -166,7 +166,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.8</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.9</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -184,10 +184,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.9.8</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.9.9</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V3.9.8.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V3.9.9.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -662,7 +662,7 @@ function drawRoad(tags, w, pts){
       tri([x0,ay+0.28,z0],f0,[x1,by+0.28,z1],bank); tri([x1,by+0.28,z1],f0,f1,bank);
     }
   }
-  const color = col(tags.surface==='gravel'||tags.highway==='track' ? 0x9a8866 : bridge ? 0x777a7e : 0x3d4046);
+  const color = col(tags.surface==='gravel'||tags.highway==='track' ? 0x9a8866 : bridge ? 0x777a7e : tags.service==='driveway' ? 0xa9a398 : 0x3d4046);
   // wider roads sit a hair higher so overlapping pavement never flickers
   const lift = 0.32 + w*0.004;
   ribbon(pts, w, color, lift);
@@ -2506,7 +2506,6 @@ function buildHome(){
   for(let u=-1;u<-0.1;u+=0.18) slab(u,0.08,1.36,0.05,0.9,0.05,trim);
   slab(-0.55,0.08,2.26,1.0,0.09,0.09,trim);
   slab(-1.05,0.95,1.75,0.9,0.08,0.4,black); slab(-1.05,1.13,1.83,0.9,0.5,0.06,black);
-  slab(-5.1,2,0,0.9,0.9,0.9,col(0xb9bcbe));                                                  // air conditioner
   // the flag on its staff off the porch rail post: out toward the street, the cloth hanging in folds with the blue at the top
   { const foot=at(-0.12,-0.02,1.9), tip=at(0.25,-1.55,3.25), along=(k,dy=0,dx=0)=>[foot[0]+(tip[0]-foot[0])*k+dx, foot[1]+(tip[1]-foot[1])*k+dy, foot[2]+(tip[2]-foot[2])*k];
     for(const [dx,dy] of [[0.025,0],[0,0.025]]) quad(along(0,-dy,-dx),along(1,-dy,-dx),along(1,dy,dx),along(0,dy,dx),bark);
@@ -2534,9 +2533,9 @@ function buildHome(){
   slab(-1.07,-3.0,0,2.76,0.1,1.25,concrete);
   for(let v=-3.85; v>front+1; v-=0.5) slab(0.1,v,0,0.32,0.2,0.46,brick);
   for(let u=-0.3; u>-2.3; u-=0.48) slab(u,-3.8,0,0.46,0.2,0.32,brick);
-  // propane tank out in the side yard
-  slab(-7.6,3.2,0.3,1.3,0.7,0.7,col(0xe4e6e4)); slab(-7.6,3.2,0.42,1.6,0.46,0.46,col(0xe4e6e4)); slab(-7.6,3.2,1.0,0.22,0.14,0.22,col(0xc4c8c6));
-  for(const du of [-0.45,0.45]) slab(-7.6+du,3.2,0.02,0.12,0.3,0.6,black);
+  // the mailbox at the curb, between the two drives
+  slab(4.55,front+0.7,0,0.14,1.1,0.14,bark); slab(4.55,front+0.7,1.1,0.34,0.26,0.55,black); slab(4.55,front+0.7,1.36,0.26,0.08,0.55,black);
+  slab(4.76,front+0.62,1.22,0.04,0.34,0.06,col(0xc0392b)); slab(4.76,front+0.74,1.5,0.04,0.12,0.18,col(0xc0392b));
 
   // white vinyl fence around the back yard
   const run=[[-4.4,5],[-8.5,5],[-8.5,20.5],[10.5,20.5],[10.5,8.5],[4.4,8.5]];
@@ -2548,11 +2547,11 @@ function buildHome(){
     solid(run[i-1],run[i]);
   }
   for(const [a,b] of [[[-4.4,0],[4.4,0]],[[4.4,0],[4.4,9]],[[4.4,9],[-4.4,9]],[[-4.4,9],[-4.4,0]]]) solid(a,b);
-  // the big pine behind the left corner
-  slab(-7,9,0,0.6,3,0.6,bark);
+  // the big pine in the back left corner of the fence
+  slab(-6.6,18.6,0,0.6,3,0.6,bark);
   for(let k=0;k<5;k++){
-    const r=3.4-k*0.55, low=2+k*1.9, top=at(-7,9,low+3);
-    for(let i=0;i<8;i++){ const a=i*Math.PI/4, b=a+Math.PI/4; tri(at(-7+Math.cos(a)*r,9+Math.sin(a)*r,low),at(-7+Math.cos(b)*r,9+Math.sin(b)*r,low),top,pine); }
+    const r=3.4-k*0.55, low=2+k*1.9, top=at(-6.6,18.6,low+3);
+    for(let i=0;i<8;i++){ const a=i*Math.PI/4, b=a+Math.PI/4; tri(at(-6.6+Math.cos(a)*r,18.6+Math.sin(a)*r,low),at(-6.6+Math.cos(b)*r,18.6+Math.sin(b)*r,low),top,pine); }
   }
 }
 
@@ -2560,6 +2559,44 @@ function buildHome(){
 const WALLS=[0xc9b8a0,0xa8624a,0xd8d4cc,0x9aa7ad,0xbfa27a].map(col), ROOFS=[0x55504c,0x6e4237,0x42525e,0x77706a].map(col);
 const DOOR=col(0x4a2f22), GLASS=col(0x2b3d52), GARAGE=col(0xe6e2da), TRIM=col(0xf2efe8), BRICK=col(0x7d3f33);
 let bCount=0;
+const yards=[], driveHash=hash();
+const onDrive=(x,z)=>driveHash.at(x,z).some(([px,pz])=>Math.hypot(x-px,z-pz)<3.5);
+function segment(x,z,r){
+  const [ax,az]=r.a,[bx,bz]=r.b, ex=bx-ax, ez=bz-az, t=Math.min(Math.max(((x-ax)*ex+(z-az)*ez)/(ex*ex+ez*ez||1),0),1);
+  const px=ax+ex*t, pz=az+ez*t;
+  return {px, pz, d:Math.hypot(x-px,z-pz), y:r.a[2]===undefined ? undefined : r.a[2]+(r.b[2]-r.a[2])*t};
+}
+// The map only draws some driveways, so every other house gets one: straight from its front to the street.
+function layYards(){
+  const blocks=hash(); for(const f of footprints) blocks.add(f, f.x-f.r, f.z-f.r, f.x+f.r, f.z+f.r);
+  const concrete=col(0xb9b2a4);
+  for(const h of yards){
+    let goal=null, best=45, has=false;
+    for(const dx of [-CELL,0,CELL]) for(const dz of [-CELL,0,CELL])
+      for(const r of roadHash.at(h.x+dx,h.z+dz)){
+        const q=segment(h.x,h.z,r);
+        if(r.w===WIDTH.service && q.d<9) has=true;                       // the map already gives it one
+        if(r.bridge || r.w<WIDTH.residential || r.w>WIDTH.secondary || q.d>=best) continue;
+        if(((q.px-h.x)*h.nx+(q.pz-h.z)*h.nz)/(q.d||1)<0.35) continue;    // the street has to be out front
+        best=q.d; goal={...q, r};
+      }
+    if(has || !goal || goal.d<goal.r.w/2+2) continue;
+    const len=goal.d-goal.r.w/2+0.5, ux=(goal.px-h.x)/goal.d, uz=(goal.pz-h.z)/goal.d, n=Math.ceil(len/2), pts=[];
+    let ok=true;
+    for(let i=0;i<=n && ok;i++){
+      const d=len*i/n, x=h.x+ux*d, z=h.z+uz*d;
+      if(!inside([x,z]) || nearShop(x,z) || (onPaving(x,z) && d<len-2) || (i>0 && blocks.at(x,z).some(f=>f!==h.me && Math.hypot(x-f.x,z-f.z)<f.r*0.9+1.2))) ok=false;
+      let y=ground(x,z);
+      // the last stretch comes up to meet the pavement
+      if(goal.y!==undefined && len-d<4) y+=(goal.y+goal.r.lift-0.12-y)*(1-(len-d)/4);
+      pts.push([x,z,y]);
+    }
+    if(!ok) continue;
+    ribbon(pts, 3.2, concrete, 0.09);
+    for(const q of pts) driveHash.add(q, q[0]-3.5, q[1]-3.5, q[0]+3.5, q[1]+3.5);
+  }
+  yards.length=0;
+}
 const footprints=[];
 function streetPoint(x,z){
   let best=null, bd=60;
@@ -2601,6 +2638,14 @@ function addBuilding(ring, height, photoRoof){
     if(facing+L/100>score){ score=facing+L/100; front=i; }
   });
   footprints.push({x:cx, z:cz, r:Math.sqrt(Math.abs(area))/2, top:y1+(gable?2:0)});
+  if(home && road){
+    // where this house's driveway starts: at its garage door, or the end of the front away from the porch
+    const [ax,az]=p[front], [bx,bz]=p[(front+1)%p.length], L=Math.hypot(bx-ax,bz-az);
+    if(L>=6){
+      const t=L>=9 ? Math.max(L/Math.min(Math.floor(L/3),8)/2, 1.6) : L-1.6, k=(area>0?1:-1)/L;
+      yards.push({x:ax+(bx-ax)*t/L, z:az+(bz-az)*t/L, nx:(bz-az)*k, nz:-(bx-ax)*k, me:footprints.at(-1)});
+    }
+  }
   p.forEach(([ax,az],i)=>{
     const [bx,bz]=p[(i+1)%p.length];
     tri([ax,y0,az],[bx,y0,bz],[ax,y1,az],wall); tri([ax,y1,az],[bx,y0,bz],[bx,y1,bz],wall);
@@ -2744,7 +2789,7 @@ async function addTrees(){
         const j=((x*31+y*17+px*7+py*13)%11-5)*0.35, k=((x*13+y*29+px*11+py*5)%11-5)*0.35;
         const lon=(x+(px+j)/256)/n*360-180, lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+(py+k)/256)/n)))*180/Math.PI;
         const [wx,wz]=toXZ(lat,lon);
-        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||(nearShop(wx,wz) || main?.view(wx,wz) || kimm?.claimed(wx,wz) || plaza?.onLot(wx,wz) || plaza?.onDrive(wx,wz))||!clear(wx,wz)) continue;
+        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||(nearShop(wx,wz) || main?.view(wx,wz) || kimm?.claimed(wx,wz) || plaza?.onLot(wx,wz) || plaza?.onDrive(wx,wz) || onDrive(wx,wz))||!clear(wx,wz)) continue;
         const key=Math.floor(wx/500)+','+Math.floor(wz/500);
         (spots.get(key)||spots.set(key,[]).get(key)).push([wx,wz,0.75+((px*3+py*7)%10)/18, new THREE.Color(r/1100+0.03, g/900+0.07, b/1400+0.02)]);
       }
@@ -3089,6 +3134,7 @@ async function buildWorld(){
     const c=b.ring.reduce((a,[lat,lon])=>{ const [px,pz]=toXZ(lat,lon); return [a[0]+px/b.ring.length, a[1]+pz/b.ring.length]; },[0,0]);
     if(!nearShop(...c) && !main?.taken.has(b.ring) && !plaza?.taken.has(b.ring) && !kimm?.taken.has(b.ring)) addBuilding(b.ring, b.height, b.roof);
   }
+  layYards();
   buildShop();
   buildHome();
   buildBowl();
