@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.5</title>
+<title>Cruise JeffCo V3.6</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -167,7 +167,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.5</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.6</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -185,10 +185,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.5</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.6</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V3.5.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V3.6.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -583,6 +583,34 @@ const nearCrossing=([x,z])=>crossHash.at(x,z).some(j=>Math.hypot(x-j.at[0],z-j.a
 // parking aisles the map draws as little roads would stripe the gas station and GoHealth lots
 const onStationLot=(x,z)=>{ const l=main?.inLot(...main.rel(x,z)); if(l && (l.west || l.east || l.kind==='plain')) return true;
   if(!main) return false; const [e,n]=main.rel(x,z); return e>-150 && e<-1 && n>4 && n<110; };
+// Imperial Main over the highway is two lanes each way, from the light on one side to the light on the other
+const OVER_WIDTH=14.8, MAIN_RE=/imperial main|^(e |w |east |west )?main\b/i;
+let over;
+function overpass(){
+  if(over!==undefined) return over;
+  over=null;
+  const ways=rawMap.elements.filter(e=>WIDTH[e.tags?.highway] && e.geometry), fast=ways.filter(e=>e.tags.highway==='motorway').map(e=>e.geometry.map(g=>toXZ(g.lat,g.lon)));
+  const mains=ways.filter(e=>MAIN_RE.test(e.tags.name||''));
+  // where Main's bridge crosses the highway
+  for(const e of mains){
+    if(!e.tags.bridge || e.tags.bridge==='no') continue;
+    const q=e.geometry.map(g=>toXZ(g.lat,g.lon)), a=q[0], b=q.at(-1), x=(a[0]+b[0])/2, z=(a[1]+b[1])/2, L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+    if(!fast.some(line=>resample(line,8).some(p=>Math.hypot(p[0]-x,p[1]-z)<80))) continue;
+    const ux=(b[0]-a[0])/L, uz=(b[1]-a[1])/L, along=(px,pz)=>(px-x)*ux+(pz-z)*uz, side=(px,pz)=>Math.abs((px-x)*uz-(pz-z)*ux);
+    // run out to the nearest light each way
+    let lo=-Infinity, hi=Infinity;
+    for(const n of rawMap.elements){
+      if(n.type!=='node' || n.tags?.highway!=='traffic_signals') continue;
+      const [px,pz]=toXZ(n.lat,n.lon), d=along(px,pz); if(side(px,pz)>40) continue;
+      if(d<0 && d>lo) lo=d; if(d>0 && d<hi) hi=d;
+    }
+    lo=lo<-320 ? -(L/2+70) : lo; hi=hi>320 ? L/2+70 : hi;
+    over={x,z,lo,hi,covers:(px,pz)=>{ const d=along(px,pz); return d>lo && d<hi && side(px,pz)<30; },
+      light:(px,pz)=>{ const d=along(px,pz); return side(px,pz)<50 && (Math.abs(d-lo)<45 || Math.abs(d-hi)<45); }};
+    break;
+  }
+  return over;
+}
 function addRoad(tags, geom, e){
   const w = WIDTH[tags.highway]; if(!w || geom.length<2) return;
   if(plaza && tags.highway==='service' && !(tags.bridge && tags.bridge!=='no')){
@@ -592,7 +620,19 @@ function addRoad(tags, geom, e){
   const all = profiles.get(e.id ?? e) || smooth(geom.map(g=>toXZ(g.lat,g.lon))).map(([x,z])=>[x,z,ground(x,z)]);
   // keep only what lies inside the drivable area
   const runs=[[]]; for(const q of all) inside(q) && !(tags.highway==='service' && (shop?.onLot(q[0],q[1]) || bowl?.onLot(q[0],q[1]) || onStationLot(q[0],q[1]) || plaza?.onLot(q[0],q[1]))) ? runs.at(-1).push(q) : runs.at(-1).length && runs.push([]);
-  for(const pts of runs) if(pts.length>1) drawRoad(tags,w,pts);
+  const o=overpass(), main=o && MAIN_RE.test(tags.name||'') && tags.oneway!=='yes';
+  for(const pts of runs){
+    if(pts.length<2) continue;
+    if(!main){ drawRoad(tags,w,pts); continue; }
+    // cut the run where the wider stretch starts and ends
+    const line=fine(pts,3); let from=0;
+    for(let i=1;i<=line.length;i++){
+      const wide=o.covers(line[from][0],line[from][1]);
+      if(i<line.length && o.covers(line[i][0],line[i][1])===wide) continue;
+      const part=line.slice(from,Math.min(i+1,line.length)); from=i;
+      if(part.length>1) drawRoad(wide ? {...tags, lanes:'4'} : tags, wide ? OVER_WIDTH : w, part);
+    }
+  }
 }
 // is there a road below height y close to this spot?
 function lowRoadAt(x,z,y){
@@ -3196,9 +3236,11 @@ function addSignals(ways){
     const R=Math.max(...g.pts.map(q=>Math.hypot(q[0]-cx,q[1]-cz)))+11;
     // every place a road drives into that circle is an approach
     const found=[];
+    const o=overpass(), ramp=!!o && o.light(cx,cz);
     for(const w of ways){
-      const t=w.tags, width=WIDTH[t.highway];
-      if(/^(service|track|motorway)$/.test(t.highway) || isBridge(t)) continue;
+      const t=w.tags, onMain=!!o && MAIN_RE.test(t.name||''), wide=onMain && t.oneway!=='yes';
+      const width=wide && o.light(cx,cz) ? OVER_WIDTH : WIDTH[t.highway];
+      if(/^(service|track|motorway)$/.test(t.highway) || (isBridge(t) && !onMain)) continue;
       const line=profiles.get(w.id ?? w); if(!line) continue;
       const oneway=t.oneway==='yes' || t.junction==='roundabout';
       for(const step of (t.oneway==='-1' ? [-1] : oneway ? [1] : [1,-1])){
@@ -3206,14 +3248,14 @@ function addSignals(ways){
         for(let i=1;i<path.length;i++){
           const a=path[i-1], b=path[i];
           if(Math.hypot(a[0]-cx,a[1]-cz)<R || Math.hypot(b[0]-cx,b[1]-cz)>=R || Math.abs(b[2]-cy)>3) continue;
-          found.push({at:b, dir:Math.atan2(b[0]-a[0],b[1]-a[1]), width, oneway:oneway||t.oneway==='-1', lanes:parseInt(t.lanes)||2});
+          found.push({at:b, dir:Math.atan2(b[0]-a[0],b[1]-a[1]), width, oneway:oneway||t.oneway==='-1', lanes:wide && ramp ? 4 : parseInt(t.lanes)||2});
         }
       }
     }
     // keep the widest road from each direction
     const arms=[];
     for(const f of found.sort((a,b)=>b.width-a.width))
-      if(!arms.some(a=>Math.cos(a.dir-f.dir)>0.8 && Math.hypot(a.at[0]-f.at[0],a.at[1]-f.at[1])<20)) arms.push(f);
+      if(!arms.some(a=>Math.cos(a.dir-f.dir)>(ramp?0.6:0.8) && (ramp || Math.hypot(a.at[0]-f.at[0],a.at[1]-f.at[1])<20))) arms.push(f);
     if(!arms.length) continue;
     const main=arms[0].dir;
     for(const {at,dir,width,oneway,lanes} of arms){
