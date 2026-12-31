@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V2.9.4</title>
+<title>Cruise JeffCo V3.0</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -50,12 +50,15 @@
 #zmenu{display:none;position:fixed;right:10px;top:242px;width:170px;z-index:3;background:#101820f2;border-radius:10px;padding:6px}
 #zmenu.open{display:block}
 #zmenu button{position:static!important;width:100%;text-align:left;background:none;padding:11px 10px;font-weight:600}
+@media (pointer:fine){#towHud{top:282px}}
 @media (pointer:coarse){#menuBtn{top:138px}#zmenu{top:182px}}
 /* chat: bare letters under the driver count */
 /* an old copy of the game covers itself until it is restarted */
 #update{display:none;position:fixed;inset:0;z-index:20;background:#000d;align-items:center;justify-content:center;text-align:center}
 #update.open{display:flex}
 #updateBtn{background:#e8760c;font-weight:800;padding:14px 26px;font-size:17px}
+#towBtn{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:222px;background:#ffd23f;color:#111;font-weight:800;padding:13px 22px;white-space:nowrap}
+#towHud{display:none;position:fixed;right:10px;top:180px;width:120px;text-align:right;white-space:pre-line;font-size:13px;line-height:17px;font-weight:700;color:#ffd23f;text-shadow:0 0 2px #000,0 0 3px #000;pointer-events:none}
 #chat{display:none;position:fixed;left:12px;top:112px;width:min(300px,calc(100vw - 150px));max-height:126px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;font-size:13px;line-height:18px;overflow-wrap:anywhere;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000;scrollbar-width:none}
 #chat.on{display:block}
 #chat::-webkit-scrollbar{display:none}
@@ -78,7 +81,7 @@
 #stats u{display:block;height:100%;background:#ffd27a}
 #garageDone{background:#e8760c;font-weight:800;margin-top:8px;padding:12px}
 body.garage #garage{display:flex}
-body.garage .box,body.garage #map,body.garage #touch,body.garage #boost,body.garage #infoBtn,body.garage #heliBtn,body.garage #muteBtn,body.garage #stuckBtn,body.garage #menuBtn,body.garage #zmenu,body.garage #chat,body.garage #chatForm,body.garage #shopBtn,body.garage #signalHud,body.garage #credit{display:none!important}
+body.garage .box,body.garage #map,body.garage #touch,body.garage #boost,body.garage #infoBtn,body.garage #heliBtn,body.garage #muteBtn,body.garage #stuckBtn,body.garage #menuBtn,body.garage #zmenu,body.garage #chat,body.garage #chatForm,body.garage #shopBtn,body.garage #towBtn,body.garage #towHud,body.garage #signalHud,body.garage #credit{display:none!important}
 #lift{display:none;position:fixed;right:16px;bottom:100px;flex-direction:column;gap:8px}
 #lift button{width:74px;height:48px;font-weight:700;touch-action:none}
 body.flying #lift{display:flex}
@@ -88,13 +91,24 @@ body.flying #signalHud{display:none!important}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:270px;width:max-content;max-width:86vw;text-align:center;font:800 20px system-ui,sans-serif;text-shadow:0 2px 4px #000;pointer-events:none}
 #gcredit{position:fixed;left:8px;bottom:4px;display:none;z-index:3;color:#fff;font:11px sans-serif;text-shadow:0 0 3px #000;max-width:96vw;pointer-events:none}
 #gcredit b{font-size:14px;margin-right:6px}
-body.real #chat,body.real #chatForm,body.real #stuckBtn,body.flying #stuckBtn,body.real #map,body.real #heliBtn,body.real #signalHud,body.real #road,body.real #credit,body.real #mapPanel{display:none!important}
+body.real #towBtn,body.real #towHud,body.real #chat,body.real #chatForm,body.real #stuckBtn,body.flying #stuckBtn,body.real #map,body.real #heliBtn,body.real #signalHud,body.real #road,body.real #credit,body.real #mapPanel{display:none!important}
 body.real #gcredit{display:block}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer/three":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.three.js","3d-tiles-renderer/core/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.core-plugins.js"}}</script>
 </head>
 <body>
 <div class="box" id="hud"><div id="speed">0 mph</div><div id="road">&nbsp;</div><button id="players"></button></div>
+<div class="panel" id="towPanel"><div class="card">
+  <button class="close">✕</button><h2 id="towTitle">Zach's Tow Service</h2>
+  <ol id="towSteps" style="padding-left:20px;line-height:1.6">
+    <li>Tap Play to hook up a trailer.</li>
+    <li>Drive to any orange dot on your map.</li>
+    <li>Pull up to the wreck and tap Tow.</li>
+    <li>Haul it back to this circle and drop it off.</li>
+  </ol>
+  <p id="towScore" style="white-space:pre-line"></p>
+  <button id="towPlay" style="width:100%;background:#e8760c;font-weight:800;padding:13px;font-size:17px">Play</button>
+</div></div>
 <div id="update"><div><h2>New version is out</h2><p>Restart to keep driving.</p><button id="updateBtn">🔄 Restart now</button></div></div>
 <div id="chat"></div>
 <form id="chatForm"><input id="chatText" maxlength="200" placeholder="Say something" autocomplete="off" enterkeyhint="send"><button id="chatSend">Send</button></form>
@@ -113,6 +127,7 @@ body.real #gcredit{display:block}
 <button id="heliBtn" aria-label="Helicopter">🚁</button>
 <button id="menuBtn">☰ Menu</button>
 <div id="zmenu">
+  <button id="dropTrailer" style="display:none">🚫 Quit tow job</button>
   <button id="stuckBtn">🔄 Restart car</button>
   <button id="muteBtn">🔊 Sound on</button>
   <button id="realBtn">🌎 Real view</button>
@@ -122,11 +137,12 @@ body.real #gcredit{display:block}
 <div id="signalHud"><i></i><span></span></div>
 <div id="toast"></div>
 <button id="shopBtn">🔧 Customize car</button>
+<button id="towBtn"></button><div id="towHud"></div>
 <div id="garage"><div id="garageRows"></div><button id="garageDone">Done</button></div>
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V2.9.4</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.0</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -144,10 +160,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V2.9.4</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.0</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V2.9.4.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V3.0.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -2279,6 +2295,7 @@ async function buildWorld(){
     if(!nearShop(...c) && !main?.taken.has(b.ring) && !kimm?.taken.has(b.ring)) addBuilding(b.ring, b.height, b.roof);
   }
   buildShop();
+  placeTow();
   buildMain();
   buildKimm();
   status('Planting trees...');
@@ -2598,14 +2615,32 @@ const truck = new THREE.Group(), body = new THREE.Group();
 truck.add(body);
 const wheels = [];
 const PAINT = 0xf4f6f8;
-const COLORS=[0xf4f6f8,0x1e6fd9,0xd62828,0x2a9d4b,0xf4a300,0x8338ec,0x00a6a6,0x222222,0xff5d8f,0xe8dcb5,0x8a9099,0x7a1020];
+const COLORS=[0xf4f6f8,0x1e6fd9,0xd62828,0x2a9d4b,0xf4a300,0x8338ec,0x00a6a6,0x222222,0xff5d8f,0xe8dcb5,0x8a9099,0x7a1020,0x56683a,0xffc61a];
+const CAMO=12, GOLD=13;      // earned by towing
+const unlocked=(i)=>i===CAMO ? tow.count>=5 : i===GOLD ? tow.count>=15 : true;
+// a car saved with something not yet earned goes back to plain
+function earned(c){ if(!unlocked(c.c)) c.c=0; if(tow.count<10) c.x&=15; return c; }
+let camoMap=null;
+function camo(){
+  if(camoMap) return camoMap;
+  const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
+  g.fillStyle='#61733f'; g.fillRect(0,0,128,128);
+  let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(const color of ['#8f8052','#34431f','#1c2114','#8f8052','#34431f']) for(let n=0;n<7;n++){
+    const x=rnd()*128, y=rnd()*128, blobs=[0,1,2,3].map(()=>[(rnd()-0.5)*30,(rnd()-0.5)*16,5+rnd()*9]);
+    g.fillStyle=color;
+    for(const ox of [-128,0,128]) for(const oy of [-128,0,128]) for(const [dx,dy,r] of blobs){ g.beginPath(); g.ellipse(x+ox+dx,y+oy+dy,r*1.3,r*0.8,0,0,7); g.fill(); }
+  }
+  camoMap=new THREE.CanvasTexture(c); camoMap.colorSpace=THREE.SRGBColorSpace; camoMap.wrapS=camoMap.wrapT=THREE.RepeatWrapping; camoMap.repeat.set(0.55,0.55);
+  return camoMap;
+}
 const STYLES=['Sedan','Classic','Pickup','SUV','Sports','Motorcycle'];
 const WHEELS=['Stock','Black','Chrome','Gold','Off-road','Stanced'];
 const GLOWS=[0x2fd8ff,0x2b5cff,0x9b3cff,0xff3ca6,0xff2a2a,0xff8a12,0xffe324,0x39e75f,0xffffff];
 const HEADS=['White','Blue','Yellow'], HEADLIGHT=[0xfffdf2,0x58a6ff,0xffd21f];
 const RIDES=['Lowered','Stock','Lifted','Big lift'];
 const STRIPES=['None','White','Black','Red'];
-const EXTRAS=['Spoiler','Light bar','Underglow','Tinted glass'];
+const EXTRAS=['Spoiler','Light bar','Underglow','Tinted glass','Flames'];
 // top speed, pick-up and handling for each style
 const STATS=[[1,1,1],[1.08,1.1,0.9],[0.88,0.85,0.9],[0.92,0.9,0.95],[1.15,1.25,1.15],[1.1,1.4,1.25]];
 const GRAPHICS=['None','Flames','Race number','Lightning','Checkers',"John's"];
@@ -2613,9 +2648,11 @@ const stock=()=>({b:0,c:0,w:0,r:1,s:0,x:0,g:0,u:0,h:0});
 // the graphic rides along with the stripes number, so the server needs no change
 const carCode=c=>[c.b,c.c,c.w,c.r,c.s+STRIPES.length*(c.g||0),c.x,c.u||0,c.h||0].join('.');
 function carFrom(code){
-  const n=String(code||'').split('.').map(Number), top=[STYLES.length,COLORS.length,WHEELS.length,RIDES.length,STRIPES.length*GRAPHICS.length,16,GLOWS.length,HEADS.length];
+  const n=String(code||'').split('.').map(Number), top=[STYLES.length,COLORS.length,WHEELS.length,RIDES.length,STRIPES.length*GRAPHICS.length,32,GLOWS.length,HEADS.length];
   if(n.length===6) n.push(0,0);      // cars saved before the light colours
-  return n.length===8 && n.every((v,i)=>Number.isInteger(v) && v>=0 && v<top[i]) ? {b:n[0],c:n[1],w:n[2],r:n[3],s:n[4]%STRIPES.length,x:n[5],g:Math.floor(n[4]/STRIPES.length),u:n[6],h:n[7]} : null;
+  const t=n.length===9 ? n.pop() : 0;      // what a driver is towing: 0 nothing, 1 an empty trailer, 2 and up a wreck
+  if(!(Number.isInteger(t) && t>=0 && t<10)) return null;
+  return n.length===8 && n.every((v,i)=>Number.isInteger(v) && v>=0 && v<top[i]) ? {b:n[0],c:n[1],w:n[2],r:n[3],s:n[4]%STRIPES.length,x:n[5],g:Math.floor(n[4]/STRIPES.length),u:n[6],h:n[7],t} : null;
 }
 const decals=new Map();
 function decal(kind){
@@ -2645,7 +2682,9 @@ function decal(kind){
 function makeCar(cfg){
   const group=new THREE.Group(), chassis=new THREE.Group(), wheels=[]; group.add(chassis);
   const paint=COLORS[cfg.c], glass=cfg.x&8 ? 0x07090c : 0x2e4a60;
-  const mesh=(geo,color,x,y,z,into=chassis,mat=THREE.MeshPhongMaterial)=>{ const m=new mat({color}); if(m.shininess!==undefined) m.shininess=70; const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); into.add(o); return o; };
+  const mesh=(geo,color,x,y,z,into=chassis,mat=THREE.MeshPhongMaterial)=>{ const m=new mat({color}); if(m.shininess!==undefined) m.shininess=70;
+    if(cfg.c===GOLD && color===paint && m.shininess!==undefined){ m.shininess=220; m.specular.setHex(0xffffff); m.emissive.setHex(0x7a5600); }
+    if(cfg.c===CAMO && color===paint && m.shininess!==undefined){ m.color.setHex(0xffffff); m.map=camo(); m.shininess=12; } const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); into.add(o); return o; };
   const block=(w,h,l,color,x,y,z,into,mat)=>mesh(new THREE.BoxGeometry(w,h,l),color,x,y,z,into,mat);
   // a smooth side profile (z forward, y up) pushed out to the car's width
   const shell=(points,width,color)=>{
@@ -2760,7 +2799,9 @@ function makeCar(cfg){
     block(1.7,0.12,0.12,0x222426,0,R,z,group);
     for(const x of [-0.6,0.6]) block(0.12,lift+0.3,0.12,0xd91e2a,x,R+(lift+0.3)/2,z,group);
   }
-  return {group,wheels};
+  let flames=null;
+  if(cfg.x&16){ flames=flameSet(bike?-1.2:tail-0.15); chassis.add(flames); }
+  return {group,wheels,flames};
 }
 function dropCar(g){ g.traverse(m=>{ m.geometry?.dispose(); m.material?.dispose?.(); }); g.removeFromParent(); }
 let myCar=stock(), skin=null;
@@ -2832,7 +2873,9 @@ function remoteCar(id){
 function dress(car,code){
   const cfg=carFrom(code); if(!cfg || car.userData.code===code) return;
   car.userData.code=code;
-  const copy=car.userData.copy; [...copy.children].forEach(dropCar); copy.add(makeCar(cfg).group);
+  const copy=car.userData.copy; [...copy.children].forEach(dropCar);
+  const made=makeCar(cfg); copy.add(made.group); car.userData.flames=made.flames;
+  if(cfg.t){ const rig=makeTrailer(cfg.t-2); rig.position.z=-((cfg.b===5?1.35:2.75)+REACH); copy.add(rig); }
 }
 let myName='';
 const clean=n=>String(n||'').replace(/[^\p{L}\p{N} _.'-]/gu,'').trim().slice(0,16);
@@ -2872,10 +2915,15 @@ function showChat(lines){
   field.addEventListener('blur',close);
   field.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
 }
+function sendCar(){
+  if(socket?.readyState!==1) return;
+  const t=tow.stage==='empty' ? 1 : tow.stage==='loaded' ? 2+tow.k : 0;
+  socket.send(JSON.stringify({car:carCode(myCar)+(t?'.'+t:'')}));
+}
 function connect(){
   if(!SERVER) return;
   socket = new WebSocket(SERVER.replace(/^http/,'ws'));
-  socket.onopen = ()=>{ socket.send(JSON.stringify({name:myName})); socket.send(JSON.stringify({car:carCode(myCar)})); };
+  socket.onopen = ()=>{ socket.send(JSON.stringify({name:myName})); sendCar(); };
   socket.onmessage = e=>{
     const m=JSON.parse(e.data);
     if(m.you) myId=m.you;
@@ -2939,6 +2987,7 @@ function moveOthers(dt){
     }
     if(o.tag) o.tag.position.y = up ? 5.2 : 3.2;
     if(o.tag) o.tag.visible = camera.position.distanceTo(p)>15;   // hide up close so it never fills the screen
+    if(o.car.userData.flames) flicker(o.car.userData.flames, Math.hypot(t.x-p.x,t.z-p.z)>1.5, false);
     o.car.rotation.y+=Math.atan2(Math.sin(t.h-o.car.rotation.y), Math.cos(t.h-o.car.rotation.y))*k;
   }
   document.getElementById('players').textContent = online>0 ? online+(online===1?' driver':' drivers')+' online ▸' : online<0 ? 'Server full. Driving solo.' : '';
@@ -3124,6 +3173,183 @@ function clearView(dx,dz,most){
   return Math.max(far,3);
 }
 
+// ---------- Zach's Tow Service ----------
+const DECK=0.72, REACH=4.2;      // REACH: hitch to the middle of the trailer
+const BATCH=5;                    // wrecks put out at a time
+// what each fifth tow earns; nothing is named until it has been earned
+const REWARDS=[[5,'Camo paint',"Pick it under Color in Customize car at John's."],[10,'Flames',"Turn them on under Extras in Customize car at John's."],[15,'Gold wrap',"Pick it under Color in Customize car at John's."],[20,'Helicopter',"Tap the 🚁 button at the bottom left to fly."]];
+const nextReward=n=>REWARDS.find(r=>r[0]>n)?.[0];
+const tow={stage:'off', count:0, wreck:null, rig:null, home:null, at:[0,0], yaw:0, ring:null, wrecks:[], ready:true};
+const towKey=()=>'drive-tows-'+myName.toLowerCase();
+function makeTrailer(load){
+  const g=new THREE.Group();
+  const part=(w,h,l,color,x,y,z)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),new THREE.MeshLambertMaterial({color})); m.position.set(x,y,z); g.add(m); return m; };
+  part(2.5,0.18,5.3,0x3a3f45,0,DECK-0.12,0);
+  for(const x of [-1.2,1.2]){ part(0.1,0.22,5.3,0xffc21a,x,DECK+0.04,0); part(0.3,0.1,1.7,0x22262b,x*1.22,0.98,-0.55); }
+  for(const x of [-1.42,1.42]) for(const z of [-1.0,-0.1]){ const m=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.3,16),new THREE.MeshLambertMaterial({color:0x111111})); m.rotation.z=Math.PI/2; m.position.set(x,0.4,z); g.add(m); }
+  for(const k of [-1,1]) part(0.12,0.12,1.9,0x22262b,k*0.45,DECK-0.15,3.3).rotation.y=-k*0.25;
+  part(0.18,0.18,0.5,0x9aa1a8,0,DECK-0.15,REACH);
+  for(const x of [-0.9,0.9]) part(0.3,0.18,0.08,0xd91e2a,x,DECK-0.1,-2.68);
+  if(load>=0){ const w=wreck(load); w.position.y=DECK; g.add(w); }
+  return g;
+}
+function flameSet(tail){
+  const g=new THREE.Group();
+  for(const x of [-0.55,0.55]) for(const [r,len,color,a] of [[0.24,1.5,0xff5a10,0.75],[0.14,1.0,0xffd92e,0.95]]){
+    const geo=new THREE.ConeGeometry(r,len,10); geo.rotateX(-Math.PI/2); geo.translate(0,0,-len/2);
+    const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:true,opacity:a,depthWrite:false,blending:THREE.AdditiveBlending})); m.position.set(x*(tail>-1.5?0.4:1),0.62,tail); g.add(m);
+  }
+  g.visible=false; return g;
+}
+function flicker(f,show,big){
+  f.visible=!!show;      // an untouched key reads undefined, which would leave them lit
+  if(show) for(const m of f.children) m.scale.set(0.8+Math.random()*0.4, 0.8+Math.random()*0.4, (big?1.7:0.8)+Math.random()*0.6);
+}
+function placeTow(){
+  if(!shop) return;
+  const {at,front,yard,y,heading}=shop;
+  const u=(yard.u0+yard.u1)/2, v=Math.max(front+3.8, Math.min((front+yard.v0)/2, yard.v0-4.5));
+  const p=at(u,v);
+  tow.home={x:p[0], z:p[2], y, h:heading+Math.PI/2};
+  tow.ring=new THREE.Mesh(new THREE.RingGeometry(3.6,4.3,40), new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide}));
+  tow.ring.rotation.x=-Math.PI/2; tow.ring.position.set(p[0],y+0.07,p[2]); scene.add(tow.ring);
+}
+// a spot at the side of a random road: a fair drive from John's, and apart from the other wrecks
+function wreckSpot(taken){
+  const open=roads.filter(r=>!r.minor && !r.fast && r.pts.length>1);
+  let fallback=null;
+  for(let n=0;n<900;n++){
+    const r=open[Math.floor(Math.random()*open.length)], i=1+Math.floor(Math.random()*(r.pts.length-1));
+    const a=r.pts[i-1], b=r.pts[i], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(!L) continue;
+    const h=Math.atan2(b[0]-a[0],b[1]-a[1]), side=Math.random()<0.5?-1:1, off=Math.max(r.w/2-0.6,1.5)*side;
+    const x=b[0]+Math.cos(h)*off, z=b[1]-Math.sin(h)*off, y=b[2] ?? ground(x,z);
+    if(x<minX+20||x>maxX-20||z<minZ+20||z>maxZ-20 || Math.abs(y-ground(x,z))>2) continue;
+    const spot={x,z,y,h}, d=Math.hypot(x-tow.home.x, z-tow.home.z);
+    if(d<60) continue;
+    fallback=spot;
+    // not too close, not too far; the limits loosen if the roads nearby will not allow it
+    const slack=1+Math.floor(n/300)*0.5;
+    if(d>300/slack && d<1200*slack && taken.every(w=>Math.hypot(x-w.x,z-w.z)>180/slack)) return spot;
+  }
+  return fallback;
+}
+function fillWrecks(){
+  while(tow.wrecks.length<BATCH){
+    const spot=wreckSpot(tow.wrecks); if(!spot) return;
+    const k=Math.floor(Math.random()*8), mesh=wreck(k);
+    mesh.position.set(spot.x,spot.y,spot.z); mesh.rotation.order='YXZ'; mesh.rotation.y=spot.h+0.3; scene.add(mesh);
+    const beacon=new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.7,30,12,1,true), new THREE.MeshBasicMaterial({color:0xff7a18,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false}));
+    beacon.position.set(spot.x,spot.y+18,spot.z); scene.add(beacon);
+    tow.wrecks.push({...spot,k,mesh,beacon});
+  }
+}
+// wrecks and their markers are only there while a job is on
+function showWrecks(){ for(const w of tow.wrecks){ w.mesh.visible=tow.stage!=='off'; w.beacon.visible=tow.stage==='empty'; } }
+const nearestWreck=()=>tow.wrecks.reduce((best,w)=>!best || Math.hypot(S.x-w.x,S.z-w.z)<Math.hypot(S.x-best.x,S.z-best.z) ? w : best, null);
+function setRig(load){
+  if(tow.rig) dropCar(tow.rig);
+  tow.rig=null;
+  if(load===null) return;
+  tow.rig=makeTrailer(load); scene.add(tow.rig);
+}
+const hitchBack=()=>myCar.b===5 ? 1.35 : 2.75;
+function snapRig(){
+  const fx=Math.sin(S.h), fz=Math.cos(S.h), back=hitchBack()+REACH;
+  tow.at=[S.x-fx*back, S.z-fz*back]; tow.yaw=S.h;
+}
+function startTow(){
+  closePanels();
+  const fresh=!tow.wrecks.length;
+  if(fresh) fillWrecks();
+  if(!tow.wrecks.length) return;
+  tow.stage='empty'; setRig(-1); snapRig(); showWrecks();
+  sfx.shop('w'); say(fresh ? 'Trailer hooked up. '+tow.wrecks.length+' wrecks are on your map.' : 'Trailer hooked up. '+tow.wrecks.length+' left on your map.'); sendCar();
+}
+function loadWreck(){
+  const w=nearestWreck();
+  tow.wrecks.splice(tow.wrecks.indexOf(w),1); dropCar(w.mesh); dropCar(w.beacon);
+  tow.stage='loaded'; tow.k=w.k; setRig(w.k); showWrecks();
+  sfx.shop('w'); say("Loaded. Haul it back to John's."); sendCar();
+}
+function endJob(){
+  // a wreck still on the trailer is not lost: another one goes out on a road
+  const lost=tow.stage==='loaded';
+  tow.stage='off'; setRig(null); if(lost){ const keep=tow.wrecks.length; const spot=wreckSpot(tow.wrecks); if(spot){ const mesh=wreck(tow.k), beacon=new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.7,30,12,1,true), new THREE.MeshBasicMaterial({color:0xff7a18,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false})); mesh.position.set(spot.x,spot.y,spot.z); mesh.rotation.order='YXZ'; mesh.rotation.y=spot.h+0.3; beacon.position.set(spot.x,spot.y+18,spot.z); scene.add(mesh,beacon); tow.wrecks.push({...spot,k:tow.k,mesh,beacon}); } }
+  showWrecks(); sendCar();
+}
+// the popup in the circle: what to do, or how the last run went
+function towCard(done){
+  for(const k in keys) keys[k]=false; S.v=0; tow.ready=false;
+  const n=tow.count, won=done && REWARDS.find(r=>r[0]===n), next=nextReward(n), left=tow.wrecks.length;
+  $('towTitle').textContent=won ? 'Reward unlocked!' : done ? 'Wreck delivered!' : "Zach's Tow Service";
+  $('towSteps').style.display=done ? 'none' : 'block';
+  const lines=[];
+  if(won) lines.push(won[1]+'. '+won[2]);
+  if(!done) lines.push(n<5 ? 'First reward unlocks at 5 tows, then another every 5 after that.' : 'A reward unlocks every 5 tows.');
+  if(next) lines.push(n+' of '+next+' tows toward your next reward.');
+  else lines.push(n+' tows done. Every reward is unlocked.');
+  if(done) lines.push(left ? left+(left===1?' wreck':' wrecks')+' left out there.' : BATCH+' new wrecks are ready.');
+  $('towScore').textContent=lines.join('\n');
+  $('towPlay').textContent=done ? (left ? 'Get the next one' : 'Play again') : 'Play';
+  openPanel('towPanel');
+}
+function deliver(){
+  tow.count++; tow.stage='off'; setRig(null); showWrecks(); sendCar(); saveTows();
+  const won=REWARDS.some(r=>r[0]===tow.count);
+  if(tow.count===20) $('heliBtn').style.display='block';
+  // flames are switched on the moment they are won
+  if(tow.count===10) applyCar({...myCar, x:myCar.x|16});
+  if(tow.count===10){ try{ localStorage.setItem(carKey(), carCode(myCar)); }catch{} sendCar(); if(SERVER) fetch(SERVER+'/car', {method:'POST', body:JSON.stringify({name:myName,pin:myPin,car:carCode(myCar)})}).catch(()=>{}); }
+  sfx.shop(won ? 'b' : 'c'); towCard(true);
+}
+function saveTows(){
+  try{ localStorage.setItem(towKey(), tow.count); }catch{}
+  if(SERVER) fetch(SERVER+'/car', {method:'POST', body:JSON.stringify({name:myName,pin:myPin,tows:tow.count})}).catch(()=>{});
+}
+function loadTows(fromServer){
+  let kept=0; try{ kept=+localStorage.getItem(towKey())||0; }catch{}
+  tow.count=Math.max(kept, fromServer||0);
+  if(tow.count>(fromServer||0)) saveTows();
+}
+// what the button on screen would do right now
+function towAction(){
+  if(!started || fly.on || garage.open || !tow.home || Math.abs(S.v)>5) return null;
+  const near=(p,r)=>Math.hypot(S.x-p.x, S.z-p.z)<r;
+  if(tow.stage==='off') return null;
+  if(tow.stage==='empty') return nearestWreck() && near(nearestWreck(),11) ? ['🪝 Tow',loadWreck] : null;
+  return near(tow.home,11) ? ['⬇ Drop off wreck',deliver] : null;
+}
+// where the job wants you next
+const towTarget=()=>tow.stage==='empty' ? nearestWreck() : tow.stage==='loaded' ? tow.home : null;
+let towShown='';
+function towTick(){
+  if(skin.flames) flicker(skin.flames, started && !fly.on && !garage.open && (keys.up||keys.boost) && Math.abs(S.v)>0.5, keys.boost);
+  if(!tow.home) return;
+  // driving into the circle by the fenced lot brings up the job; leave and come back to see it again
+  const d0=Math.hypot(S.x-tow.home.x, S.z-tow.home.z);
+  if(d0>8) tow.ready=true;
+  else if(d0<4.5 && tow.ready && tow.stage==='off' && started && !fly.on && !garage.open && Math.abs(S.v)<12) towCard(false);
+  const rig=tow.rig;
+  if(rig){
+    rig.visible=!fly.on && !garage.open;
+    const fx=Math.sin(S.h), fz=Math.cos(S.h), hx=S.x-fx*hitchBack(), hz=S.z-fz*hitchBack();
+    let dx=hx-tow.at[0], dz=hz-tow.at[1], d=Math.hypot(dx,dz);
+    if(d>REACH+8 || d<0.1){ snapRig(); dx=hx-tow.at[0]; dz=hz-tow.at[1]; d=Math.hypot(dx,dz); }
+    tow.yaw=Math.atan2(dx,dz); tow.at=[hx-dx/d*REACH, hz-dz/d*REACH];
+    const y=surface(tow.at[0],tow.at[1],S.y).h;
+    rig.position.set(tow.at[0],y,tow.at[1]); rig.rotation.order='YXZ'; rig.rotation.set(-Math.atan2(S.y-y,REACH), tow.yaw, 0);
+  }
+  const act=towAction(), label=act ? act[0] : '';
+  const aim=towTarget(), miles=aim ? (Math.hypot(S.x-aim.x,S.z-aim.z)/1609).toFixed(1) : 0;
+  const next=nextReward(tow.count), score=next ? tow.count+'/'+next : tow.count;
+  const line=!started || fly.on || tow.stage==='off' ? '' : "Zach's Tow\n"+score+' tows'+(tow.stage==='empty' ? '\nwreck '+miles+' mi' : "\nJohn's "+miles+' mi');
+  if(label+line===towShown) return;
+  towShown=label+line;
+  $('towBtn').textContent=label; $('towBtn').style.display=label?'block':'none';
+  $('towHud').textContent=line; $('towHud').style.display=line?'block':'none';
+  $('dropTrailer').style.display=tow.stage==='off'?'none':'block';
+}
+
 // ---------- garage ----------
 const garage={open:false, turn:0};
 let myPin='';
@@ -3151,6 +3377,9 @@ function drawGarage(){
       if(key==='c' || key==='u'){ b.className='swatch'; b.style.background='#'+name.toString(16).padStart(6,'0'); b.setAttribute('aria-label',(key==='u'?'Underglow ':'Color ')+(i+1)); }
       else b.textContent=name;
       if(chosen) b.classList.add('on');
+      if((key==='c' && !unlocked(i)) || (key==='x' && name==='Flames' && tow.count<10)) return;
+      if(key==='c' && i===CAMO){ b.style.background='radial-gradient(circle at 30% 30%,#34431f 25%,transparent 26%),radial-gradient(circle at 70% 65%,#1c2114 22%,transparent 23%),radial-gradient(circle at 65% 25%,#8f8052 20%,transparent 21%),#61733f'; b.setAttribute('aria-label','Camo paint'); }
+      if(key==='c' && i===GOLD){ b.style.background='linear-gradient(135deg,#8a6200,#ffd95a 45%,#fff6c0 55%,#c99200)'; b.setAttribute('aria-label','Gold wrap'); }
       if(key==='w' && name==='Stanced' && myCar.b===5){ b.disabled=true; b.style.opacity=0.35; b.classList.remove('on'); }
       b.onclick=()=>{ sfx.shop(key==='u'?'x':key==='h'?'x':key); const next={...myCar, [key]: key==='x' ? myCar.x^(1<<i) : i}; if(key==='u') next.x|=4; applyCar(next); drawGarage(); };
       line.append(b);
@@ -3178,7 +3407,7 @@ function closeGarage(){
   camera.position.set(S.x-Math.sin(S.h)*13, S.y+6, S.z-Math.cos(S.h)*13);
   const car=carCode(myCar);
   try{ localStorage.setItem(carKey(), car); }catch{}
-  if(socket?.readyState===1) socket.send(JSON.stringify({car}));
+  sendCar();
   if(SERVER) fetch(SERVER+'/car', {method:'POST', body:JSON.stringify({name:myName,pin:myPin,car})}).catch(()=>{});
   say('Car saved');
 }
@@ -3429,7 +3658,8 @@ function update(dt){
   if(keys.up || keys.boost) view.yaw*=Math.max(0,1-dt*7);   // gas: straight behind again
   const vx=Math.sin(S.h+view.yaw), vz=Math.cos(S.h+view.yaw), ahead=6*Math.max(0,1-Math.abs(view.yaw)/0.8);
   // looking sideways, stay on this side of any building and rise a little if it is tight
-  const looking=Math.abs(view.yaw)>0.05, far=looking ? clearView(-vx,-vz,9) : 10, rise=looking ? (9-Math.min(far,9))*0.7 : 0;
+  const towing=tow.rig && !fly.on ? 1 : 0;
+  const looking=Math.abs(view.yaw)>0.05, far=looking ? clearView(-vx,-vz,9+towing*5) : 10+towing*6, rise=(looking ? (9-Math.min(far,9))*0.7 : 0)+towing*3;
   const cx=S.x-vx*far, cz=S.z-vz*far, cy=real.on ? S.y+lift+4 : Math.max(S.y+4, ground(cx,cz)+2)+rise;
   camera.position.x += (cx-camera.position.x)*k; camera.position.y += (cy-camera.position.y)*k; camera.position.z += (cz-camera.position.z)*k;
   camera.lookAt(S.x+fx*ahead, S.y+lift+1.5, S.z+fz*ahead);
@@ -3468,6 +3698,13 @@ function drawMap(){
   }
   icon(180,180,0,'#ffffff');
   mc.strokeStyle='#ff4d4d'; mc.lineWidth=3; mc.beginPath(); mc.arc(0,0,28,0,7); mc.stroke();
+  if(tow.stage==='empty') for(const w of tow.wrecks){ const [x,y]=onMap(w.x,w.z); if(Math.hypot(x-180,y-180)<=150){ mc.setTransform(1,0,0,1,0,0); mc.fillStyle='#ff7a18'; mc.strokeStyle='#000'; mc.lineWidth=4; mc.beginPath(); mc.arc(x,y,13,0,7); mc.stroke(); mc.fill(); } }
+  const aim=towTarget();
+  if(aim){       // on the map when it is close, pinned to the rim when it is not
+    let [x,y]=onMap(aim.x,aim.z); const far=Math.hypot(x-180,y-180), rim=150;
+    if(far>rim){ x=180+(x-180)*rim/far; y=180+(y-180)*rim/far; }
+    { mc.setTransform(1,0,0,1,0,0); mc.fillStyle=tow.stage==='empty'?'#ff7a18':'#ffd23f'; mc.strokeStyle='#000'; mc.lineWidth=4; mc.beginPath(); mc.arc(x,y,17,0,7); mc.stroke(); mc.fill(); }
+  }
   mc.setTransform(1,0,0,1,0,0);
 }
 
@@ -3527,6 +3764,7 @@ function bigMap(){
     g.strokeText(name,tx,ty); g.fillStyle='#fff'; g.fillText(name,tx,ty);
   };
   if(shop){ g.fillStyle='#ffd23f'; const px=X(shop.x), py=Y(shop.z); g.fillRect(px-size*0.35,py-size*0.35,size*0.7,size*0.7); g.font='700 '+Math.round(size*0.8)+'px system-ui,sans-serif'; g.textAlign='center'; g.fillText("John's",Math.max(size*1.6,Math.min(c.width-size*1.6,px)),py+size*1.2); }
+  if(tow.stage==='empty') for(const w of tow.wrecks) person(w.x, w.z, 'Wreck', '#ff7a18');
   for(const o of others.values()) person(o.car.position.x, o.car.position.z, o.name||'Driver', '#4db8ff');
   person(S.x,S.z,'You','#ff4d4d');
 }
@@ -3548,6 +3786,9 @@ on('infoBtn',()=>openPanel('infoPanel'));
 on('heliBtn',toggleHeli);
 on('shopBtn',openGarage);
 on('stuckBtn',unstick);
+on('towBtn',()=>towAction()?.[1]());
+on('towPlay',startTow);
+on('dropTrailer',()=>{ endJob(); say('Tow job cancelled.'); });
 // ---------- is this an old copy? ----------
 {
   const versionOf=text=>(text.match(/<title>Cruise JeffCo V([\d.]+)<\/title>/)||[])[1];
@@ -3619,8 +3860,9 @@ on('start',async b=>{
   if(!res.ok){ loadEl.textContent=res.error; return; }
   myName=name; myPin=pin; try{ localStorage.setItem('drive-name',name); }catch{}
   let saved=res.car; try{ saved ||= localStorage.getItem(carKey()); }catch{}
-  applyCar(carFrom(saved)||stock());
-  if(await fingerprint(name,pin)===OWNER) $('heliBtn').style.display='block';
+  loadTows(res.tows);
+  applyCar(earned(carFrom(saved)||stock()));
+  if(tow.count>=20 || await fingerprint(name,pin)===OWNER) $('heliBtn').style.display='block';
   loadPark(); started=true; connect(); $('title').remove();
 }); on('addStop',()=>place('stop')); on('addLight',()=>place('light')); on('addSignal',()=>place('signal')); on('undo',undo);
 on('lamps',b=>{ lampGroups.filled.visible=!lampGroups.filled.visible; b.textContent='Filled-in lights: '+(lampGroups.filled.visible?'on':'off'); });
@@ -3661,13 +3903,13 @@ try {
     let left = started ? Math.min((now-last)/1000, 0.3) : 0; last = now;
     // several small steps, so a slow frame rate never slows the car down
     do { const dt=Math.min(left,1/60); update(dt); left-=dt; } while(left>1e-4);
-    cycleLights(now);
+    cycleLights(now); towTick();
     moveOthers((now-(moveOthers.last||now))/1000); moveOthers.last=now;
     if(frame++%3===0) drawMap();
     if(real.on) updateReal();
     renderer.render(scene,camera);
   });
-  window.game = {fly, get shop(){return shop}, get car(){return myCar}, garage, real, bridges, stopLines, state, wallHash, hitsWall, truck, S, keys, roads, posts, pavement, others:()=>others.size, footprints, boards:()=>boards.length, mine:()=>mine, buildings:()=>bCount, trees:()=>treeCount};
+  window.game = {fly, get shop(){return shop}, get car(){return myCar}, garage, real, bridges, stopLines, state, wallHash, hitsWall, truck, S, keys, roads, posts, pavement, others:()=>others.size, footprints, boards:()=>boards.length, mine:()=>mine, buildings:()=>bCount, trees:()=>treeCount, tow};
 } catch(err) { console.error(err); status(err.message); }
 </script>
 </body>

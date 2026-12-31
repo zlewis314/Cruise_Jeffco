@@ -15,7 +15,7 @@ const CHAT_LONG = 200;   // only there so one giant paste cannot clog the server
 const BLOCKED_WORD = new RegExp('\\b' + BLOCKED.source + '\\w*', 'gi');
 const cleanChat = (t) => t.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, CHAT_LONG).replace(BLOCKED_WORD, '***');
 
-const CAR = /^\d{1,2}(\.\d{1,2}){5,7}$/;
+const CAR = /^\d{1,2}(\.\d{1,2}){5,8}$/;
 const OWNER = '24a987dcfb0aa1fd56a73194627daf309d627ab2dc8571742cc8cbf1f00fd611';
 
 export class Room {
@@ -46,9 +46,14 @@ export class Room {
     // the same checked name and PIN can also save that driver's car
     if (new URL(request.url).pathname === '/car') {
       if (CAR.test(m.car)) await this.state.storage.put('car:' + key, m.car);
+      // wrecks delivered for the tow service; the count only ever goes up
+      if (Number.isInteger(m.tows) && m.tows > 0 && m.tows < 100000) {
+        const had = (await this.state.storage.get('tows:' + key)) || 0;
+        if (m.tows > had) await this.state.storage.put('tows:' + key, m.tows);
+      }
       return reply({ ok: true });
     }
-    return reply({ ok: true, created: !saved, car: await this.state.storage.get('car:' + key) });
+    return reply({ ok: true, created: !saved, car: await this.state.storage.get('car:' + key), tows: await this.state.storage.get('tows:' + key) });
   }
 
   fetch(request) {
