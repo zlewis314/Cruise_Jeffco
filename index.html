@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.9.4</title>
+<title>Cruise JeffCo V3.9.5</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -166,7 +166,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.4</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.5</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -184,10 +184,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.9.4</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.9.5</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V3.9.4.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V3.9.5.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -4662,11 +4662,12 @@ function buildVisits(){
     for(const k of [-0.39,0.13]){ const u=w*k+2.4; visit(mains,[pt(u,-10), pt(u,0), pt(u,9), pt(u+4.6,9), pt(u+4.6,-10)],1,{dwell:[40,100]}); }
     // the big lot: up an aisle, square into a painted space, back out later
     const stalls=[[689,1,2],[689,1,9],[769,1,4],[769,1,13],[849,1,1],[849,1,7],[937,-1,5],[937,-1,11]];
-    // one entrance off Main, straight into the middle of the lot, for any space the map gives no driveway to
+    // the real entrance: off Main, straight up into the near left corner of the big lot
     let way=null;
-    { const foot=at(809,1000), m=nearestOn(mains,...foot);
-      if(m){ const d=Math.hypot(foot[0]-m.x,foot[1]-m.z)||1, ux=(foot[0]-m.x)/d, uz=(foot[1]-m.z)/d; let k=m.half+2; while(k<d && !plazaPaved(m.x+ux*k,m.z+uz*k)) k+=2;
-        way=[[m.x+ux*(m.half+1.5), m.z+uz*(m.half+1.5)], [m.x+ux*(k+4), m.z+uz*(k+4)]]; } }
+    { const up=[at(600,1300), at(592,1150), at(596,1060), at(612,990)], m=nearestOn(mains,...up[0]);
+      if(m){ const d=Math.hypot(up[0][0]-m.x,up[0][1]-m.z)||1, k=(m.half+1.5)/d;
+        way=[[m.x+(up[0][0]-m.x)*k, m.z+(up[0][1]-m.z)*k], ...up];
+        planDrive(way); } }
     for(const [row,side,i] of stalls){
       // the same sums that paint the lines
       const a=at(row,748), b=at(row,959), L=Math.hypot(b[0]-a[0],b[1]-a[1]), tx=(b[0]-a[0])/L, tz=(b[1]-a[1])/L;
@@ -4674,13 +4675,7 @@ function buildVisits(){
       const out=(k,along)=>[a[0]+tx*(i*2.8+1.4+along)-tz*k*side, a[1]+tz*(i*2.8+1.4+along)+tx*k*side];
       const east=out(1,0)[0]>out(-1,0)[0] ? 1 : -1;
       const stall=out(2.6*east,0), mouth=out(6*east,0), foot=at(row===937?893:row+40,1000);
-      // follow the driveway in from Main when there is one
-      let lead=null, best=30;
-      for(const line of drives) for(const path of [line,[...line].reverse()]){
-        const m=nearestOn(mains,...path[0]); if(!m || m.d>m.half+5) continue;
-        path.forEach((q,j)=>{ const d=Math.hypot(q[0]-foot[0],q[1]-foot[1]); if(d<best){ best=d; lead=path.slice(0,j+1); } });
-      }
-      visit(mains,[foot, out(6.6*east,6), mouth, stall, mouth, out(6.6*east,-5), foot],3,{back:2,lead:lead||way,dwell:[120,300]});
+      visit(mains,[foot, out(6.6*east,6), mouth, stall, mouth, out(6.6*east,-5), foot],3,{back:2,lead:way,dwell:[120,300]});
     }
   }
   layDriveways();
