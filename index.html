@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.2.1</title>
+<title>Cruise JeffCo V3.3</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -147,6 +147,9 @@ body.real #gcredit{display:block}
 <button id="hopBtn" aria-label="Hydraulics">↕️</button>
 <button id="menuBtn">☰ Menu</button>
 <div id="zmenu">
+  <button id="goHome" style="display:none">🏠 Go home</button>
+  <button id="goJohns" style="display:none">🔧 Go to John's</button>
+  <button id="trafficBtn">🚙 Traffic: on</button>
   <button id="dropTrailer" style="display:none">🚫 Quit tow job</button>
   <button id="viewBtn">🎥 Reset view</button>
   <button id="camBtn">📷 Camera mode</button>
@@ -164,7 +167,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.2.1</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.3</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -182,10 +185,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.2.1</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.3</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V3.2.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V3.3.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -640,7 +643,7 @@ function drawRoad(tags, w, pts){
   }
   const name = tags.name || tags.ref || 'Unnamed road';
   if(bridge) bridges.push({pts, w, lift});
-  roads.push({pts, w, name, minor: /^(service|track)$/.test(tags.highway), fast: /^(motorway|trunk)/.test(tags.highway)});
+  roads.push({pts, w, name, oneway: tags.oneway==='-1' ? -1 : oneway || tags.junction==='roundabout' ? 1 : 0, minor: /^(service|track)$/.test(tags.highway), fast: /^(motorway|trunk)/.test(tags.highway)});
   for(let i=0;i<pts.length-1;i++){
     const [ax,az]=pts[i],[bx,bz]=pts[i+1];
     roadHash.add({a:pts[i],b:pts[i+1],w,name,bridge,lift,own:pts}, Math.min(ax,bx)-w, Math.min(az,bz)-w, Math.max(ax,bx)+w, Math.max(az,bz)+w);
@@ -921,6 +924,7 @@ function buildBowl(){
 
 // ground the shop, the bowling alley and Main Street have claimed: no other buildings, trees or name boards on it
 const nearShop=(px,pz)=>{
+  if(nearHome(px,pz)) return true;          // the house keeps its yard clear too
   if(main?.claimed(px,pz)) return true;
   if(bowl){ const [u,v]=bowl.local(px,pz), {lot,front}=bowl; if((u>lot.u0-12 && u<lot.u1+2 && v>front-2 && v<lot.v1+2) || inRing(px,pz,bowl.ring)) return true; }
   if(!shop) return false;
@@ -2286,6 +2290,177 @@ function buildMain(){
 // the drawn-in lamps make way for the real ones on Main
 const onMainStrip=(x,z)=>{ if(!main) return false; const [e,n]=main.rel(x,z); return e>-15 && e<main.east && Math.abs(n)<20; };
 
+// ---------- the white house on Ellen Dr ----------
+// Its spot on the map is looked up from the street address, then remembered on this device.
+let HOME=null;
+const ADDRESS={number:'1106', street:/^ellen\b/i};
+let home=null;
+async function findHome(){
+  try{ const saved=JSON.parse(localStorage.getItem('drive-home')); if(Array.isArray(saved)) return saved; }catch{}
+  let spot=null;
+  // 1. public address points from Overture
+  try{
+    const [{PMTiles},{VectorTile},{default:Pbf}] = await Promise.all([
+      import('https://cdn.jsdelivr.net/npm/pmtiles@3.2.1/+esm'),
+      import('https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@1.3.1/+esm'),
+      import('https://cdn.jsdelivr.net/npm/pbf@3.3.0/+esm')]);
+    const rel=await release();
+    const src=new PMTiles(source(`https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/${rel}/addresses.pmtiles`));
+    const z=14, n=2**z;
+    const tx=lon=>Math.floor((lon+180)/360*n), ty=lat=>Math.floor((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n);
+    const jobs=[]; for(let x=tx(BBOX.w);x<=tx(BBOX.e);x++) for(let y=ty(BBOX.n);y<=ty(BBOX.s);y++) jobs.push([x,y]);
+    await Promise.all(jobs.map(async ([x,y])=>{
+      const t=await src.getZxy(z,x,y); if(!t) return;
+      for(const layer of Object.values(new VectorTile(new Pbf(new Uint8Array(t.data))).layers))
+        for(let i=0;i<layer.length && !spot;i++){
+          const f=layer.feature(i), q=f.properties;
+          if(String(q.number)!==ADDRESS.number || !ADDRESS.street.test(q.street||'')) continue;
+          const [lon,lat]=f.toGeoJSON(x,y,z).geometry.coordinates; spot=[lat,lon];
+        }
+    }));
+  }catch(e){ console.warn('Address tiles failed', e); }
+  // 2. OpenStreetMap's address search, only if it knows the exact house number
+  if(!spot) try{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=us&street=1106+Ellen+Drive&city=Imperial&state=Missouri', {signal:AbortSignal.timeout(8000)});
+    const hit=(await r.json()).find(h=>h.address?.house_number===ADDRESS.number);
+    if(hit) spot=[+hit.lat, +hit.lon];
+  }catch(e){ console.warn('Address search failed', e); }
+  if(spot) try{ localStorage.setItem('drive-home', JSON.stringify(spot)); }catch{}
+  return spot;
+}
+function placeHome(){
+  if(!HOME) return;
+  const [hx,hz]=toXZ(...HOME);
+  if(hx<minX+40||hx>maxX-40||hz<minZ+40||hz>maxZ-40) return;
+  let road=null, bd=150**2;
+  for(const named of [true,false]){
+    for(const e of rawMap.elements){
+      const t=e.tags||{}; if(!WIDTH[t.highway] || /motorway|service|track/.test(t.highway) || (named && !/\bellen\b/i.test(t.name||''))) continue;
+      const line=profiles.get(e.id ?? e)||[];
+      for(let i=1;i<line.length;i++){
+        const [ax,az,ay]=line[i-1],[bx,bz,by]=line[i], ex=bx-ax, ez=bz-az, L=Math.hypot(ex,ez); if(!L) continue;
+        const k=Math.min(Math.max(((hx-ax)*ex+(hz-az)*ez)/(L*L),0),1), px=ax+ex*k, pz=az+ez*k, d=(hx-px)**2+(hz-pz)**2;
+        if(d<bd){ bd=d; road={px,pz,y:ay+(by-ay)*k,tx:ex/L,tz:ez/L,half:WIDTH[t.highway]/2}; }
+      }
+    }
+    if(road) break;
+  }
+  if(!road) return;
+  // (nx,nz) points from the street to the house
+  let nx=-road.tz, nz=road.tx;
+  if((hx-road.px)*nx+(hz-road.pz)*nz<0){ nx=-nx; nz=-nz; }
+  const set=Math.max((hx-road.px)*nx+(hz-road.pz)*nz-4.5, road.half+7);
+  const x=road.px+nx*set, z=road.pz+nz*set, y=road.y+0.15;
+  // u runs left to right as you face the house, v runs from the front wall toward the back
+  const at=(u,v,h=0)=>[x-nz*u+nx*v, y+h, z+nx*u+nz*v];
+  const local=(px,pz)=>[-(px-x)*nz+(pz-z)*nx, (px-x)*nx+(pz-z)*nz];
+  const front=-set+road.half+0.2;
+  home={x,z,y,nx,nz,at,local,front,heading:Math.atan2(nx,nz),
+    onLot:(px,pz)=>{ const [u,v]=local(px,pz); return u>-9 && u<11 && v>front && v<21; }};
+  const m=STEP*1.5;
+  for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){
+    const q=j*NX+i, [u,v]=local(minX+i*STEP, minZ+j*STEP);
+    if(u>-9 && u<11 && v>front && v<21) H[q]=y-0.4;
+    else if(u>-9-m && u<11+m && v>front-m && v<21+m) H[q]=Math.min(H[q], y-0.4);
+  }
+}
+const nearHome=(px,pz)=>{ if(!home) return false; const [u,v]=home.local(px,pz); return u>-10 && u<12 && v>home.front-1 && v<22; };
+function buildHome(){
+  if(!home) return;
+  const {at,front,heading,y}=home;
+  const white=col(0xffffff), groove=col(0xe2e5e6), black=col(0x1d1f23), roofc=col(0x2a2c31), glass=col(0x5c6a76), trim=col(0xffffff), door=col(0x17181b), gdoor=col(0x3b3b3d), raised=col(0x505054), concrete=col(0xc2a983), drive=col(0xb9b2a4), brick=col(0x8a5a48), grass=col(0x8a9458), pine=col(0x35492f), bark=col(0x5a4230), fencec=col(0xf7f8f6);
+  const quad=(a,b,c,d,color)=>{ tri(a,b,c,color); tri(a,c,d,color); };
+  const flat=(u0,u1,v0,v1,color,h)=>quad(at(u0,v0,h),at(u1,v0,h),at(u1,v1,h),at(u0,v1,h),color);
+  const slab=(u,v,h,w,tall,deep,color)=>{ const p=at(u,v,h); box(p[0],p[1],p[2],heading,w,tall,deep,color); };
+  // a wall from one point to another, with siding lines and anything mounted on it
+  const wall=(a,b,h0,h1,lines=true)=>{
+    const [au,av]=a,[bu,bv]=b, L=Math.hypot(bu-au,bv-av), tu=(bu-au)/L, tv=(bv-av)/L;
+    const p=(s,h,o=0)=>at(au+tu*s+tv*o, av+tv*s-tu*o, h);      // o sticks out from the face
+    const face=(s0,s1,f0,f1,color,o)=>quad(p(s0,f0,o),p(s1,f0,o),p(s1,f1,o),p(s0,f1,o),color);
+    face(0,L,h0,h1,white,0);
+    if(lines) for(let h=h0+0.25;h<h1;h+=0.25) face(0,L,h,h+0.025,groove,0.012);
+    return {L,p,face,window(s0,s1,f0,f1){
+      face(s0-0.09,s1+0.09,f0-0.09,f1+0.09,trim,0.03); face(s0,s1,f0,f1,glass,0.045);
+      face(s0,s1,(f0+f1)/2-0.03,(f0+f1)/2+0.03,trim,0.06);
+      for(let i=1;i<3;i++){ const s=s0+(s1-s0)*i/3; face(s-0.012,s+0.012,f0,f1,trim,0.055); }
+    }};
+  };
+  const solid=(a,b)=>{ const p=at(...a), q=at(...b); wallHash.add([p[0],p[2],q[0],q[2],y-2,y+9], Math.min(p[0],q[0])-1, Math.min(p[2],q[2])-1, Math.max(p[0],q[0])+1, Math.max(p[2],q[2])+1); };
+
+  // yard, front driveway to the garage, and the second driveway up the right side
+  flat(-9,11,front,21,grass,0.02);
+  flat(0.3,3.9,front,0,drive,0.05);
+  flat(5.2,9.4,front,8,drive,0.05);
+
+  // garage side
+  const g=wall([0,0],[4.4,0],0,2.9);
+  g.face(0.75,3.55,0,2.42,black,0.03);
+  g.face(0.82,3.48,0,2.36,gdoor,0.045);
+  for(let r=0;r<5;r++) for(let c=0;c<4;c++) g.face(0.94+c*0.64,1.42+c*0.64,0.12+r*0.45,0.45+r*0.45,raised,0.06);
+  // the porch: set back, with the upper wall carried over it on a white column
+  wall([-4.4,0],[0,0],0,1.35);
+  flat(-4.4,0,0,1.3,concrete,1.36);
+  const porch=wall([-4.4,1.3],[0,1.3],1.35,8.6);
+  wall([0,1.3],[0,0],1.35,8.6);
+  porch.face(1.35,3.15,1.35,3.55,trim,0.03); porch.face(1.45,3.05,1.35,3.48,door,0.045);
+  for(const s of [1.55,2.75]) porch.face(s,s+0.18,1.6,3.3,glass,0.06);
+  porch.window(1.25,3.25,4.55,5.95);
+  wall([-4.4,0],[0,0],6.7,8.6);
+  quad(at(-4.4,0,6.7),at(0,0,6.7),at(0,1.3,6.7),at(-4.4,1.3,6.7),groove);
+  slab(-3.55,0.15,1.35,0.3,5.35,0.3,trim); slab(-3.55,0.15,1.35,0.46,0.2,0.46,trim); slab(-3.55,0.15,6.5,0.46,0.2,0.46,trim);
+  slab(-2.1,0.55,5.95,0.04,0.75,0.04,black); slab(-2.1,0.55,5.5,0.3,0.45,0.3,black);       // hanging lantern
+  // the bay over the garage
+  const bay=[[0,0],[1.1,-0.75],[3.5,-0.75],[4.4,0]];
+  for(let i=0;i<3;i++){
+    const w=wall(bay[i],bay[i+1],2.9,8.6);
+    for(const [f0,f1] of [[3.55,5.35],[6.35,8.15]]){
+      if(i===1){ w.window(0.18,1.14,f0,f1); w.window(1.26,2.22,f0,f1); }
+      else w.window(w.L/2-0.3,w.L/2+0.3,f0,f1);
+    }
+    w.face(-0.04,0.06,2.9,8.6,trim,0.03);
+  }
+  for(let i=1;i<bay.length-1;i++) tri(at(...bay[0],2.9),at(...bay[i],2.9),at(...bay[i+1],2.9),groove);
+  // sides and back
+  const left=wall([-4.4,9],[-4.4,0],0,8.6), right=wall([4.4,0],[4.4,9],0,8.6), back=wall([4.4,9],[-4.4,9],0,8.6);
+  for(const [w,s] of [[left,3],[left,6.2],[right,3],[right,6.2],[back,2],[back,5.8]]) for(const f of [3.6,6.4]) w.window(s,s+1.1,f,f+1.5);
+  // black hip roofs: the main one, and a pointed one over the bay
+  const eave=[[-4.7,-0.3],[4.7,-0.3],[4.7,9.3],[-4.7,9.3]].map(p=>at(...p,8.6)), r0=at(-1,3,10.5), r1=at(-1,6,10.5);
+  quad(eave[0],eave[1],r0,r0,roofc); quad(eave[1],eave[2],r1,r0,roofc); tri(eave[2],eave[3],r1,roofc); quad(eave[3],eave[0],r0,r1,roofc);
+  const rim=[[-0.2,0],[1,-1.05],[3.6,-1.05],[4.7,-0.1],[4.7,2.2],[-0.2,2.2]], tip=at(2.3,0.8,10.75);
+  rim.forEach((p,i)=>{
+    const q=rim[(i+1)%rim.length];
+    tri(at(...p,8.65),at(...q,8.65),tip,roofc);
+    quad(at(...p,8.45),at(...q,8.45),at(...q,8.65),at(...p,8.65),black);
+  });
+  for(let i=0;i<4;i++){ const a=eave[i], b=eave[(i+1)%4]; quad([a[0],a[1]-0.2,a[2]],[b[0],b[1]-0.2,b[2]],b,a,black); }
+  slab(-4.45,-0.05,0,0.1,8.5,0.1,black);                                                    // downspout
+  // front steps, block wall beside them, white railing and a bench
+  for(let i=0;i<4;i++) slab(-1.5,-0.3-i*0.6,0,1.9,1.35-i*0.33,0.62,concrete);
+  for(let i=0;i<4;i++) slab(-0.3,-0.3-i*0.6,0,0.45,1.5-i*0.33,0.55,brick);
+  for(let v=0.1;v<1.25;v+=0.18) slab(-0.12,v,1.36,0.05,0.9,0.05,trim);
+  slab(-0.12,0.65,2.26,0.09,0.09,1.3,trim);
+  for(let u=-1;u<-0.1;u+=0.18) slab(u,0.08,1.36,0.05,0.9,0.05,trim);
+  slab(-0.55,0.08,2.26,1.0,0.09,0.09,trim);
+  slab(-1.05,0.95,1.75,0.9,0.08,0.4,black); slab(-1.05,1.13,1.83,0.9,0.5,0.06,black);
+  slab(-5.1,2,0,0.9,0.9,0.9,col(0xb9bcbe));                                                  // air conditioner
+  // white vinyl fence around the back yard
+  const run=[[-4.4,5],[-8.5,5],[-8.5,20.5],[10.5,20.5],[10.5,8.5],[4.4,8.5]];
+  for(let i=1;i<run.length;i++){
+    const [au,av]=run[i-1],[bu,bv]=run[i], L=Math.hypot(bu-au,bv-av), n=Math.ceil(L/2.3);
+    quad(at(au,av,0.08),at(bu,bv,0.08),at(bu,bv,1.75),at(au,av,1.75),fencec);
+    for(let j=0;j<=n;j++) slab(au+(bu-au)*j/n, av+(bv-av)*j/n, 0, 0.15,1.95,0.15,trim);
+    for(let j=1;j<L/0.3;j++){ const k=j*0.3/L, u=au+(bu-au)*k, v=av+(bv-av)*k, d=Math.abs(bu-au)>0.1; slab(u,v,0.1,d?0.02:0.07,1.55,d?0.07:0.02,groove); }
+    solid(run[i-1],run[i]);
+  }
+  for(const [a,b] of [[[-4.4,0],[4.4,0]],[[4.4,0],[4.4,9]],[[4.4,9],[-4.4,9]],[[-4.4,9],[-4.4,0]]]) solid(a,b);
+  // the big pine behind the left corner
+  slab(-7,9,0,0.6,3,0.6,bark);
+  for(let k=0;k<5;k++){
+    const r=3.4-k*0.55, low=2+k*1.9, top=at(-7,9,low+3);
+    for(let i=0;i<8;i++){ const a=i*Math.PI/4, b=a+Math.PI/4; tri(at(-7+Math.cos(a)*r,9+Math.sin(a)*r,low),at(-7+Math.cos(b)*r,9+Math.sin(b)*r,low),top,pine); }
+  }
+}
+
 // ---------- buildings and water ----------
 const WALLS=[0xc9b8a0,0xa8624a,0xd8d4cc,0x9aa7ad,0xbfa27a].map(col), ROOFS=[0x55504c,0x6e4237,0x42525e,0x77706a].map(col);
 const DOOR=col(0x4a2f22), GLASS=col(0x2b3d52), GARAGE=col(0xe6e2da), TRIM=col(0xf2efe8), BRICK=col(0x7d3f33);
@@ -2783,6 +2958,8 @@ async function buildWorld(){
     : extra ? (extra.features||[]).flatMap(f=>(f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[]).map(q=>q[0].map(([lon,lat])=>[lat,lon])))
     : rawMap.elements.filter(e=>e.tags?.building && e.geometry).map(e=>e.geometry.map(g=>[g.lat,g.lon]));
   placeShop(outlines, places);
+  HOME=await findHome();
+  placeHome();
   placeBowl(outlines);
   placeMain(outlines, places);
   placeKimm(outlines);
@@ -2818,6 +2995,7 @@ async function buildWorld(){
     if(!nearShop(...c) && !main?.taken.has(b.ring) && !plaza?.taken.has(b.ring) && !kimm?.taken.has(b.ring)) addBuilding(b.ring, b.height, b.roof);
   }
   buildShop();
+  buildHome();
   buildBowl();
   placeTow();
   buildMain();
@@ -2865,7 +3043,7 @@ function addRail(tags, geom){
 const lens=[0,1].map(()=>[0,1,2].map(()=>new THREE.MeshBasicMaterial({color:0x222222})));
 const lensGeo=new THREE.SphereGeometry(0.19,12,10);
 const LIT=[0xff2a2a,0xffc400,0x35e06a], UNLIT=[0x3a0d0d,0x3a300a,0x0c2e18];
-const state=[2,0], glows=[0,1].map(()=>[[],[],[]]), glowObj=[], stopLines=[];
+const state=[2,0], glows=[0,1].map(()=>[[],[],[]]), glowObj=[], stopLines=[], stopSigns=[];
 function cycleLights(t){
   [0,1].forEach(phase=>{
     const s=(t/1000+phase*15)%30, lit=s<12?2:s<15?1:0;
@@ -3060,6 +3238,7 @@ function addStreetFurniture(){
       if(spot) stopSign(...spot,dir);
       // white stop bar across the arriving lane
       const c=beside(here,dir,WIDTH[w.tags.highway]/4);
+      stopSigns.push({x:c[0], z:c[1], dir});
       ribbon(resample([beside(c,dir,-WIDTH[w.tags.highway]/4),beside(c,dir,WIDTH[w.tags.highway]/4)],1), 0.45, WHITE, 0.45);
     }
     else if(t.railway==='level_crossing') for(const d of [dir,dir+Math.PI]){ const spot=clearSpot(...beside(beside(here,d,off), d+Math.PI/2, 5), furnitureY ?? ground(...here)); if(spot) crossbuck(...spot, d); }
@@ -3808,6 +3987,7 @@ function surface(x,z,y){
     if(d<best){ best=d; on=s; if(deck!==null) h=deck; }
   }
   if(!on && shop?.onLot(x,z) && Math.abs(y-shop.y)<4) h=shop.y+0.02;
+  if(!on && home?.onLot(x,z) && Math.abs(y-home.y)<4) h=home.y+0.06;
   if(!on && bowl?.onLot(x,z) && Math.abs(y-bowl.y)<4){ const [,v]=bowl.local(x,z); if(v>=bowl.lot.v0) h=bowl.y+0.02; else { const r=bowl.roadAt(x,z)?.y ?? bowl.y; h=r+(bowl.y-r)*(v-bowl.front)/(bowl.lot.v0-bowl.front)+0.03; } }
   const paved=!on && main?.inLot(...main.rel(x,z));
   if(paved && Math.abs(y-paved.y)<4) h=(paved.h ? paved.h(...main.rel(x,z)) : paved.y)+0.02;
@@ -3957,6 +4137,315 @@ function extrasTick(dt){
   $('hornBtn').style.display=show?'block':'none';
   $('hopBtn').style.display=show && myCar.a>>10&1 ? 'block' : 'none';
 }
+// ---------- traffic ----------
+// Every car's position is worked out from the clock and the map, not sent over the network,
+// so two people on the same street see the same cars without the server doing anything.
+const TRAFFIC_RANGE=380, TRAFFIC_MOST=24;
+const traffic={on:true, routes:null, live:new Map()};
+try{ traffic.on=localStorage.getItem('drive-traffic')!=='off'; }catch{}
+const seeded=str=>{ let h=2166136261; for(let i=0;i<str.length;i++) h=Math.imul(h^str.charCodeAt(i),16777619);
+  return ()=>{ h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); return ((h^=h>>>16)>>>0)/4294967296; }; };
+
+// join road pieces that carry straight on into long runs
+function chainRoads(){
+  const use=roads.filter(r=>!r.minor && r.pts.length>1), ends=new Map(), done=new Set();
+  const key=p=>Math.round(p[0]/3)+','+Math.round(p[1]/3);
+  for(const r of use) for(const e of [0,1]){ const k=key(r.pts.at(e?-1:0)); (ends.get(k)||ends.set(k,[]).get(k)).push({r,e}); }
+  const heading=(a,b)=>Math.atan2(b[0]-a[0],b[1]-a[1]);
+  const next=(pts,first)=>{
+    const tip=pts.at(-1), h=heading(pts.at(-2),tip); let best=null, turn=0.6;
+    for(const {r,e} of ends.get(key(tip))||[]){
+      if(done.has(r) || r.fast!==first.fast || !!r.oneway!==!!first.oneway) continue;
+      if(first.oneway && (r.oneway===1)!==(e===0)) continue;     // never the wrong way up a one-way road
+      const q=e ? [...r.pts].reverse() : r.pts;
+      const d=Math.abs(Math.atan2(Math.sin(heading(q[0],q[1])-h), Math.cos(heading(q[0],q[1])-h)));
+      if(d<turn){ turn=d; best={r,q}; }
+    }
+    return best;
+  };
+  const runs=[];
+  for(const first of use){
+    if(done.has(first)) continue; done.add(first);
+    let pts=first.oneway<0 ? [...first.pts].reverse() : [...first.pts], w=first.w;
+    for(let back=0;back<2;back++){
+      for(let n;(n=next(pts,first));){ done.add(n.r); pts.push(...n.q.slice(1)); w=Math.min(w,n.r.w); }
+      // then grow from the other end (one-way roads are walked backwards only for joining)
+      if(first.oneway) break;
+      pts.reverse();
+    }
+    runs.push({pts, w, fast:first.fast, oneway:!!first.oneway});
+  }
+  return runs;
+}
+
+// one run in one direction, with the time a car reaches each point, stops included
+function timetable(run,pts){
+  const speed=run.fast ? 26 : run.w>=8 ? 13 : 9;
+  const every=run.fast ? 15 : run.w>=8 ? 30 : 90;              // seconds between cars
+  const d=[0];
+  for(let i=1;i<pts.length;i++) d.push(d[i-1]+Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]));
+  if(d.at(-1)<180) return null;
+  const halts=[];
+  for(const [list,light] of [[stopLines,true],[stopSigns,false]]) for(const s of list){
+    let best=null, near=run.w/2+2;
+    for(let i=1;i<pts.length;i++){
+      const [ax,az,ay]=pts[i-1],[bx,bz]=pts[i], dx=bx-ax, dz=bz-az, L=dx*dx+dz*dz; if(!L) continue;
+      const t=Math.min(Math.max(((s.x-ax)*dx+(s.z-az)*dz)/L,0),1), off=Math.hypot(s.x-ax-dx*t, s.z-az-dz*t);
+      if(off<near && Math.cos(Math.atan2(dx,dz)-s.dir)>0.8 && (s.y===undefined || ay===undefined || Math.abs(s.y-ay)<3)){ near=off; best=d[i-1]+t*Math.sqrt(L); }
+    }
+    if(best!==null) halts.push({at:Math.max(best-3,0), light, phase:s.phase});
+  }
+  halts.sort((a,b)=>a.at-b.at);
+  // legs of the trip: [time it starts, distance it starts at, speed]
+  const legs=[]; let t=0, at=0, last=-99;
+  for(const h of halts){
+    if(h.at-last<15) continue; last=h.at;
+    legs.push([t,at,speed]); t+=(h.at-at)/speed; at=h.at;
+    let wait=2;                                                 // a stop sign
+    if(h.light){ const s=(t+h.phase*15)%30; wait=s<12 ? 0 : 30-s; }   // cars leave on the half minute, so this matches the real lamps
+    if(wait){ legs.push([t,at,0]); t+=wait; }
+  }
+  legs.push([t,at,speed]); t+=(d.at(-1)-at)/speed;
+  return {pts, d, legs, total:t, every, speed, fast:run.fast, w:run.w, oneway:run.oneway, id:Math.round(pts[0][0])+':'+Math.round(pts[0][1])+':'+Math.round(pts.at(-1)[0])+':'+Math.round(pts.at(-1)[1])};
+}
+function buildTraffic(){
+  traffic.routes=[];
+  for(const run of chainRoads()) for(const pts of run.oneway ? [run.pts] : [run.pts,[...run.pts].reverse()]){
+    const r=timetable(run,pts); if(!r) continue;
+    const xs=pts.map(p=>p[0]), zs=pts.map(p=>p[1]);
+    r.box=[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)];
+    traffic.routes.push(r);
+  }
+}
+function spotOn(route,dist,side){
+  const {pts,d}=route; let lo=1, hi=d.length-1;
+  while(lo<hi){ const m=(lo+hi)>>1; if(d[m]<dist) lo=m+1; else hi=m; }
+  const a=pts[lo-1], b=pts[lo], t=(dist-d[lo-1])/(d[lo]-d[lo-1]||1), h=Math.atan2(b[0]-a[0],b[1]-a[1]);
+  const x=a[0]+(b[0]-a[0])*t, z=a[1]+(b[1]-a[1])*t;
+  const off=route.oneway ? side*Math.min(route.w/4,2) : Math.max(route.w*0.22,1.4);   // keep right
+  return {x:x-Math.cos(h)*off, z:z+Math.sin(h)*off, h,
+    y:a[2]===undefined ? null : a[2]+(b[2]-a[2])*t, slope:a[2]===undefined ? 0 : Math.atan2(b[2]-a[2], d[lo]-d[lo-1]||1)};
+}
+function distanceAt(route,t){
+  const L=route.legs; let i=L.length-1; while(i>0 && L[i][0]>t) i--;
+  return Math.min(L[i][1]+(t-L[i][0])*L[i][2], route.d.at(-1));
+}
+
+// each kind of car is one solid lump of triangles, which is kind to phones
+const npcShapes=new Map();
+const NPC_PAINT=[0xf4f6f8,0x1e6fd9,0xd62828,0x2a9d4b,0x222222,0x8a9099,0xe8dcb5,0x7a1020,0xf4a300,0x00a6a6];
+function npcShape(kind,color){
+  const key=kind+':'+color; if(npcShapes.has(key)) return npcShapes.get(key);
+  const solid={p:[],n:[],c:[]}, lit={p:[],n:[],c:[]};
+  const add=(geo,hex,x,y,z,into=solid)=>{ const g=geo.toNonIndexed(); geo.dispose(); g.translate(x,y,z); const k=new THREE.Color(hex);
+    into.p.push(...g.attributes.position.array); into.n.push(...g.attributes.normal.array);
+    for(let i=0;i<g.attributes.position.count;i++) into.c.push(k.r,k.g,k.b); g.dispose(); };
+  const box=(w,h,l,hex,x,y,z,into)=>add(new THREE.BoxGeometry(w,h,l),hex,x,y,z,into);
+  const wheel=(x,z,r)=>add(new THREE.CylinderGeometry(r,r,0.35,10).rotateZ(Math.PI/2),0x151515,x,r,z);
+  // the driver, seen through the open windows
+  const driver=(x,y,z)=>{ box(0.55,0.55,0.35,[0x33526e,0x6e3333,0x2f5a3a,0x444444][color%4],x,y,z); add(new THREE.SphereGeometry(0.22,10,8),[0xf1c9a5,0xc68e64,0x8d5a3b][(color+kind)%3],x,y+0.5,z); };
+  const posts=(w,y,h,z0,z1,hex)=>{ for(const x of [-w/2,w/2]) for(const z of [z0,z1]) box(0.12,h,0.12,hex,x,y,z); };
+  const paint=NPC_PAINT[color];
+  let front, back, wide=2;
+  if(kind===3){       // semi
+    box(2.4,1.9,2.2,paint,0,1.75,3.6); box(2.4,0.15,2,paint,0,3.55,3.6); posts(2.2,3.1,0.85,4.55,2.7,paint);
+    driver(0.55,2.75,3.8); box(2.5,2.7,7.5,0xe9ebee,0,2.6,-1.6); box(1.2,0.3,9.5,0x222426,0,0.95,0);
+    for(const z of [3.8,-0.2,-3.6,-4.7]) for(const x of [-1.05,1.05]) wheel(x,z,0.55);
+    front=4.75; back=-5.4; wide=2.4;
+  } else {
+    box(2,0.7,4.4,paint,0,0.8,0);
+    const roof=kind===2 ? [0.5,1.9] : kind===1 ? [-2,0.8] : [-1.1,0.8];   // pickup, SUV, sedan
+    const [z0,z1]=kind===2 ? [-0.3,1.1] : roof;
+    box(1.9,0.12,z1-z0,paint,0,1.95,(z0+z1)/2); posts(1.78,1.55,0.8,z0+0.06,z1-0.06,paint);
+    driver(0.42,1.3,z1-0.75);
+    if(kind===2){ for(const x of [-0.94,0.94]) box(0.12,0.4,1.8,paint,x,1.3,-1.25); box(2,0.4,0.12,paint,0,1.3,-2.14); }
+    for(const z of [1.45,-1.45]) for(const x of [-0.95,0.95]) wheel(x,z,0.43);
+    front=2.21; back=-2.21;
+  }
+  for(const x of [-wide/2+0.35, wide/2-0.35]){ box(0.4,0.18,0.06,0xfff6d0,x,0.95,front,lit); box(0.4,0.18,0.06,0xd01818,x,0.95,back,lit); }
+  const geo=o=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));
+    g.setAttribute('normal',new THREE.Float32BufferAttribute(o.n,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(o.c,3)); return g; };
+  const shape={solid:geo(solid), lit:geo(lit)}; npcShapes.set(key,shape); return shape;
+}
+const npcBody=new THREE.MeshPhongMaterial({vertexColors:true, shininess:60}), npcLights=new THREE.MeshBasicMaterial({vertexColors:true});
+function npcMesh(kind,color){
+  const s=npcShape(kind,color), g=new THREE.Group(); g.add(new THREE.Mesh(s.solid,npcBody), new THREE.Mesh(s.lit,npcLights));
+  g.rotation.order='YXZ'; scene.add(g); return g;
+}
+function clearTraffic(){ for(const c of traffic.live.values()) c.mesh.removeFromParent(); traffic.live.clear(); }
+function trafficTick(dt){
+  if(!traffic.on || !started){ if(traffic.live.size) clearTraffic(); return; }
+  if(!traffic.routes) buildTraffic();
+  const now=Date.now()/1000, near=[];
+  for(const r of traffic.routes){
+    const [x0,x1,z0,z1]=r.box, R=TRAFFIC_RANGE;
+    if(S.x<x0-R || S.x>x1+R || S.z<z0-R || S.z>z1+R) continue;
+    for(let n=Math.floor(now/r.every); n*r.every>now-r.total-10; n--){
+      const key=r.id+'#'+n, car=traffic.live.get(key), t=now-n*r.every-(car?.lag||0);
+      if(t<0 || t>r.total) continue;
+      const rnd=seeded(key);
+      const kind=r.fast && rnd()<0.25 ? 3 : Math.floor(rnd()*3), color=Math.floor(rnd()*NPC_PAINT.length), side=rnd()<0.5?-1:1;
+      const at=spotOn(r,distanceAt(r,t),side), far=Math.hypot(at.x-S.x, at.z-S.z);
+      if(far<R) near.push({key,car,r,at,far,kind,color});
+    }
+  }
+  near.sort((a,b)=>a.far-b.far); near.length=Math.min(near.length,TRAFFIC_MOST);
+  const people=[[S.x,S.z,S.y]]; for(const o of others.values()){ const p=o.car.position; people.push([p.x,p.z,p.y]); }
+  const keep=new Set();
+  for(const n of near){
+    keep.add(n.key);
+    let c=n.car; if(!c){ c={mesh:npcMesh(n.kind,n.color), lag:0, held:0}; traffic.live.set(n.key,c); }
+    const {x,z,h}=n.at, y=n.at.y ?? ground(x,z), fx=Math.sin(h), fz=Math.cos(h);
+    // someone in the way, driver or parked: wait, then make the time back up once the road is clear
+    const reach=n.kind===3 ? 14 : n.r.fast ? 18 : 10;
+    const blocked=people.some(([px,pz,py])=>{ const ahead=(px-x)*fx+(pz-z)*fz; return ahead>0.5 && ahead<reach && Math.abs((px-x)*fz-(pz-z)*fx)<2 && Math.abs(py-y)<3; });
+    const gate=train.closed.some(g=>{ const ahead=(g.x-x)*fx+(g.z-z)*fz; return ahead>6 && ahead<14 && Math.abs((g.x-x)*fz-(g.z-z)*fx)<5; });
+    if(gate){ c.lag+=dt; c.held=c.lag; }
+    else if(blocked && c.held<8){ c.lag+=dt; c.held+=dt; }
+    else if(!blocked){ c.lag=Math.max(0,c.lag-dt*0.4); c.held=c.lag; }
+    c.mesh.position.set(x, y+0.05, z); c.mesh.rotation.set(-n.at.slope, h, 0);
+  }
+  for(const [key,c] of traffic.live) if(!keep.has(key)){ c.mesh.removeFromParent(); traffic.live.delete(key); }
+}
+
+// ---------- the freight train ----------
+// Like the traffic, it runs off the clock: everybody sees the same train in the same place.
+const TRAIN_EVERY=240, TRAIN_SPEED=18, CAR_LEN=17, TRAIN_CARS=16;
+const train={routes:null, cars:[], crossings:[], run:null, honked:'', closed:[]};
+function railRoutes(){
+  const ways=rawMap.elements.filter(e=>e.tags?.railway==='rail' && !e.tags.service && e.geometry?.length>1).map(e=>{
+    const pts=resample(e.geometry.map(g=>toXZ(g.lat,g.lon)),4), bridge=e.tags.bridge && e.tags.bridge!=='no';
+    const y0=ground(...pts[0]), y1=ground(...pts.at(-1));
+    return pts.map((p,i)=>[p[0],p[1], bridge ? y0+(y1-y0)*i/(pts.length-1||1) : ground(...p)]);
+  });
+  const left=new Set(ways), runs=[];
+  const heading=(a,b)=>Math.atan2(b[0]-a[0],b[1]-a[1]);
+  while(left.size){
+    let line=left.values().next().value; left.delete(line);
+    for(let end=0;end<2;end++){
+      for(;;){
+        const tip=line.at(-1), h=heading(line.at(-2),tip); let best=null, turn=0.35;
+        for(const w of left) for(const q of [w,[...w].reverse()]){
+          if(Math.hypot(q[0][0]-tip[0],q[0][1]-tip[1])>4) continue;
+          const d=Math.abs(Math.atan2(Math.sin(heading(q[0],q[1])-h), Math.cos(heading(q[0],q[1])-h)));
+          if(d<turn){ turn=d; best={w,q}; }
+        }
+        if(!best) break; left.delete(best.w); line=line.concat(best.q.slice(1));
+      }
+      line=[...line].reverse();
+    }
+    const d=[0]; for(let i=1;i<line.length;i++) d.push(d[i-1]+Math.hypot(line[i][0]-line[i-1][0], line[i][1]-line[i-1][1]));
+    runs.push({pts:line, d, len:d.at(-1)});
+  }
+  // the long lines only, one train at a time on the longest
+  runs.sort((a,b)=>b.len-a.len);
+  return runs.filter(r=>r.len>600).slice(0,1);
+}
+function railAt(r,s){
+  const {pts,d}=r; let lo=1, hi=d.length-1;
+  while(lo<hi){ const m=(lo+hi)>>1; if(d[m]<s) lo=m+1; else hi=m; }
+  const a=pts[lo-1], b=pts[lo], t=(s-d[lo-1])/(d[lo]-d[lo-1]||1);
+  return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
+}
+function railCar(kind,color){
+  const g=new THREE.Group(); g.rotation.order='YXZ';
+  const part=(w,h,l,hex,x,y,z,mat)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l), mat||new THREE.MeshPhongMaterial({color:hex})); m.position.set(x,y,z); g.add(m); };
+  part(2.4,0.4,CAR_LEN-1.2,0x1c1d20,0,1.1,0);
+  for(const z of [-CAR_LEN/2+2.6, CAR_LEN/2-2.6]) part(2.1,0.7,3,0x111214,0,0.62,z);
+  if(kind==='loco'){
+    part(2.2,2.2,CAR_LEN-6,0xe0a11b,0,2.4,-1.4); part(2.9,3,3.2,0xe0a11b,0,2.8,CAR_LEN/2-3.2); part(2.95,0.8,3.25,0x26333f,0,3.6,CAR_LEN/2-3.2);
+    part(2.6,1.4,1.2,0x22252a,0,2,CAR_LEN/2-1); part(2.25,0.35,CAR_LEN-6,0x22252a,0,3.6,-1.4);
+    for(const x of [-0.8,0.8]) part(0.4,0.3,0.1,0,x,2.3,CAR_LEN/2-0.36,new THREE.MeshBasicMaterial({color:0xfff6c8}));
+  } else if(kind==='tank'){
+    const t=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,CAR_LEN-3,14).rotateX(Math.PI/2), new THREE.MeshPhongMaterial({color})); t.position.set(0,2.75,0); g.add(t);
+    part(0.9,0.5,0.9,0x222426,0,4.3,0);
+  } else if(kind==='hopper'){
+    part(2.9,2.4,CAR_LEN-3,color,0,2.6,0); part(2.6,0.3,CAR_LEN-3.6,0x2a2a2c,0,3.85,0);
+    for(let z=-5;z<=5;z+=2.5) part(3,2.4,0.14,0x3a3a3c,0,2.6,z);
+  } else {
+    part(2.9,2.9,CAR_LEN-2,color,0,2.85,0); part(2.96,2.4,2.4,0x55585c,0,2.6,0); part(3,0.15,CAR_LEN-2,0x2a2c30,0,4.35,0);
+  }
+  scene.add(g); g.visible=false; return g;
+}
+function buildTrain(){
+  train.routes=railRoutes();
+  if(!train.routes.length) return;
+  const PAINT=[0x8a3b2a,0x3c5a73,0x6b6f73,0x2f5d46,0x9a6a2f,0x202225];
+  for(let i=0;i<TRAIN_CARS;i++){
+    const kind=i<2 ? 'loco' : ['box','box','hopper','tank'][(i*7)%4];
+    train.cars.push(railCar(kind, PAINT[(i*5)%PAINT.length]));
+  }
+  // gates and flashers wherever a road crosses the line
+  const r=train.routes[0];
+  for(const n of rawMap.elements){
+    if(n.type!=='node' || n.tags?.railway!=='level_crossing') continue;
+    const at=toXZ(n.lat,n.lon); let best=8, s=null;
+    for(let i=0;i<r.pts.length;i++){ const d=Math.hypot(r.pts[i][0]-at[0], r.pts[i][1]-at[1]); if(d<best){ best=d; s=r.d[i]; } }
+    if(s===null || train.crossings.some(c=>Math.abs(c.s-s)<14)) continue;
+    const road=rawMap.elements.find(w=>w.type==='way' && WIDTH[w.tags?.highway] && w.nodes?.includes(n.id));
+    if(!road?.geometry) continue;
+    const i=road.nodes.indexOf(n.id), a=toXZ(road.geometry[Math.max(i-1,0)].lat, road.geometry[Math.max(i-1,0)].lon), b=toXZ(road.geometry[Math.min(i+1,road.geometry.length-1)].lat, road.geometry[Math.min(i+1,road.geometry.length-1)].lon);
+    const h=Math.atan2(b[0]-a[0], b[1]-a[1]), half=WIDTH[road.tags.highway]/2, y=ground(...at);
+    const arms=[], lamps=[];
+    for(const dir of [h,h+Math.PI]){
+      const fx=Math.sin(dir), fz=Math.cos(dir), rx=-fz, rz=fx;          // rx,rz: the right-hand side
+      const px=at[0]-fx*6+rx*(half+0.8), pz=at[1]-fz*6+rz*(half+0.8), py=ground(px,pz);
+      const post=new THREE.Mesh(new THREE.BoxGeometry(0.22,3,0.22), new THREE.MeshPhongMaterial({color:0x9aa0a6})); post.position.set(px,py+1.5,pz); scene.add(post);
+      const pivot=new THREE.Group(); pivot.position.set(px,py+1.1,pz); pivot.rotation.y=Math.atan2(-rz,rx)+Math.PI; scene.add(pivot);
+      const arm=new THREE.Group(); pivot.add(arm);
+      const len=half+0.6, bits=Math.round(len/0.8);
+      for(let k=0;k<bits;k++){ const m=new THREE.Mesh(new THREE.BoxGeometry(len/bits,0.16,0.12), new THREE.MeshBasicMaterial({color:k%2?0xf2f2f2:0xc4161c})); m.position.x=(k+0.5)*len/bits; arm.add(m); }
+      arm.rotation.z=1.4; arms.push(arm);
+      for(const k of [-0.4,0.4]){ const m=new THREE.Mesh(lensGeo, new THREE.MeshBasicMaterial({color:0x3a0d0d})); m.position.set(px+rx*k-fx*0.2, py+2.7, pz+rz*k-fz*0.2); scene.add(m); lamps.push(m); }
+    }
+    train.crossings.push({s, x:at[0], z:at[1], y, arms, lamps, down:0});
+  }
+}
+// which train is on the line right now, and where its nose is
+function trainNow(now){
+  const r=train.routes[0], long=TRAIN_CARS*CAR_LEN, takes=(r.len+long)/TRAIN_SPEED;
+  for(let n=Math.floor(now/TRAIN_EVERY); n*TRAIN_EVERY>now-takes-TRAIN_EVERY; n--){
+    const rnd=seeded('train'+n), start=n*TRAIN_EVERY+rnd()*TRAIN_EVERY*0.5, forward=rnd()<0.5, t=now-start;
+    if(t>=0 && t<takes) return {n, forward, nose:t*TRAIN_SPEED, long};
+  }
+  return null;
+}
+function trainTick(dt){
+  if(!started) return;
+  if(!train.routes) buildTrain();
+  if(!train.routes.length) return;
+  const r=train.routes[0], run=trainNow(Date.now()/1000); train.run=run;
+  train.cars.forEach((g,i)=>{
+    const front=run ? run.nose-i*CAR_LEN : -1, rear=front-CAR_LEN;
+    g.visible=!!run && rear>0 && front<r.len;
+    if(!g.visible) return;
+    const a=railAt(r, run.forward ? front : r.len-front), b=railAt(r, run.forward ? rear : r.len-rear);
+    const L=Math.hypot(a[0]-b[0], a[1]-b[1])||1, h=Math.atan2(a[0]-b[0], a[1]-b[1]);
+    g.position.set((a[0]+b[0])/2, (a[2]+b[2])/2+0.1, (a[1]+b[1])/2); g.rotation.set(-Math.atan2(a[2]-b[2],L), h, 0);
+    // a train does not move out of the way: shove the car off the track
+    if(fly.on || garage.open) return;
+    const dx=S.x-g.position.x, dz=S.z-g.position.z, fx=Math.sin(h), fz=Math.cos(h), along=dx*fx+dz*fz, side=dx*fz-dz*fx;
+    if(Math.abs(along)<CAR_LEN/2+0.5 && Math.abs(side)<2.7 && Math.abs(S.y-g.position.y)<3){
+      const push=(2.7-Math.abs(side))*(side<0?-1:1);
+      S.x+=fz*push; S.z-=fx*push; S.v*=0.3;
+    }
+  });
+  train.closed=[];
+  const blink=Math.floor(performance.now()/450)%2;
+  for(const c of train.crossings){
+    let shut=false;
+    if(run){ const at=run.forward ? c.s : r.len-c.s; shut=run.nose>at-TRAIN_SPEED*9 && run.nose-run.long<at+8;
+      // the horn, once per crossing per train
+      const key=run.n+':'+c.s, far=Math.hypot(c.x-S.x, c.z-S.z);
+      if(shut && run.nose>at-TRAIN_SPEED*5 && run.nose<at && far<220 && train.honked!==key){ train.honked=key; sfx.horn(3, Math.max(0.15,1-far/240)); }
+    }
+    c.down=Math.min(Math.max(c.down+(shut?dt:-dt)*0.6,0),1);
+    for(const a of c.arms) a.rotation.z=1.4*(1-c.down);
+    c.lamps.forEach((m,i)=>m.material.color.setHex(shut && i%2===blink ? 0xff2a2a : 0x3a0d0d));
+    if(shut) train.closed.push(c);
+  }
+}
+
 // ---------- Zach's Tow Service ----------
 const DECK=0.72, REACH=4.2;      // REACH: hitch to the middle of the trailer
 const BATCH=5;                    // wrecks put out at a time
@@ -4467,7 +4956,7 @@ document.addEventListener('visibilitychange',()=>sfx.hidden(document.hidden));
 function update(dt){
   {
     const busy=garage.open || panels.some(p=>p.classList.contains('open'));
-    const dirt=!real.on && !surface(S.x,S.z,S.y).on && !shop?.onLot(S.x,S.z) && !bowl?.onLot(S.x,S.z) && !(main && main.inLot(...main.rel(S.x,S.z)));
+    const dirt=!real.on && !surface(S.x,S.z,S.y).on && !shop?.onLot(S.x,S.z) && !home?.onLot(S.x,S.z) && !bowl?.onLot(S.x,S.z) && !(main && main.inLot(...main.rel(S.x,S.z)));
     sfx.tick({driving:started && !busy && !fly.on, flying:started && !busy && fly.on, speed:S.v, gas:keys.up||keys.boost, boost:!!keys.boost, brake:keys.brake||(keys.down&&S.v>0), dirt, steer:S.steer, style:myCar.b});
   }
   if(panels.some(p=>p.classList.contains('open'))) dt=0;
@@ -4526,7 +5015,7 @@ function update(dt){
   if(Math.abs(camera.fov-fov)>0.1){ camera.fov += (fov-camera.fov)*k; camera.updateProjectionMatrix(); }
 
   document.getElementById('speed').textContent = Math.round(Math.abs(S.v)*2.237)+' mph';
-  document.getElementById('road').textContent = s.on ? s.on.name : shop?.onLot(S.x,S.z) ? "John's lot" : bowl?.onLot(S.x,S.z) ? 'Imperial Bowl lot' : 'Off road';
+  document.getElementById('road').textContent = s.on ? s.on.name : shop?.onLot(S.x,S.z) ? "John's lot" : home?.onLot(S.x,S.z) ? 'Home' : bowl?.onLot(S.x,S.z) ? 'Imperial Bowl lot' : 'Off road';
   $('shopBtn').style.display = shop && Math.hypot(S.x-shop.pad[0], S.z-shop.pad[2])<7 && Math.abs(S.v)<5 ? 'block' : 'none';
   if(dt>0){ if(!real.on) watchLights(); tickToast(dt); }
 }
@@ -4681,6 +5170,20 @@ on('dropTrailer',()=>{ endJob(); say('Tow job cancelled.'); });
   document.addEventListener('visibilitychange',check);
 }
 // picking something, or touching anywhere else, puts the menu away
+const trafficLabel=()=>{ $('trafficBtn').textContent='🚙 Traffic: '+(traffic.on?'on':'off'); };
+on('trafficBtn',()=>{ traffic.on=!traffic.on; try{ localStorage.setItem('drive-traffic',traffic.on?'on':'off'); }catch{} trafficLabel(); });
+trafficLabel();
+// ---------- jumping around (Zach's login only) ----------
+function teleport(to){
+  const place=to==='home'?home:shop; if(!place) return;
+  if(fly.on) toggleHeli();
+  // at home: in the driveway facing the garage. At John's: on the lot facing the shop.
+  const p = to==='home' ? place.at(2.1, place.front+3.5) : place.at(place.local(place.pad[0],place.pad[2])[0], Math.max(place.front+3, place.local(place.pad[0],place.pad[2])[1]-7));
+  view.yaw=0; S.x=p[0]; S.z=p[2]; S.y=place.y; S.h=place.heading; S.v=0; S.steer=0;
+  camera.position.set(S.x-Math.sin(S.h)*13, S.y+6, S.z-Math.cos(S.h)*13);
+}
+on('goHome',()=>teleport('home'));
+on('goJohns',()=>teleport('johns'));
 on('menuBtn',()=>$('zmenu').classList.toggle('open'));
 $('zmenu').addEventListener('click',()=>$('zmenu').classList.remove('open'));
 addEventListener('pointerdown',e=>{ if(!e.target.closest('#zmenu,#menuBtn')) $('zmenu').classList.remove('open'); },true);
@@ -4730,7 +5233,9 @@ on('start',async b=>{
   let saved=res.car; try{ saved ||= localStorage.getItem(carKey()); }catch{}
   loadTows(res.tows);
   applyCar(earned(carFrom(saved)||stock()));
-  if(tow.count>=20 || await fingerprint(name,pin)===OWNER) $('heliBtn').style.display='block';
+  const owner=await fingerprint(name,pin)===OWNER;
+  if(tow.count>=20 || owner) $('heliBtn').style.display='block';
+  if(owner){ if(home) $('goHome').style.display='block'; if(shop) $('goJohns').style.display='block'; }
   loadWrecks(); loadPark(); started=true; connect(); $('title').remove();
 }); on('addStop',()=>place('stop')); on('addLight',()=>place('light')); on('addSignal',()=>place('signal')); on('undo',undo);
 on('lamps',b=>{ lampGroups.filled.visible=!lampGroups.filled.visible; b.textContent='Filled-in lights: '+(lampGroups.filled.visible?'on':'off'); });
@@ -4771,14 +5276,16 @@ try {
     let left = started ? Math.min((now-last)/1000, 0.3) : 0; last = now;
     // several small steps, so a slow frame rate never slows the car down
     do { const dt=Math.min(left,1/60); update(dt); left-=dt; } while(left>1e-4);
-    cycleLights(now); towTick();
+    cycleLights(Date.now()); towTick();
     moveOthers((now-(moveOthers.last||now))/1000); moveOthers.last=now;
     extrasTick(Math.min((now-(extrasTick.last||now))/1000,0.3)); extrasTick.last=now;
+    trainTick(Math.min((now-(trainTick.last||now))/1000,0.3)); trainTick.last=now;
+    trafficTick(Math.min((now-(trafficTick.last||now))/1000,0.3)); trafficTick.last=now;
     if(frame++%3===0) drawMap();
     if(real.on) updateReal();
     renderer.render(scene,camera);
   });
-  window.game = {fly, get shop(){return shop}, get car(){return myCar}, garage, real, bridges, stopLines, state, wallHash, hitsWall, truck, S, keys, roads, posts, pavement, others:()=>others.size, footprints, boards:()=>boards.length, mine:()=>mine, buildings:()=>bCount, trees:()=>treeCount, tow};
+  window.game = {train, get home(){return home}, traffic, fly, get shop(){return shop}, get car(){return myCar}, garage, real, bridges, stopLines, state, wallHash, hitsWall, truck, S, keys, roads, posts, pavement, others:()=>others.size, footprints, boards:()=>boards.length, mine:()=>mine, buildings:()=>bCount, trees:()=>treeCount, tow};
 } catch(err) { console.error(err); status(err.message); }
 </script>
 </body>
