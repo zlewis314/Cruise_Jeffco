@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.1.6</title>
+<title>Cruise JeffCo V3.2</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -164,7 +164,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.1.6</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.2</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -182,10 +182,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.1.6</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.2</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V3.1.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V3.2.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -582,7 +582,7 @@ function addRoad(tags, geom, e){
   const w = WIDTH[tags.highway]; if(!w || geom.length<2) return;
   const all = profiles.get(e.id ?? e) || smooth(geom.map(g=>toXZ(g.lat,g.lon))).map(([x,z])=>[x,z,ground(x,z)]);
   // keep only what lies inside the drivable area
-  const runs=[[]]; for(const q of all) inside(q) && !(tags.highway==='service' && (shop?.onLot(q[0],q[1]) || bowl?.onLot(q[0],q[1]) || onStationLot(q[0],q[1]))) ? runs.at(-1).push(q) : runs.at(-1).length && runs.push([]);
+  const runs=[[]]; for(const q of all) inside(q) && !(tags.highway==='service' && (shop?.onLot(q[0],q[1]) || bowl?.onLot(q[0],q[1]) || onStationLot(q[0],q[1]) || plaza?.onLot(q[0],q[1]))) ? runs.at(-1).push(q) : runs.at(-1).length && runs.push([]);
   for(const pts of runs) if(pts.length>1) drawRoad(tags,w,pts);
 }
 // is there a road below height y close to this spot?
@@ -1227,6 +1227,198 @@ function placeMain(rings, places){
     const [e,n]=rel(minX+i*STEP, minZ+j*STEP), l=inLot(e,n,STEP*1.2);
     if(l) H[j*NX+i]=Math.min(H[j*NX+i], (l.west ? Math.min(l.y,l.west(n).y) : l.y)-0.4);
   }
+}
+
+// ---------- the Imperial Main shopping centre, Jack in the Box and the commuter lot ----------
+// Everything here is traced off one aerial screenshot, north up, in its pixels. The shopping centre's own
+// footprint on the map (when there is one) sets the scale and position, so the rest lines up with it.
+let plaza=null;
+const PLAZA_NAMES=/subway|domino|gershman|clarkson|gianino|jack in the box|petro ?mart|phillips ?66/i;
+const PZ={
+  mall:[[150,1045],[580,578],[1000,556],[1005,656],[645,668],[215,1112]],
+  lots:[
+    [[590,698],[968,682],[1042,718],[1030,1002],[592,1006]],                        // the big lot
+    [[222,1116],[642,676],[700,742],[590,860],[590,940],[300,1180],[262,1168]],     // along the long wing
+    [[640,672],[1002,660],[968,682],[640,700]],                                     // along the top wing
+    [[186,1482],[578,1454],[592,1640],[188,1668]],                                  // south of Main, behind the medical strip
+    [[612,1438],[862,1418],[884,1560],[798,1600],[640,1592]],                       // pumps
+    [[862,1445],[925,1455],[1010,1650],[995,1692],[940,1682],[896,1600]],                       // angled spaces by Jack in the Box
+    [[598,1640],[690,1636],[716,1930],[560,1946],[566,1760]],                       // beside the back wing
+    [[597,491],[1031,497],[1031,560],[597,560]],                                    // behind the top wing
+    [[109,1657],[168,1657],[168,1782],[129,1782]],                                  // west end of the medical strip
+    [[175,1269],[241,1261],[253,1349],[184,1355]],                                  // the two little pads west of the centre
+    [[32,1160],[74,1133],[170,1215],[138,1243]],
+  ],
+  commuter:[[1207,1493],[1455,1471],[1470,1680],[1396,1710],[1386,1933],[1372,2173],[1322,2242],[1230,2219],[1225,1979],[1175,1708]],
+};
+function placePlaza(places, rings){
+  const lines=re=>rawMap.elements.filter(e=>WIDTH[e.tags?.highway] && re.test(e.tags.name||'')).flatMap(e=>profiles.get(e.id ?? e)||[]);
+  const mains=lines(/imperial main|^(e |w |east |west )?main\b/i), outers=lines(/outer/i);
+  const jack=places.filter(p=>/jack in the box/i.test(p.name)).map(p=>toXZ(p.lat,p.lon))[0];
+  // where Main crosses the outer road on the west side of the highway
+  let I=null, best=Infinity;
+  for(const a of mains) for(const b of outers){
+    if(Math.hypot(a[0]-b[0],a[1]-b[1])>14) continue;
+    const score=jack ? Math.hypot(a[0]-jack[0],a[1]-jack[1]) : a[0];
+    if(score<best){ best=score; I=[b[0],b[1]]; }
+  }
+  if(!I || (jack && best>220)) return;
+  let s=0.23, C=[I[0]+(575-1080)*s, I[1]+(832-1350)*s], real=null;
+  const flat=rings.map(r=>({r, p:r.map(([a,o])=>toXZ(a,o))}));
+  let most=2000;
+  for(const b of flat){
+    const xs=b.p.map(q=>q[0]), zs=b.p.map(q=>q[1]), x0=Math.min(...xs), x1=Math.max(...xs), z0=Math.min(...zs), z1=Math.max(...zs);
+    let area=0; b.p.forEach(([ax,az],i)=>{ const [bx,bz]=b.p[(i+1)%b.p.length]; area+=(ax*bz-bx*az)/2; });
+    const cx=(x0+x1)/2, cz=(z0+z1)/2, k=((x1-x0)/855+(z1-z0)/556)/2;
+    if(Math.hypot(cx-C[0],cz-C[1])<90 && Math.abs(area)>most && k>0.17 && k<0.31){ most=Math.abs(area); real={...b,cx,cz,k}; }
+  }
+  if(real){ s=real.k; C=[real.cx,real.cz]; }
+  const at=(px,py)=>[C[0]+(px-575)*s, C[1]+(py-834)*s];
+  const lots=[...PZ.lots, PZ.commuter].map(q=>q.map(p=>at(...p)));
+  let ring=real ? real.p.slice() : PZ.mall.map(p=>at(...p));
+  if(Math.hypot(ring[0][0]-ring.at(-1)[0], ring[0][1]-ring.at(-1)[1])<0.1) ring.pop();
+  const box_=(x0,y0,x1,y1)=>[at(x0,y0),at(x1,y0),at(x1,y1),at(x0,y1)];
+  const jacks=box_(756,1634,884,1722), pumps=box_(660,1446,828,1512);
+  const onLot=(x,z)=>lots.some(q=>inRing(x,z,q)) || inRing(x,z,ring) || inRing(x,z,jacks);
+  const taken=new Set();
+  if(real) taken.add(real.r);
+  for(const b of flat){
+    const x=b.p.reduce((a,q)=>a+q[0],0)/b.p.length, z=b.p.reduce((a,q)=>a+q[1],0)/b.p.length;
+    if(inRing(x,z,ring) || inRing(x,z,jacks) || inRing(x,z,pumps)) taken.add(b.r);
+  }
+  plaza={at,s,lots,ring,jacks,onLot,taken};
+}
+function buildPlaza(){
+  if(!plaza) return;
+  const {at,lots,ring,jacks}=plaza;
+  const asphalt=col(0x46484d), paint=col(0xd9d9d2), tan=col(0xd8c4a0), brick=col(0x9c5a44), trim=col(0xcbb48c), green=col(0x2f6b55), glass=col(0x26333f), roof=col(0xdfe0de), metal=col(0x8d9399), white=col(0xeeeeea), red=col(0xc4202c), grass=col(0x4f7a3d), kerb=col(0xcfccc2);
+  const up=(p,h)=>[p[0], ground(p[0],p[1])+h, p[1]];
+  // a flat shape laid over the hills, cut small enough to follow them
+  const drape=(a,b,c,color,h)=>{
+    const L=[[a,b,c],[b,c,a],[c,a,b]].map(([p,q,r])=>({p,q,r,d:Math.hypot(p[0]-q[0],p[1]-q[1])})).sort((x,y)=>y.d-x.d)[0];
+    if(L.d<4) return tri(up(a,h),up(b,h),up(c,h),color);
+    const m=[(L.p[0]+L.q[0])/2,(L.p[1]+L.q[1])/2];
+    drape(L.p,m,L.r,color,h); drape(m,L.q,L.r,color,h);
+  };
+  const fill=(q,color,h)=>{ for(const f of THREE.ShapeUtils.triangulateShape(q.map(p=>new THREE.Vector2(...p)),[])) drape(...f.map(i=>q[i]),color,h); };
+  for(const q of lots) fill(q,asphalt,0.08);
+  // parking rows: a line from one end to the other, with stall marks square off it
+  const bar=(a,b,w,color,h)=>{ const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1, x=-(b[1]-a[1])/L*w/2, z=(b[0]-a[0])/L*w/2; fill([[a[0]+x,a[1]+z],[b[0]+x,b[1]+z],[b[0]-x,b[1]-z],[a[0]-x,a[1]-z]],color,h); };
+  const row=(p,q,double)=>{
+    const a=at(...p), b=at(...q), L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.floor(L/2.8); if(n<1) return;
+    const tx=(b[0]-a[0])/L, tz=(b[1]-a[1])/L, deep=double?5:2.5;
+    bar(a,b,0.16,paint,0.12);
+    for(let i=0;i<=n;i++){ const x=a[0]+tx*i*2.8, z=a[1]+tz*i*2.8; bar([x-tz*(double?deep:0),z+tx*(double?deep:0)],[x+tz*deep,z-tx*deep],0.14,paint,0.12); }
+  };
+  for(const x of [689,769,849,937]) row([x,748],[x,959],true);      // the big lot: rows run north to south
+  row([612,752],[612,955]); row([690,684],[948,680]);
+  row([625,988],[1012,976]); row([668,718],[955,706]);
+  row([262,1112],[628,734]);                                          // long wing
+  row([605,500],[1022,504]);                                          // behind the top wing
+  for(const y of [1510,1572]) row([205,y+8],[560,y-18],true);        // south lot
+  row([192,1642],[455,1618]);
+  row([150,1668],[150,1772]);
+  row([580,1660],[592,1836]); row([642,1655],[656,1836]);             // beside the back wing
+  row([921,1496],[985,1667]);                                         // angled side, by Jack in the Box
+  row([1257, 1740],[1257, 2182],false);
+  row([1322, 1510],[1322, 2145],true);
+  row([1402, 1505],[1402, 1680],true);
+  // grass islands with a light pole or a tree
+  const prism=(q,y0,y1,color,top=color)=>{ q.forEach((a,i)=>{ const b=q[(i+1)%q.length]; tri([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],color); tri([a[0],y0,a[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],color); });
+    for(const f of THREE.ShapeUtils.triangulateShape(q.map(p=>new THREE.Vector2(...p)),[])) tri(...f.map(i=>[q[i][0],y1,q[i][1]]),top); };
+  const post=(x,z,y0,w,h,color)=>box(x,y0,z,0,w,h,w,color);
+  const lampPost=p=>{ const [x,z]=at(...p), y=ground(x,z); post(x,z,y,0.7,0.6,kerb); post(x,z,y,0.22,9,col(0x3a3d42)); box(x,y+9,z,0,1.4,0.3,0.5,col(0x26282c)); solid([x-0.3,0,z],[x+0.3,0,z+0.3],y); };
+  const tree=p=>{ const [x,z]=at(...p), y=ground(x,z); post(x,z,y,0.35,2.4,col(0x6b4a30)); box(x,y+2.2,z,0.4,3,2,3,col(0x3f6e40)); box(x,y+4.2,z,1.1,1.9,1.2,1.9,col(0x4a7c46)); };
+  for(const [x0,y0,x1,y1] of [[596,998,640,1012],[668,996,800,1010],[944,940,972,1000],[590,862,604,960],[188,1470,204,1640],[700,1600,780,1622]]){
+    const q=[at(x0,y0),at(x1,y0),at(x1,y1),at(x0,y1)]; fill(q,kerb,0.14); fill([at(x0+3,y0+3),at(x1-3,y0+3),at(x1-3,y1-3),at(x0+3,y1-3)],grass,0.2);
+  }
+  for(const p of [[689,808],[849,802],[769,944],[930,740],[330,1090],[520,900],[280,1540],[470,1525],[1322, 1657],[1322, 1979],[660,1800]]) lampPost(p);
+  for(const p of [[612,1004],[710,1003],[958,970],[598,900],[196,1500],[196,1600],[740,1611]]) tree(p);
+  // the shopping centre: tan walls, brick piers, glass fronts and green awnings on the sides facing the lot
+  const ys=ring.map(p=>ground(...p)), low=Math.min(...ys), y=ys.reduce((a,c)=>a+c,0)/ys.length, H=6;
+  prism(ring,low-1,y+H,tan,roof);
+  let area=0; ring.forEach(([ax,az],i)=>{ const [bx,bz]=ring[(i+1)%ring.length]; area+=(ax*bz-bx*az)/2; });
+  const front=[];
+  ring.forEach((a,i)=>{
+    const b=ring[(i+1)%ring.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<0.3) return;
+    const k=area>0?1:-1, ox=k*(b[1]-a[1])/L, oz=-k*(b[0]-a[0])/L, tx=(b[0]-a[0])/L, tz=(b[1]-a[1])/L;
+    solid([a[0],0,a[1]],[b[0],0,b[1]],y);
+    const p=(s,o,h)=>[a[0]+tx*s+ox*o, y+h, a[1]+tz*s+oz*o];
+    const panel=(s0,s1,o,h0,h1,color)=>{ tri(p(s0,o,h0),p(s1,o,h0),p(s1,o,h1),color); tri(p(s0,o,h0),p(s1,o,h1),p(s0,o,h1),color); };
+    panel(0,L,0.06,H-0.5,H+0.5,trim);
+    if(oz<0.35 || L<6) return;                     // only the sides that look south, at the parking
+    front.push({a,L,ox,oz,tx,tz});
+    const n=Math.max(1,Math.round(L/6)), w=L/n;
+    for(let j=0;j<=n;j++) panel(Math.max(j*w-0.45,0),Math.min(j*w+0.45,L),0.12,-1,3.9,brick);
+    for(let j=0;j<n;j++){
+      panel(j*w+0.7,(j+1)*w-0.7,0.08,0,2.9,glass); panel(j*w+w/2-0.05,j*w+w/2+0.05,0.1,0,2.9,metal);
+      const c=j%5===2||j%5===3 ? col(0x22252a) : green, s0=j*w+0.6, s1=(j+1)*w-0.6;
+      tri(p(s0,0.1,3.5),p(s1,0.1,3.5),p(s1,1.3,2.95),c); tri(p(s0,0.1,3.5),p(s1,1.3,2.95),p(s0,1.3,2.95),c);
+      panel(s0,s1,1.3,2.7,2.95,c);
+    }
+  });
+  // the green-roofed corners, and the shop names over the nearest front wall
+  const tower=px=>{ const [x,z]=at(...px), r=5, q=[[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r]]; prism(q,low-1,y+8,tan);
+    prism([[x-r-0.4,z-r-0.4],[x+r+0.4,z-r-0.4],[x+r+0.4,z+r+0.4],[x-r-0.4,z+r+0.4]],y+8,y+8.3,trim);
+    q.forEach((a,i)=>{ const b=q[(i+1)%4]; tri([a[0],y+8.3,a[1]],[b[0],y+8.3,b[1]],[x,y+11,z],green); solid([a[0],0,a[1]],[b[0],0,b[1]],y); }); };
+  for(const p of [[622,668],[978,646],[190,1088]]) tower(p);
+  for(const [name,px,fg,bg] of [['Domino\u2019s',[300,1020],'#ffffff','#1763a6'],['GERSHMAN MORTGAGE',[372,946],'#1d2f52','#efe6d2'],['Clarkson Eyecare',[488,826],'#ffffff','#25638f'],['SUBWAY',[716,663],'#ffc72c','#0b7a3b'],['Frankie Gianino\u2019s',[900,658],'#f7efe0','#8e2a22']]){
+    const [x,z]=at(...px); let hit=null, bd=30;
+    for(const f of front){ const s=Math.min(Math.max((x-f.a[0])*f.tx+(z-f.a[1])*f.tz,4),Math.max(f.L-4,4)), qx=f.a[0]+f.tx*s, qz=f.a[1]+f.tz*s, d=Math.hypot(x-qx,z-qz); if(d<bd){ bd=d; hit={qx,qz,f}; } }
+    if(hit) sign(hit.qx+hit.f.ox*0.3, y+4.55, hit.qz+hit.f.oz*0.3, Math.atan2(hit.f.ox,hit.f.oz), 7, 1.2, words(name,bg,fg));
+  }
+  for(const f of front) for(let s=4;s<f.L;s+=9) footprints.push({x:f.a[0]+f.tx*s-f.ox*3, z:f.a[1]+f.tz*s-f.oz*3, r:4, top:y+H});
+  // Jack in the Box (east half) and Petro Mart (west half) under one roof, facing the pumps to the north
+  { const xs=jacks.map(p=>p[0]), zs=jacks.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), z0=Math.min(...zs), z1=Math.max(...zs), cx=(x0+x1)/2, cz=(z0+z1)/2, w=x1-x0, d=z1-z0, jy=ground(cx,cz);
+    const cream=col(0xe2d8c2), jred=col(0xa82a26), orange=col(0xe39a22), awn=col(0x2b2f3a), yellow=col(0xe8ae28);
+    const b=(x,y0,z,wide,tall,deep,color)=>box(x,y0,z,0,wide,tall,deep,color);
+    prism(jacks,jy-1,jy+4.6,cream,roof);
+    b(cx,jy+4.6,cz,w+0.3,0.3,d+0.3,col(0xc7b99c));
+    // two red towers for Jack
+    b(x1-w*0.07,jy,z0+1,w*0.13,6.2,2.6,jred); b(x1-w*0.07,jy+6.2,z0+1,w*0.13+0.4,0.3,3,jred);
+    b(x0+w*0.6,jy,z0+1.5,w*0.24,7.4,3.6,jred); b(x0+w*0.6,jy+7.4,z0+1.5,w*0.24+0.4,0.35,4,jred);
+    sign(x1-w*0.07,jy+4.9,z0-0.36,Math.PI,1.6,1.6,(g,cw,ch)=>{ g.fillStyle='#d4202a'; g.fillRect(0,0,cw,ch); g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.font=`800 ${ch*0.34}px system-ui,sans-serif`; g.fillText('jack',cw/2,ch*0.36); g.font=`600 ${ch*0.17}px system-ui,sans-serif`; g.fillText('in the box',cw/2,ch*0.68,cw*0.9); });
+    b(x0+w*0.78,jy,z0-0.05,w*0.26,2.8,0.1,glass); b(x0+w*0.78,jy+2.9,z0-0.5,w*0.28,0.35,1.1,awn);
+    b(x0+w*0.6,jy,z0-0.35,w*0.14,2.8,0.1,glass);
+    // the orange Petro Mart front with its rounded top
+    const pw=w*0.46, px=x0+pw/2;
+    b(px,jy,z0+0.5,pw,5.6,1.6,orange); b(px,jy,z0-0.36,pw*0.86,4.6,0.1,cream);
+    b(px,jy,z0-0.45,pw*0.7,2.8,0.1,glass); b(px,jy+2.9,z0-0.85,pw*0.8,0.35,1.1,yellow);
+    for(const k of [-0.25,0,0.25]) b(px+pw*k,jy,z0-0.52,0.1,2.8,0.05,metal);
+    sign(px,jy+4.15,z0-0.45,Math.PI,pw*0.8,1.3,(g,cw,ch)=>{ g.textAlign='center'; g.textBaseline='middle'; g.font=`italic 800 ${ch*0.62}px Georgia,serif`; g.lineWidth=ch*0.1; g.strokeStyle='#fff'; g.strokeText('Petro Mart',cw/2,ch/2,cw*0.94); g.fillStyle='#b01f28'; g.fillText('Petro Mart',cw/2,ch/2,cw*0.94); });
+    b(px-pw*0.42,jy,z0-1.3,1.6,1.7,0.9,white);                      // ice freezer
+    jacks.forEach((a,i)=>{ const c=jacks[(i+1)%4]; solid([a[0],0,a[1]],[c[0],0,c[1]],jy); });
+    // the island out front: shrubs, a twin-head light and the gas ad
+    const iz=z0-9, ix=x0+w*0.45, iy=ground(ix,iz);
+    b(ix,iy,iz,6,0.35,2.4,kerb); for(const k of [-2.1,-0.9,1.5,2.4]) b(ix+k,iy+0.35,iz,1,0.8,1,col(0x3f6e40));
+    b(ix+0.3,iy,iz,0.3,11,0.3,col(0x3a3d42)); b(ix-0.1,iy+11,iz,0.8,0.35,0.6,col(0x26282c)); b(ix+0.8,iy+10.7,iz,0.8,0.35,0.6,col(0x26282c));
+    b(ix+0.3,iy+1.4,iz,1.3,2.4,0.45,red);
+    for(const [f,o] of [[Math.PI,-0.25],[0,0.25]]) sign(ix+0.3,iy+2.6,iz+o,f,1.2,2.2,words('FILL UP.\nPLAY.\nWIN GAS',null,'#ffffff'));
+    solid([ix-3,0,iz],[ix+3,0,iz+0.4],iy); }
+  // Phillips 66: the long grey canopy with red edges, on its tan concrete pad
+  { const [cx,cz]=at(744,1479), ang=0.14, w=165*plaza.s, ux=Math.cos(ang), uz=-Math.sin(ang), vx=Math.sin(ang), vz=Math.cos(ang), cy=ground(cx,cz);
+    const pt=(u,v)=>[cx+ux*u+vx*v, cz+uz*u+vz*v], grey=col(0x6f757c), post=col(0x5f656c);
+    fill([pt(-w*0.55,-7),pt(w*0.55,-7),pt(w*0.55,7),pt(-w*0.55,7)],col(0xb89a72),0.11);
+    for(const k of [-0.39,-0.13,0.13,0.39]){
+      const [x,z]=pt(w*k,0); box(x,cy,z,ang,1.4,0.25,4.6,kerb);
+      for(const v of [-1.7,1.7]){ const [a,c]=pt(w*k,v); box(a,cy,c,ang,0.4,5,0.4,post); }
+      box(x,cy+0.25,z,ang,0.8,1.6,1.1,white); box(x,cy+1.3,z,ang,0.85,0.35,1.15,red);
+      for(const v of [-2.6,2.6]){ const [a,c]=pt(w*k,v); box(a,cy,c,ang,0.9,0.95,0.18,red); }
+      solid([x-0.5,0,z-1.8],[x+0.5,0,z+1.8],cy); }
+    box(cx,cy+5,cz,ang,w,1,9,grey); box(cx,cy+5,cz,ang,w+0.15,0.18,9.15,red); box(cx,cy+5.85,cz,ang,w+0.15,0.18,9.15,red); box(cx,cy+6,cz,ang,w-0.3,0.08,8.7,col(0xcfd2d4));
+    for(const [side,face] of [[-1,Math.PI+ang],[1,ang]]){
+      const [x,z]=pt(-side*w*0.28,side*4.7);
+      sign(x,cy+6,z,face,5.4,1.8,(g,cw,ch)=>{
+        g.fillStyle='#15181c'; g.fillRect(0,ch*0.2,cw*0.56,ch*0.62); g.fillStyle='#7dff9a'; g.textAlign='center'; g.textBaseline='middle'; g.font=`800 ${ch*0.5}px monospace`; g.fillText('2.89',cw*0.28,ch*0.52,cw*0.5);
+        const sx=cw*0.79, r=ch*0.46; g.fillStyle='#c4202c'; g.strokeStyle='#fff'; g.lineWidth=ch*0.05;
+        g.beginPath(); g.moveTo(sx-r,ch*0.1); g.lineTo(sx+r,ch*0.1); g.quadraticCurveTo(sx+r,ch*0.72,sx,ch*0.98); g.quadraticCurveTo(sx-r,ch*0.72,sx-r,ch*0.1); g.fill(); g.stroke();
+        g.fillStyle='#fff'; g.font=`800 ${ch*0.14}px system-ui,sans-serif`; g.fillText('PHILLIPS',sx,ch*0.26,r*1.7); g.font=`900 ${ch*0.42}px system-ui,sans-serif`; g.fillText('66',sx,ch*0.55); });
+    } }
+  // the shopping centre's tall tenant sign, out by Main
+  { const [x,z]=at(760,1215), y=ground(x,z);
+    box(x,y,z,0,4.2,1.2,1.4,brick); box(x,y+1.2,z,0,3.4,8.8,0.7,tan); box(x,y+10,z,0,4,0.6,1,trim);
+    for(const [f,o] of [[0,0.38],[Math.PI,-0.38]]) sign(x,y+5.6,z+o,f,3,7,words('SUBWAY\nDomino\u2019s\nClarkson Eyecare\nGershman\nFrankie Gianino\u2019s','#f4efe2','#23313f'));
+    solid([x-2,0,z],[x+2,0,z+0.4],y); }
 }
 
 function sign(x,y,z,face,w,h,paint,both){
@@ -2235,7 +2427,7 @@ async function addTrees(){
         const j=((x*31+y*17+px*7+py*13)%11-5)*0.35, k=((x*13+y*29+px*11+py*5)%11-5)*0.35;
         const lon=(x+(px+j)/256)/n*360-180, lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+(py+k)/256)/n)))*180/Math.PI;
         const [wx,wz]=toXZ(lat,lon);
-        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||(nearShop(wx,wz) || main?.view(wx,wz) || kimm?.claimed(wx,wz))||!clear(wx,wz)) continue;
+        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||(nearShop(wx,wz) || main?.view(wx,wz) || kimm?.claimed(wx,wz) || plaza?.onLot(wx,wz))||!clear(wx,wz)) continue;
         const key=Math.floor(wx/500)+','+Math.floor(wz/500);
         (spots.get(key)||spots.set(key,[]).get(key)).push([wx,wz,0.75+((px*3+py*7)%10)/18, new THREE.Color(r/1100+0.03, g/900+0.07, b/1400+0.02)]);
       }
@@ -2340,7 +2532,7 @@ function addNames(places){
   }
   const used=new Set(), seen=new Set(), key=t=>t.toLowerCase().replace(/&/g,'and').replace(/\b(llc|inc|co|the)\b/g,'').replace(/[^a-z0-9]/g,'');
   for(const {name,lat,lon} of [...list,...places.filter(p=>!p.weak)]){
-    const [x,z]=toXZ(lat,lon), k=key(name); if(!k || seen.has(k) || nearShop(x,z) || /john'?s auto ?body|caliber collision/i.test(name) || (MAIN_NAMES.test(name) && downtown(x,z)) || (KIMM_NAMES.test(name) && kimm?.claimed(x,z))) continue;
+    const [x,z]=toXZ(lat,lon), k=key(name); if(!k || seen.has(k) || nearShop(x,z) || /john'?s auto ?body|caliber collision/i.test(name) || (MAIN_NAMES.test(name) && downtown(x,z)) || (KIMM_NAMES.test(name) && kimm?.claimed(x,z)) || (PLAZA_NAMES.test(name) && plaza && Math.hypot(x-plaza.at(575,900)[0],z-plaza.at(575,900)[1])<330)) continue;
     // nearest building within 30 m; no building, no sign
     let best=null, bd=30;
     for(const b of footprints){ const d=Math.hypot(b.x-x,b.z-z)-b.r; if(d<bd){ bd=d; best=b; } }
@@ -2547,6 +2739,7 @@ async function buildWorld(){
   placeBowl(outlines);
   placeMain(outlines, places);
   placeKimm(outlines);
+  placePlaza(places, outlines);
   status('Painting the ground...');
   clearRoads();
   await buildTerrain();
@@ -2575,13 +2768,14 @@ async function buildWorld(){
   // roads are all in place by now, so each house can face its street
   for(const b of houses){
     const c=b.ring.reduce((a,[lat,lon])=>{ const [px,pz]=toXZ(lat,lon); return [a[0]+px/b.ring.length, a[1]+pz/b.ring.length]; },[0,0]);
-    if(!nearShop(...c) && !main?.taken.has(b.ring) && !kimm?.taken.has(b.ring)) addBuilding(b.ring, b.height, b.roof);
+    if(!nearShop(...c) && !main?.taken.has(b.ring) && !plaza?.taken.has(b.ring) && !kimm?.taken.has(b.ring)) addBuilding(b.ring, b.height, b.roof);
   }
   buildShop();
   buildBowl();
   placeTow();
   buildMain();
   buildKimm();
+  buildPlaza();
   status('Planting trees...');
   await addTrees();
   status('Hanging signs...');
