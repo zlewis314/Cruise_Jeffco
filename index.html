@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.1.3</title>
+<title>Cruise JeffCo V3.1.4</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -164,7 +164,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.1.3</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.1.4</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -182,7 +182,7 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.1.3</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.1.4</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
   <p><b>This is V3.1.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
@@ -538,11 +538,13 @@ const crossings=()=>[...junctions.values()].filter(j=>j.arms.filter(a=>a.w>5).le
 let crossHash;
 const nearCrossing=([x,z])=>crossHash.at(x,z).some(j=>Math.hypot(x-j.at[0],z-j.at[1])<j.gap);
 
+// parking aisles the map draws as little roads would stripe the gas station and GoHealth lots
+const onStationLot=(x,z)=>{ const l=main?.inLot(...main.rel(x,z)); return !!l && !!(l.west || l.east || l.kind==='plain'); };
 function addRoad(tags, geom, e){
   const w = WIDTH[tags.highway]; if(!w || geom.length<2) return;
   const all = profiles.get(e.id ?? e) || smooth(geom.map(g=>toXZ(g.lat,g.lon))).map(([x,z])=>[x,z,ground(x,z)]);
   // keep only what lies inside the drivable area
-  const runs=[[]]; for(const q of all) inside(q) && !(tags.highway==='service' && (shop?.onLot(q[0],q[1]) || bowl?.onLot(q[0],q[1]))) ? runs.at(-1).push(q) : runs.at(-1).length && runs.push([]);
+  const runs=[[]]; for(const q of all) inside(q) && !(tags.highway==='service' && (shop?.onLot(q[0],q[1]) || bowl?.onLot(q[0],q[1]) || onStationLot(q[0],q[1]))) ? runs.at(-1).push(q) : runs.at(-1).length && runs.push([]);
   for(const pts of runs) if(pts.length>1) drawRoad(tags,w,pts);
 }
 // is there a road below height y close to this spot?
@@ -1021,8 +1023,8 @@ function buildShop(){
 // ---------- Imperial Main Street ----------
 // Spots are metres east and north of where Main meets Old State Rd. A business listed on the map overrides the estimate.
 const SPOTS={
-  urgent:{e:-123,n:98, w:[44,58], d:[14,20], find:/gohealth|mercy.*urgent|urgent care/i},
-  mobil: {e:-43, n:50, find:/\bmobil\b|on the run/i},
+  urgent:{e:-82, n:58, w:[34,42], d:[19,23]},
+  mobil: {e:-29, n:28},
   run:   {e:-72, n:64, w:[18,26], d:[10,15]},
   mural: {e:36,  n:25, w:[20,34], d:[13,22], find:/cactus pete/i},
   circle:{e:40,  n:-30, find:/circle ?k/i},
@@ -1084,11 +1086,9 @@ function placeMain(rings, places){
     for(const step of [-w/2,0,w/2]){ const m=edge(e+step, n>=0?1:-1); if(m){ const near=Math.abs(n)-d/2, need=Math.abs(m.n)+4; if(near<need) n+=(n>=0?1:-1)*(need-near); } }
     sites[key]={e,n,w,d};
   }
-  // On the Run sits square behind the Mobil pumps; the tall sign stays where it stood
-  { const m=sites.mobil, r=sites.run;
-    sites.tall={e:r.e-r.w/2-3, n:r.n+2};
-    r.e=m.e; r.n=m.n+14.5+r.d/2;
-    for(const b of outlines){ const [e,n]=rel(...b.c); if(Math.abs(e-r.e)<r.w/2+4 && Math.abs(n-r.n)<r.d/2+4) taken.add(b.r); } }
+  // On the Run sits square behind the Mobil pumps, a small hip-roofed building to its west, the tall sign to the east
+  sites.run={e:-29,n:52.5,w:24,d:13}; sites.shed={e:-53,n:52,w:8,d:12}; sites.tall={e:-7,n:66};
+  for(const b of outlines){ const [e,n]=rel(...b.c); if(e>-104 && e<-2 && n>2 && n<68 && !(n>46 && e<-60)) taken.add(b.r); }
   // downtown is measured off the real cross streets and tracks, so it lines up with the map
   const meets=(re,from,to,want)=>{
     let best=null, bd=18**2;
@@ -1136,14 +1136,21 @@ function placeMain(rings, places){
     lots.push({e0,e1,n0:Math.min(m.n,side*far),n1:Math.max(m.n,side*far),y:m.y+0.12});
   };
   const {mobil,circle,urgent,run,flowers}=sites;
-  lot(Math.min(mobil.e-18,run.e-run.w/2-2,sites.tall.e-2), Math.max(mobil.e+17,run.e+run.w/2+2), 1, Math.max(mobil.n+10, run.n+run.d/2+2));
+  // the whole Mobil corner is pavement: from Old State back past the store, ramping to meet that road
+  { const main_=edge(mobil.e,1) || {n:6,y:o.y}, n1=run.n+run.d/2+8, y=main_.y+0.12, wide=olds[0].half*2;
+    const east=n=>{ const w=oldEdge(n); return {e:w.e-wide, y:w.y}; };
+    let e1=mobil.e+17; for(let n=main_.n;n<=n1;n+=3) e1=Math.max(e1,east(n).e);
+    const l={e0:-55, e1, n0:main_.n, n1, y, east};
+    l.h=(e,n)=>{ const w=east(n), k=Math.min(Math.max((w.e-e)/8,0),1); return w.y+0.36+(y-w.y-0.36)*k; };
+    lots.push(l); }
   // its forecourt runs right out to Old State, ramping to meet that road
-  { const main_=edge(circle.e,-1) || {n:-6,y:o.y}, n0=circle.n-34, y=main_.y+0.12;
+  { const main_=edge(circle.e,-1) || {n:-6,y:o.y}, n0=circle.n-42, y=main_.y+0.12;
     let e0=circle.e-18; for(let n=n0;n<=main_.n;n+=3) e0=Math.min(e0,oldEdge(n).e);
-    const l={e0, e1:circle.e+24, n0, n1:main_.n, y, west:oldEdge};
+    const l={e0, e1:circle.e+32, n0, n1:main_.n, y, west:oldEdge};
     l.h=(e,n)=>{ const w=oldEdge(n), k=Math.min(Math.max((e-w.e)/8,0),1); return w.y+0.36+(y-w.y-0.36)*k; };
     lots.push(l); }
-  lots.push({e0:urgent.e-urgent.w/2-4, e1:urgent.e+urgent.w/2+4, n0:urgent.n-urgent.d/2-24, n1:urgent.n+urgent.d/2+2, y:ground0(urgent.e,urgent.n-urgent.d/2-8)+0.1});
+  // GoHealth's lot, flush with the gas station's so you can drive straight across
+  { const m=lots.find(l=>l.east); lots.push({e0:-102, e1:-55, n0:(edge(-78,1)||{n:8}).n, n1:urgent.n+urgent.d/2+2, y:m.y, kind:'plain'}); }
   lot(flowers.e-flowers.w/2-2, flowers.e+flowers.w/2+2, 1, flowers.n-flowers.d/2+1);
   // the bank sits at the back of its own parking lot
   lot(58,116,-1,Math.abs(sites.bank.n)+sites.bank.d/2+4);
@@ -1156,14 +1163,14 @@ function placeMain(rings, places){
   park(baked.e+baked.w/2+1, hearth.e-hearth.w/2-1, -1, 34, 'stripes');
   park(baked.e-baked.w/2-12, baked.e-baked.w/2-3.5, -1, 30, 'stripes');
   park(storage.e-storage.w/2-12, storage.e+storage.w/2+4, 1, Math.abs(storage.n)+7, 'gravel');
-  const inLot=(e,n,m=0)=>lots.find(l=>e>l.e0-m && e<l.e1+m && n>l.n0-m && n<l.n1+m && (!l.west || m || e>l.west(n).e-0.3));
+  const inLot=(e,n,m=0)=>lots.find(l=>e>l.e0-m && e<l.e1+m && n>l.n0-m && n<l.n1+m && (!l.west || m || e>l.west(n).e-0.3) && (!l.east || m || e<l.east(n).e+0.3));
   const claimed=(x,z)=>{
     const [e,n]=rel(x,z);
     if(inLot(e,n,1)) return true;
     return Object.values(sites).some(t=>t.w && Math.abs(e-t.e)<t.w/2+2 && Math.abs(n-t.n)<t.d/2+2);
   };
   const view=(x,z)=>{ const [e,n]=rel(x,z); if(e>12 && e<east && Math.abs(n)<22) return true; if(e>148 && e<180 && n<0 && n>-24) return true; return [urgent,mobil,sites.run,circle].some(t=>Math.abs(e-t.e)<(t.w||30)/2+4 && n*t.n>0 && Math.abs(n)<Math.abs(t.n)); };
-  for(const b of outlines){ const [e,n]=rel(...b.c); if(e>circle.e-24 && e<circle.e+28 && n<0 && n>circle.n-36) taken.add(b.r); }
+  for(const b of outlines){ const [e,n]=rel(...b.c); if(e>circle.e-24 && e<circle.e+34 && n<0 && n>circle.n-44) taken.add(b.r); }
   main={o,at,rel,edge,spine,sites,lots,taken,claimed,inLot,view,e1,eW,eR,east,ex,ez,nx,nz,heading:Math.atan2(ex,ez)};
   // level the ground under each lot
   for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){
@@ -1516,12 +1523,48 @@ function buildMain(){
       }
       continue;
     }
+    if(l.east){
+      const c=(e,n)=>{ const [x,z]=at(e,n); return [x,l.h(e,n),z]; }, pave=C(0x8b8a86);
+      for(let n=l.n0;n<l.n1-0.01;n+=2){
+        const m=Math.min(n+2,l.n1), a=l.east(n).e, b=l.east(m).e, cols=[[l.e0,l.e0]].concat([8,6,4,2,0].map(k=>[a-k,b-k]));
+        for(let i=1;i<cols.length;i++){ const [p,q]=cols[i-1], [r,t_]=cols[i]; tri(c(p,n),c(r,n),c(q,m),pave); tri(c(q,m),c(r,n),c(t_,m),pave); }
+      }
+      continue;
+    }
     flat(l.e0,l.e1,l.n0,l.n1,l.y,C(l.kind==='gravel'?0x9b968c:l.kind==='stripes'?0x45474b:0x8b8a86));
     if(l.kind!=='stripes') continue;
     const back=l.side>0?l.n1:l.n0;
     for(let e=l.e0+0.6;e<l.e1-0.3;e+=2.8) flat(e,e+0.12,Math.min(back,back-l.side*5),Math.max(back,back-l.side*5),l.y+0.03,WHITE);
     for(let n=8;n<Math.abs(back)-10;n+=2.8) flat(l.e0+0.3,l.e0+5,l.side*n-0.06,l.side*n+0.06,l.y+0.03,WHITE);
   }
+  { const paint=(e0,e1_,n0,n1,y)=>flat(e0,e1_,n0,n1,y+0.04,WHITE);
+    const front=(e0,e1_,n0,n1,y)=>{ for(let e=e0;e<=e1_+0.01;e+=2.8) paint(e-0.06,e+0.06,n0,n1,y); };
+    const side=(e0,e1_,n0,n1,y)=>{ for(let n=n0;n<=n1+0.01;n+=2.8) paint(e0,e1_,n-0.06,n+0.06,y); };
+    const m=lots.find(l=>l.east), k=lots.find(l=>l.west), r=sites.run, f=r.n-r.d/2, c=sites.circle, cf=c.n-18.5;
+    front(-39,-20,f-5,f-0.4,m.y);  side(-14.5,-9.5,43,60,m.y);  front(-44,-20,60.5,65.5,m.y);
+    front(-92,-62,41.5,46.5,m.y); front(-80,-63,32,37,m.y); front(-80,-63,27,32,m.y); paint(-80,-63,31.94,32.06,m.y); front(-92,-70,18,22.5,m.y);
+    front(c.e-1,c.e+21,cf+1.8,cf+6.6,k.y);     side(k.e1-5.4,k.e1-0.4,k.n0+3,k.n1-12,k.y); }
+  { const m=lots.find(l=>l.east), k=lots.find(l=>l.west);
+    const patch=(l,a,b,n0,n1,up,color)=>{ const p=(e,n)=>{ const [x,z]=at(e,n); return [x,l.h(e,n)+up,z]; }; tri(p(a,n0),p(b,n0),p(a,n1),color); tri(p(a,n1),p(b,n0),p(b,n1),color); };
+    const island=(pts,top)=>{      // a kerbed shape given as [east, north] corners
+      const least=e=>(edge(e,1)?.n??0)+0.4, q=pts.map(([e,n])=>[e,Math.max(n,least(e))]);
+      const v=(i,up)=>{ const [e,n]=q[i], [x,z]=at(e,n); return [x,m.y+up,z]; };
+      for(const f of THREE.ShapeUtils.triangulateShape(q.map(([e,n])=>new THREE.Vector2(e,n)),[])) tri(...f.map(i=>v(i,0.2)),top);
+      q.forEach((_,i)=>{ const j=(i+1)%q.length, c=C(0xd2cfc6); tri(v(i,-0.6),v(j,-0.6),v(j,0.2),c); tri(v(i,-0.6),v(j,0.2),v(i,0.2),c); }); };
+    const green=C(0x4f7a3d);
+    island([[-25,7.5],[-12,4],[-6,8],[-5,31],[-9,31],[-11,17],[-16,12]],green);
+    island([[-62,10],[-60,15],[-54,15.5],[-42,11],[-39,7],[-41,5],[-58,7]],C(0xaaa69c));
+    island([[-99,30],[-94,30],[-94,39],[-99,39]],green); island([[-62.5,27],[-60,27],[-60,36],[-62.5,36]],green); island([[-91,13],[-75,12],[-75,16],[-91,17]],green);
+    const bush=(e,n)=>{ slab(e,n,m.y+0.2,1.3,0.8,1.3,C(0x3f6e40)); slab(e,n,m.y+1,0.8,0.35,0.8,C(0x4a7c46)); };
+    for(let e=-89;e<-76;e+=2.6) bush(e,14.5); for(const n of [32,37]) bush(-96.5,n);
+    slab(-45,13,m.y+0.2,2.6,1.5,1.6,C(0x2f6f6a)); wall(-45,13,m.y,2.6,1.6,2);
+    for(const [e,n] of [[-54,40],[-7,42],[-97,48],[-62,14]]){ slab(e,n,m.y,0.22,8.5,0.22,C(0x3a3d42)); slab(e,n,m.y+8.4,1.1,0.25,0.5,C(0x26282c)); wall(e,n,m.y,0.3,0.3,4); }
+    { const e=-32, n=m.n0+2, p=(u,v)=>{ const [x,z]=at(e+u,n+v); return [x,m.h(e+u,n+v)+0.06,z]; }, YEL=C(0xe8b22a);      // the arrow at the way in
+      tri(p(-0.35,0),p(0.35,0),p(-0.35,2.6),YEL); tri(p(-0.35,2.6),p(0.35,0),p(0.35,2.6),YEL); tri(p(-1.1,2.6),p(1.1,2.6),p(0,4.3),YEL); }
+    for(let e=k.west(k.n1).e+1;e<k.e1-0.1;e+=2){
+      const b=Math.min(e+1.94,k.e1); if(Math.abs(e+1-sites.circle.e)<6) continue;
+      patch(k,e,b,k.n1-2.4,k.n1-0.4,0.07,C(0xcfc9ba)); patch(k,e,b,k.n1-0.4,k.n1,0.14,C(0xd9a21f));
+    } }
   const base=(t,side)=>{ const m=edge(t.e,side); return main.inLot(t.e,t.n)?.y ?? Math.max(ground(...at(t.e,t.n)), m?m.y-0.5:-1e9); };
 
   // ----- Mercy-GoHealth strip mall -----
@@ -1530,20 +1573,23 @@ function buildMain(){
     slab(e,n,y+4.6,14,1.5,d,C(0xe3dac4)); hip(e,n,y+6.1,14.6,d+0.6,1.4,C(0xc9bd9f),0.1);
     slab(e,f-0.12,y,w-1,3,0.1,C(0x26333f));
     for(let k=0;k<=8;k++){ const u=e-w/2+0.4+k*(w-0.8)/8; slab(u,f-0.3,y,0.8,1,0.6,C(0x9c4a38)); slab(u,f-0.3,y+1,0.5,3,0.4,C(0xe3dac4)); }
-    put(e,f-0.55,y+4,'s',11,1.7,words('Mercy-GoHealth\nURGENT CARE','#f7f3ea','#d4641c'));
-    [['PHARMAX PHARMACY',0.33],['Edward Jones',0.17],['DENTAL',-0.3]].forEach(([name,k])=>put(e+w*k,f-0.55,y+3.7,'s',7,0.8,words(name,'#f4efe2','#23313f')));
+    put(e,f-0.55,y+4,'s',9,1.5,words('Mercy-GoHealth\nURGENT CARE','#f7f3ea','#d4641c'));
+    [["Ruma's Deli",-0.41,5],['FUJI SUSHI & GRILL',-0.24,6],['PHARMAX PHARMACY',0.2,5],['Edward Jones',0.33,4.2],['DENTAL',0.45,3.5]].forEach(([name,k,wide])=>put(e+w*k,f-0.55,y+3.7,'s',wide,0.8,words(name,'#f4efe2','#23313f')));
     wall(e,n,y,w,d,6);
-    // roof-top billboard behind
-    for(const u of [-1.5,1.5]) slab(e+u,n+d/2+1,y,0.3,9,0.3,METAL);
-    put(e,n+d/2+1,y+10,'s',6.5,2.6,words('Mercy\nURGENT CARE','#ffffff','#1d4f8c'),true);
+    // the tall sign behind the west end
+    { const u=e-w/2-3, v=n+2; for(const k of [-1.5,1.5]) slab(u+k,v,y,0.3,11,0.3,METAL);
+      put(u,v,y+12,'s',6.5,2.8,words('Mercy GoHealth\nURGENT CARE','#ffffff','#1d4f8c'),true); wall(u,v,y,4,0.5,6); }
+    for(let v=24;v<=68;v+=3){ slab(-102.3,v,y,0.1,1.7,0.1,METAL); if(v<68) for(const h of [0.9,1.65]) slab(-102.3,v+1.5,y+h,0.05,0.05,3,METAL); }
+    wall(-102.3,46,y,0.3,44,2);
   }
   // ----- gas stations -----
-  const station=(t,side,{fascia,stripe,title,titleFg,cw,cd})=>{
+  const station=(t,side,{fascia,stripe,title,titleFg,cw,cd,pump=fascia,posts,banner})=>{
     const y=base(t,side), {e,n}=t;
     for(const a of [-1,1]) for(const b of [-1,1]){ slab(e+a*cw*0.36,n+b*cd*0.22,y,0.45,4.6,0.45,C(0xd9d9d9)); wall(e+a*cw*0.36,n+b*cd*0.22,y,0.5,0.5,4.6); }
     slab(e,n,y+4.6,cw,0.5,cd,C(0xeeeeee)); slab(e,n,y+5.1,cw+0.1,0.55,cd+0.1,fascia); slab(e,n,y+4.95,cw+0.16,0.15,cd+0.16,stripe); slab(e,n,y+5.65,cw-0.5,0.06,cd-0.5,C(0xdcdcd8));
-    for(const face of ['n','s']) put(e,n+(face==='n'?1:-1)*(cd/2+0.09),y+5.38,face,6,0.62,words(title,null,titleFg));
-    for(const a of [-0.36,0,0.36]){ slab(e+a*cw,n,y,1.3,0.2,3.6,C(0xc7c3b8)); slab(e+a*cw,n,y+0.2,0.7,1.6,1,C(0xe8e8e8)); slab(e+a*cw,n,y+1.3,0.74,0.4,1.04,fascia); wall(e+a*cw,n,y,0.8,1.2,1.8); }
+    for(const face of ['n','s']){ if(banner && face==='n') continue; put(e,n+(face==='n'?1:-1)*(cd/2+0.09),y+5.38,face,6,0.62,words(title,null,titleFg)); }
+    for(const a of [-0.36,0,0.36]){ slab(e+a*cw,n,y,1.3,0.2,3.6,C(0xc7c3b8)); slab(e+a*cw,n,y+0.2,0.7,1.6,1,C(0xe8e8e8)); slab(e+a*cw,n,y+1.3,0.74,0.4,1.04,pump); slab(e+a*cw,n,y+0.55,0.76,0.55,1.02,pump); wall(e+a*cw,n,y,0.8,1.2,1.8);
+      if(posts) for(const k of [-2.1,2.1]) slab(e+a*cw,n+k,y,0.22,1.05,0.22,pump); }
   };
   const pylon=(e,side,y,brand,bg,fg,height)=>{
     const m=edge(e,side); if(!m) return; const n=m.n+side*2.2;
@@ -1552,18 +1598,34 @@ function buildMain(){
     wall(e,n,y,2,0.4,3);
   };
   { const t=sites.mobil, y=base(t,1);
-    station(t,1,{fascia:C(0x1647a0),stripe:C(0xd92b2b),title:'Mobil',titleFg:'#ffffff',cw:24,cd:11});
-    pylon(t.e+15,1,y,'Mobil','#f4f4f4','#1647a0',7.5);
+    station(t,1,{fascia:C(0x1647a0),stripe:C(0x1647a0),pump:C(0xc4232b),title:'Mobil',titleFg:'#ffffff',cw:27,cd:12});
+    pylon(-10,1,y,'Mobil','#f4f4f4','#1647a0',7.5);
     const r=sites.run, ry=base(r,1), f=r.n-r.d/2;
-    slab(r.e,r.n,ry-1,r.w,4.8,r.d,C(0xc9a574)); hip(r.e,r.n,ry+3.8,r.w+1,r.d+1,2.2,C(0x5d5349));
-    slab(r.e,f-0.1,ry,r.w*0.6,2.6,0.1,C(0x26333f)); slab(r.e,f-0.9,ry+2.9,r.w*0.7,0.25,1.8,C(0xe8b22a));
-    put(r.e,f-1.82,ry+3.4,'s',7,1,words('On the Run','#f3c23b','#8a1f14','italic 800'));
+    slab(r.e,r.n,ry-1,r.w,4.8,r.d,C(0xb99a72)); hip(r.e,r.n,ry+3.8,r.w+1.2,r.d+1.2,2.4,C(0x4a4440));
+    slab(r.e,f-0.1,ry,r.w*0.56,2.6,0.1,C(0x26333f)); for(let u=-6;u<=6;u+=2) slab(r.e+u,f-0.17,ry,0.09,2.6,0.05,METAL);
+    slab(r.e,f-0.35,ry+2.75,r.w*0.66,0.95,0.55,C(0xf2b51d)); slab(r.e,f-0.35,ry+3.7,8,0.7,0.5,C(0xf2b51d));
+    put(r.e,f-0.66,ry+3.55,'s',8,1.6,(g,w,h)=>{
+      g.fillStyle='#f6c11f'; g.beginPath(); g.ellipse(w/2,h/2,w*0.49,h*0.47,0,0,7); g.fill();
+      g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#1d3f8c'; g.font=`italic 800 ${h*0.52}px Georgia,serif`; g.fillText('On the Run',w/2,h*0.46,w*0.84);
+      g.strokeStyle='#c4232b'; g.lineWidth=h*0.06; g.beginPath(); g.moveTo(w*0.2,h*0.8); g.quadraticCurveTo(w*0.55,h*0.68,w*0.84,h*0.76); g.stroke(); });
+    for(const u of [-11,-9.4]) slab(r.e+u,f-0.8,ry,1.4,1.7,0.9,C(0xeef2f5));          // ice freezers
+    slab(r.e+10,f-0.7,ry,1.8,1.3,0.8,C(0x8d9399));                                      // propane cage
     wall(r.e,r.n,ry,r.w,r.d,5);
-    const {e:px,n:pn}=sites.tall; slab(px,pn,ry,0.35,15,0.35,METAL); for(const face of ['w','e']) put(px+(face==='e'?0.2:-0.2),pn,ry+16,face,4.4,2,words('Mobil','#ffffff','#1647a0'));
+    for(const u of [-2.4,0,2.4]) slab(r.e+u,r.n+1,ry+5.6,1.7,0.9,1.5,C(0x9aa1a8));
+    { const h=sites.shed, hy=base(h,1); slab(h.e,h.n,hy-1,h.w,4.2,h.d,C(0xb99a72)); hip(h.e,h.n,hy+3.2,h.w+0.8,h.d+0.8,1.8,C(0x4a4440),0.2); wall(h.e,h.n,hy,h.w,h.d,4); }
+    const {e:px,n:pn}=sites.tall; slab(px,pn,ry,0.35,15,0.35,METAL); for(const face of ['n','s']) put(px,pn+(face==='n'?0.22:-0.22),ry+16,face,4.4,2,words('Mobil','#ffffff','#1647a0'));
   }
   // Circle K on the southeast corner: price sign at the corner, pumps, long red-banded store behind, tall sign on two poles
   { const t=sites.circle, y=base(t,-1), RED_=C(0xc4161c), ORANGE=C(0xf08a1d), CREAM=C(0xe9e4d8);
-    station(t,-1,{fascia:RED_,stripe:ORANGE,title:'CIRCLE K',titleFg:'#ffffff',cw:24,cd:13});
+    station(t,-1,{fascia:RED_,stripe:ORANGE,title:'CIRCLE K',titleFg:'#ffffff',cw:24,cd:13,posts:true,banner:true});
+    put(t.e-3.5,t.n+6.66,y+5.3,'n',11,1.15,(g,w,h)=>{
+      g.fillStyle='#f7f4ec'; g.fillRect(0,0,w,h);
+      g.fillStyle='#f08a1d'; for(const x of [0.33,0.93]) g.fillRect(w*x,0,w*0.025,h);
+      g.fillStyle='#f6b21b'; for(const x of [0.36,0.96]) g.fillRect(w*x,0,w*0.02,h);
+      g.textBaseline='middle'; g.textAlign='center'; g.font=`800 ${h*0.5}px system-ui,sans-serif`;
+      g.fillStyle='#f08a1d'; g.fillText('inner',w*0.085,h*0.52,w*0.12); g.fillStyle='#c4161c'; g.fillText('circle',w*0.23,h*0.52,w*0.14);
+      g.font=`900 ${h*0.72}px system-ui,sans-serif`; g.fillText('SAVE 25\u00a2/gal',w*0.655,h*0.54,w*0.5); });
+    put(t.e-3.5,t.n+6.7,y+4.55,'n',3,0.34,words("Clearance 16' 6\"",'#f4f4f4','#c4161c'));
     for(const face of ['w','e']) put(t.e+(face==='w'?-12.12:12.12),t.n,y+5.38,face,6,0.62,words('CIRCLE K',null,'#ffffff'));
     // the store, behind the pumps
     const n=t.n-25, f=n+6.5, e=t.e+10;
