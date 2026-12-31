@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.8</title>
+<title>Cruise JeffCo V4.9</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -191,7 +191,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.8</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.9</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -209,10 +209,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.8</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.9</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.8.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.9.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -3376,7 +3376,13 @@ function buildWindsor(){
     });
     for(const f of THREE.ShapeUtils.triangulateShape(p.map(([x,z])=>new THREE.Vector2(x,z)),[])) tri(...f.map(i=>[p[i][0],top,p[i][1]]),name==='Intermediate'?tan:tar);
     // the light and dark roof sections that show from the air
-    const patch=(u0,v0,u1,v1,color)=>{ for(let u=u0;u<u1;u+=10) for(let v=v0;v<v1;v+=10){ const c=S_(u+5,v+5); if(!inArea(p,...c)) continue; const q=[[u,v],[Math.min(u+10,u1),v],[Math.min(u+10,u1),Math.min(v+10,v1)],[u,Math.min(v+10,v1)]].map(n=>{ const [x,z]=S_(...n); return [x,top+0.08,z]; }); quad(...q,color); } };
+    // cut to the walls, so no section hangs over an edge or steps along it
+    const patch=(u0,v0,u1,v1,color)=>{
+      const q=[S_(u0,v0),S_(u1,v0),S_(u1,v1),S_(u0,v1)], mid=S_((u0+u1)/2,(v0+v1)/2);
+      let cut=p; for(let e=0;e<4 && cut.length>2;e++) cut=clip(cut,q[e],q[(e+1)%4],mid);
+      if(cut.length<3) return;
+      for(const f of THREE.ShapeUtils.triangulateShape(cut.map(([x,z])=>new THREE.Vector2(x,z)),[])) tri(...f.map(n=>[cut[n][0],top+0.08,cut[n][1]]),color);
+    };
     if(name==='High'){ patch(520,610,635,845,white); patch(505,1010,635,1195,black); patch(690,805,800,975,black); patch(635,990,745,1110,white); }
     for(let n=0;n<14;n++){ const xs=p.map(q=>q[0]), zs=p.map(q=>q[1]), x=Math.min(...xs)+((n*37)%97)/97*(Math.max(...xs)-Math.min(...xs)), z=Math.min(...zs)+((n*61)%89)/89*(Math.max(...zs)-Math.min(...zs)); if(inArea(p,x,z)&&inArea(p,x+2,z+2)) box(x,top,z,0,2.6,1,1.8,metal); }
   }
@@ -3855,7 +3861,7 @@ const COLORS=[0xf4f6f8,0x1e6fd9,0xd62828,0x2a9d4b,0xf4a300,0x8338ec,0x00a6a6,0x2
 const CAMO=12, GOLD=13;      // earned by towing
 const unlocked=(i)=>i===CAMO ? tow.count>=5 : i===GOLD ? tow.count>=15 : true;
 // a car saved with something not yet earned goes back to plain
-function earned(c){ if(!unlocked(c.c)) c.c=0; if(c.t2 && !unlocked(c.t2-1)) c.t2=0; if(tow.count<10) c.x&=15; return c; }
+function earned(c){ if(!unlocked(c.c)) c.c=0; if(c.t2 && !unlocked(c.t2-1)) c.t2=0; if(tow.count<10 && !tow.vip) c.x&=15; return c; }
 let camoMap=null;
 function camo(){
   if(camoMap) return camoMap;
@@ -5684,7 +5690,7 @@ const PK_NAMES=[['Your car',['Pull into a stall','Back into a stall','Parallel p
   ['Car + trailer',['Cone lane','Straight reverse','Pull up, back into a stall','Reverse round a corner','Weave, then back in']],
   ['Tractor trailer',['Wide turns','Straight back to a dock','Pull up, back into a dock','Offset back into a tight dock','The whole yard']]];
 const PK_REACH=4.2;
-const pk={on:false, rig:0, level:0, best:Array(15).fill(0), cones:[], box:null, start:null, trail:null, at:[0,0], yaw:0, time:0, still:0, over:0, moved:false,
+const pk={all:false, on:false, rig:0, level:0, best:Array(15).fill(0), cones:[], box:null, start:null, trail:null, at:[0,0], yaw:0, time:0, still:0, over:0, moved:false,
   own:null, zoom:1, ready:true, ring:null, mesh:null, tab:0, shown:''};
 const pkAt=(s,t)=>{ const c=Math.cos(PK_AREA.a), n=Math.sin(PK_AREA.a); return [PK_AREA.x+c*s-n*t, PK_AREA.z+n*s+c*t]; };
 const pkHeading=deg=>Math.PI/2-PK_AREA.a-deg*Math.PI/180;
@@ -5817,20 +5823,20 @@ function pkMenu(done){
   $('pkTitle').textContent=done ? 'Parked it! '+pkClock(done) : 'Parking challenges';
   $('pkTabs').replaceChildren(...PK_NAMES.map(([name],i)=>{ const b=document.createElement('button'); b.textContent=name; b.className=i===rig?'sel':''; b.onclick=()=>{ pk.tab=i; pkMenu(); }; return b; }));
   $('pkLevels').replaceChildren(...PK_NAMES[rig][1].map((name,i)=>{
-    const b=document.createElement('button'), best=pk.best[rig*5+i], open=i===0 || pk.best[rig*5+i-1]>0;
-    b.textContent=(open ? (i+1)+'. ' : '🔒 ')+name+(best ? '  ✓ '+pkClock(best) : ''); b.disabled=!open;
+    const b=document.createElement('button'), best=pk.best[rig*5+i], open=pk.all || pk.best.slice(rig*5,rig*5+i).every(t=>t>0);   // strictly in order
+    b.textContent=(open ? (i+1)+'. ' : '🔒 ')+name+(open && best ? '  ✓ '+pkClock(best) : ''); b.disabled=!open;
     b.onclick=()=>pkStart(rig,i); return b;
   }));
   openPanel('pkPanel');
 }
-const pkKey=()=>'drive-park-'+myName.toLowerCase();
+const pkKey=()=>'drive-parking-'+myName.toLowerCase();   // not 'drive-park-': that is where the car was left
 function savePk(){
   try{ localStorage.setItem(pkKey(), JSON.stringify(pk.best)); }catch{}
   if(SERVER) fetch(SERVER+'/car', {method:'POST', body:JSON.stringify({name:myName,pin:myPin,park:pk.best})}).catch(()=>{});
 }
 function loadPk(fromServer){
   let kept=[]; try{ kept=JSON.parse(localStorage.getItem(pkKey()))||[]; }catch{}
-  pk.best=Array.from({length:15},(_,i)=>{ const t=[kept[i],fromServer?.[i]].filter(v=>v>0); return t.length ? Math.min(...t) : 0; });
+  pk.best=Array.from({length:15},(_,i)=>{ const t=[kept[i],fromServer?.[i]].filter(v=>Number.isInteger(v) && v>=1000); return t.length ? Math.min(...t) : 0; });
 }
 function placeParking(){
   if(!windsor) return;
@@ -5940,7 +5946,7 @@ function drawGarage(){
   const row=(title,names,key)=>{
     const [d,line]=section(title);
     names.forEach((name,i)=>{
-      if((key==='c' && !unlocked(i)) || (key==='x' && name==='Flames' && tow.count<10)) return;
+      if((key==='c' && !unlocked(i)) || (key==='x' && name==='Flames' && tow.count<10 && !tow.vip)) return;
       const chosen = key==='x' ? myCar.x>>i&1 : myCar[key]===i;
       const b=button(line, key==='c'||key==='u' ? '' : name, chosen, ()=>change(key, key==='x' ? myCar.x^(1<<i) : i, key==='u'||key==='h'||key==='f' ? (key==='f'?'c':'x') : key));
       if(key==='c') paintButton(b,i);
@@ -6552,8 +6558,11 @@ on('start',async b=>{
   let saved=res.car; try{ saved ||= localStorage.getItem(carKey()); }catch{}
   loadTows(res.tows);
   loadPk(res.park);
-  applyCar(earned(carFrom(saved)||stock()));
   const owner=await fingerprint(name,pin)===OWNER;
+  // the owner's account: every parking level open, and the flames from the tow reward lit
+  tow.vip=pk.all=owner;
+  const ride=earned(carFrom(saved)||stock()); if(owner) ride.x|=16;
+  applyCar(ride);
   if(tow.count>=20 || owner) $('heliBtn').style.display='block';
   if(owner){ if(home) $('goHome').style.display='block'; if(shop) $('goJohns').style.display='block'; }
   loadWrecks(); loadPark(); started=true; connect(); $('title').remove();
