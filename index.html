@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.9.7</title>
+<title>Cruise JeffCo V3.9.8</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -166,7 +166,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.7</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.8</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -184,10 +184,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.9.7</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.9.8</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V3.9.7.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V3.9.8.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -2445,7 +2445,7 @@ function buildHome(){
   const g=wall([0,0],[4.4,0],0,2.9);
   g.face(0.75,3.55,0,2.42,black,0.03);
   g.face(0.82,3.48,0,2.36,gdoor,0.045);
-  for(let r=0;r<5;r++) for(let c=0;c<4;c++) g.face(0.94+c*0.64,1.42+c*0.64,0.12+r*0.45,0.45+r*0.45,raised,0.06);
+  for(let r=0;r<4;r++) for(let c=0;c<4;c++) g.face(0.93+c*0.64,1.45+c*0.64,0.13+r*0.57,0.55+r*0.57,raised,0.06);
   // the porch: set back, with the upper wall carried over it on a white column
   wall([-4.4,0],[0,0],0,1.35);
   flat(-4.4,0,0,1.3,concrete,1.36);
@@ -2454,10 +2454,15 @@ function buildHome(){
   porch.face(1.35,3.15,1.35,3.55,trim,0.03); porch.face(1.45,3.05,1.35,3.48,door,0.045);
   for(const s of [1.55,2.75]) porch.face(s,s+0.18,1.6,3.3,glass,0.06);
   porch.window(1.25,3.25,4.55,5.95);
+  for(let i=1;i<8;i++) porch.face(1.25+i*0.25-0.008,1.25+i*0.25+0.008,4.55,5.95,trim,0.062);
+  // six panel door with its two little lights
+  for(const s of [1.9,2.34]){ porch.face(s,s+0.27,1.52,2.1,raised,0.06); porch.face(s,s+0.27,2.22,2.95,raised,0.06); porch.face(s,s+0.27,3.08,3.3,glass,0.06); }
+  porch.face(1.8,1.86,2.3,2.38,col(0xc9cdd0),0.075);
   wall([-4.4,0],[0,0],6.7,8.6);
   quad(at(-4.4,0,6.7),at(0,0,6.7),at(0,1.3,6.7),at(-4.4,1.3,6.7),groove);
   slab(-3.55,0.15,1.35,0.3,5.35,0.3,trim); slab(-3.55,0.15,1.35,0.46,0.2,0.46,trim); slab(-3.55,0.15,6.5,0.46,0.2,0.46,trim);
-  slab(-2.1,0.55,5.95,0.04,0.75,0.04,black); slab(-2.1,0.55,5.5,0.3,0.45,0.3,black);       // hanging lantern
+  slab(-2.1,0.55,5.95,0.04,0.75,0.04,black); slab(-2.1,0.55,5.52,0.26,0.4,0.26,col(0xffd58a)); slab(-2.1,0.55,5.9,0.34,0.07,0.34,black); slab(-2.1,0.55,5.46,0.3,0.07,0.3,black);   // hanging lantern, lit
+  for(const u of [-2.23,-1.97]) for(const v of [0.42,0.68]) slab(u,v,5.5,0.03,0.42,0.03,black);
   // the bay over the garage
   const bay=[[0,0],[1.1,-0.75],[3.5,-0.75],[4.4,0]];
   for(let i=0;i<3;i++){
@@ -2471,6 +2476,16 @@ function buildHome(){
   for(let i=1;i<bay.length-1;i++) tri(at(...bay[0],2.9),at(...bay[i],2.9),at(...bay[i+1],2.9),groove);
   // sides and back
   const left=wall([-4.4,9],[-4.4,0],0,8.6), right=wall([4.4,0],[4.4,9],0,8.6), back=wall([4.4,9],[-4.4,9],0,8.6);
+  // the side garage door by the fence, then the green and black trash carts backed up to the fence beside it
+  right.face(4.9,7.6,0,2.42,black,0.03);
+  right.face(4.98,7.52,0,2.36,gdoor,0.045);
+  for(let r=0;r<5;r++) for(let c=0;c<3;c++) right.face(5.1+c*0.8,5.76+c*0.8,0.12+r*0.45,0.45+r*0.45,raised,0.06);
+  flat(4.4,5.2,4.8,8.5,drive,0.05);
+  for(const [u,body,lid] of [[4.83,col(0x2c7a5a),col(0x35906a)],[5.65,col(0x2e3032),col(0x1b1c1e)]]){
+    slab(u,8.05,0.1,0.56,0.5,0.5,body); slab(u,8.05,0.6,0.66,0.5,0.6,body);      // narrow at the bottom, wider up top
+    slab(u,8.05,1.1,0.74,0.1,0.68,lid); slab(u,8.36,1.13,0.6,0.06,0.07,lid);       // lid and handle
+    for(const w of [-0.3,0.3]) slab(u+w,8.25,0.02,0.09,0.24,0.24,black);
+  }
   for(const [w,s] of [[left,3],[left,6.2],[right,3],[right,6.2],[back,2],[back,5.8]]) for(const f of [3.6,6.4]) w.window(s,s+1.1,f,f+1.5);
   // black hip roofs: the main one, and a pointed one over the bay
   const eave=[[-4.7,-0.3],[4.7,-0.3],[4.7,9.3],[-4.7,9.3]].map(p=>at(...p,8.6)), r0=at(-1,3,10.5), r1=at(-1,6,10.5);
@@ -2492,6 +2507,37 @@ function buildHome(){
   slab(-0.55,0.08,2.26,1.0,0.09,0.09,trim);
   slab(-1.05,0.95,1.75,0.9,0.08,0.4,black); slab(-1.05,1.13,1.83,0.9,0.5,0.06,black);
   slab(-5.1,2,0,0.9,0.9,0.9,col(0xb9bcbe));                                                  // air conditioner
+  // the flag on its staff off the porch rail post: out toward the street, the cloth hanging in folds with the blue at the top
+  { const foot=at(-0.12,-0.02,1.9), tip=at(0.25,-1.55,3.25), along=(k,dy=0,dx=0)=>[foot[0]+(tip[0]-foot[0])*k+dx, foot[1]+(tip[1]-foot[1])*k+dy, foot[2]+(tip[2]-foot[2])*k];
+    for(const [dx,dy] of [[0.025,0],[0,0.025]]) quad(along(0,-dy,-dx),along(1,-dy,-dx),along(1,dy,dx),along(0,dy,dx),bark);
+    box(tip[0],tip[1]-0.04,tip[2],heading,0.09,0.09,0.09,col(0xd9b54a));
+    const N=14, M=8, pos=[], uv=[], idx=[], run=Math.hypot(tip[0]-foot[0],tip[2]-foot[2]), out=[(tip[2]-foot[2])/run, 0, -(tip[0]-foot[0])/run];   // square to the staff
+    for(let i=0;i<=N;i++) for(let j=0;j<=M;j++){
+      const a=i/N, d=j/M, p=along(1-a*0.8, -d*1.2-0.02), wave=Math.sin(a*Math.PI*4)*0.07*Math.min(d*2,1);
+      pos.push(p[0]+out[0]*wave, p[1], p[2]+out[2]*wave); uv.push(d, 1-a);
+      if(i<N && j<M){ const q=i*(M+1)+j; idx.push(q,q+1,q+M+1, q+1,q+M+2,q+M+1); }
+    }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx);
+    scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({map:usFlag(), side:THREE.DoubleSide})));
+  }
+  // house number, welcome board, the light over the garage
+  { const n=at(2.2,0,2.62); sign(n[0],n[1],n[2],heading+Math.PI,1.1,0.32,words('1106',null,'#17181b','italic 700'));
+    const w=at(-3.28,1.22,2.2); sign(w[0],w[1],w[2],heading+Math.PI,0.34,1.6,words('W\nE\nL\nC\nO\nM\nE','#f1ede4','#1d1f23')); }
+  slab(2.2,-0.08,2.84,0.34,0.14,0.14,black); slab(2.2,-0.09,2.81,0.22,0.04,0.1,col(0xffe2a8));
+  // white pots of mums either side of the garage and one up on the porch
+  const pot=(u,v,h,wide,bloom)=>{ slab(u,v,h,wide,0.5,wide,trim); slab(u,v,h+0.5,wide*1.25,0.2,wide*1.25,pine); slab(u,v,h+0.68,wide*1.05,0.18,wide*1.05,col(bloom)); };
+  pot(0.42,-0.32,0.02,0.36,0xc77a9e); pot(3.98,-0.32,0.02,0.36,0xb5612f); pot(-3.05,0.18,1.36,0.3,0x8a3b4a);
+  // the block walls: a mulch bed beside the steps and the edging that runs down the drive
+  const mortar=col(0x6e4436);
+  for(let i=0;i<4;i++) slab(-0.3,-0.3-i*0.6,1.5-i*0.33,0.5,0.07,0.57,mortar);
+  // the walk turns at the foot of the steps and runs across to the driveway, with the brick edging wrapping below it
+  slab(-1.07,-3.0,0,2.76,0.1,1.25,concrete);
+  for(let v=-3.85; v>front+1; v-=0.5) slab(0.1,v,0,0.32,0.2,0.46,brick);
+  for(let u=-0.3; u>-2.3; u-=0.48) slab(u,-3.8,0,0.46,0.2,0.32,brick);
+  // propane tank out in the side yard
+  slab(-7.6,3.2,0.3,1.3,0.7,0.7,col(0xe4e6e4)); slab(-7.6,3.2,0.42,1.6,0.46,0.46,col(0xe4e6e4)); slab(-7.6,3.2,1.0,0.22,0.14,0.22,col(0xc4c8c6));
+  for(const du of [-0.45,0.45]) slab(-7.6+du,3.2,0.02,0.12,0.3,0.6,black);
+
   // white vinyl fence around the back yard
   const run=[[-4.4,5],[-8.5,5],[-8.5,20.5],[10.5,20.5],[10.5,8.5],[4.4,8.5]];
   for(let i=1;i<run.length;i++){
@@ -4481,8 +4527,9 @@ function follow(me,cars){
   const {x,z,h}=me.at, fx=Math.sin(h), fz=Math.cos(h); let slow=0;
   for(const o of cars){
     if(o===me) continue;
-    const dx=o.at.x-x, dz=o.at.z-z; if(dx*dx+dz*dz>196 || Math.abs((o.at.y??0)-(me.at.y??0))>3 || Math.cos(o.at.h-h)<0.7) continue;
-    const ahead=dx*fx+dz*fz, side=Math.abs(dx*fz-dz*fx);
+    const dx=o.at.x-x, dz=o.at.z-z; if(dx*dx+dz*dz>400 || Math.abs((o.at.y??0)-(me.at.y??0))>3 || Math.cos(o.at.h-h)<0.7) continue;
+    const long=(me.kind===3 ? 2.5 : 0)+(o.kind===3 ? 3 : 0);
+    const ahead=dx*fx+dz*fz-long, side=Math.abs(dx*fz-dz*fx);
     if(side>2.2 || ahead<-0.5 || (ahead<0.5 && me.key<o.key)) continue;
     slow=Math.max(slow, Math.min(Math.max((13-ahead)/7,0),1));
   }
@@ -4545,6 +4592,44 @@ function knockTick(dt){
 function unknock(){
   for(const c of traffic.live.values()){ const m=c.mesh, o=m.userData.off; if(o){ m.position.x-=o.x; m.position.z-=o.z; m.rotation.y-=o.r; delete m.userData.off; } }
 }
+// no driving through each other: how long each kind of vehicle is, and whether one is about to run into another
+const reachOf=m=>m.userData.big ? [4.75,5.4] : m.userData.bike ? [1,1.22] : [2.26,2.26];
+const bodyOf=c=>{ const m=c.mesh, p=m.position, [front,back]=reachOf(m); return {x:p.x, y:p.y, z:p.z, h:m.rotation.y, front, back}; };
+function inPath(a,b){
+  if(Math.abs(a.y-b.y)>3 || Math.abs(a.x-b.x)>18 || Math.abs(a.z-b.z)>18) return false;
+  const fx=Math.sin(a.h), fz=Math.cos(a.h), gx=Math.sin(b.h), gz=Math.cos(b.h);
+  if((b.x-a.x)*fx+(b.z-a.z)*fz < -1) return false;                    // behind me: its driver's job
+  const lo=-(b.back-1), hi=b.front-1;
+  for(let d=0;d<=4;d+=1){
+    const px=a.x+fx*(a.front+d-0.5), pz=a.z+fz*(a.front+d-0.5), u=Math.min(Math.max((px-b.x)*gx+(pz-b.z)*gz, lo), hi);
+    if(Math.hypot(px-b.x-gx*u, pz-b.z-gz*u)<2) return true;
+  }
+  return false;
+}
+// should this car hold still this frame? When two are in each other's way one of them has to go first
+function mustWait(key,c,dt){
+  const me=bodyOf(c); let wait=false, queued=false;
+  for(const [k,o] of traffic.live){
+    if(o===c || k[0]==='p' || o.still) continue;
+    const them=bodyOf(o);
+    if(inPath(me,them) && !(inPath(them,me) && key<k && !k.startsWith('chase'))){ wait=true; if(Math.cos(me.h-them.h)>0.7){ queued=true; break; } }
+  }
+  c.stuck=wait ? (c.stuck||0)+dt : Math.max(0,(c.stuck||0)-dt*4);
+  // queued behind someone going the same way: stay put as long as they do (red light, fill-up)
+  return wait && c.stuck<(queued ? 90 : 12);      // crossing paths: never a jam that lasts for good
+}
+// the chase does not brake, so whatever it meets is shoved out of the way
+function chaseShove(){
+  for(const [k,c] of traffic.live){
+    if(!k.startsWith('chase')) continue;
+    const a=bodyOf(c), fx=Math.sin(a.h), fz=Math.cos(a.h);
+    for(const [j,o] of traffic.live){
+      if(j.startsWith('chase') || o.mesh.userData.knock || !inPath(a,bodyOf(o))) continue;
+      const p=o.mesh.position, side=((p.x-a.x)*fz-(p.z-a.z)*fx)<0 ? -1 : 1;
+      o.mesh.userData.knock={t:0, x:0, z:0, turn:0, vx:fz*side*11, vz:-fx*side*11, spin:side*0.6};
+    }
+  }
+}
 function trafficTick(dt){
   if(!traffic.on || !started){ if(traffic.live.size) clearTraffic(); return; }
   if(!traffic.routes) buildTraffic();
@@ -4570,9 +4655,9 @@ function trafficTick(dt){
   near.sort((a,b)=>(b.car?1:0)-(a.car?1:0) || a.far-b.far);
   near.length=Math.min(near.length, Math.max(fly.on ? 40 : TRAFFIC_MOST, near.filter(n=>n.car).length));
   const people=[[S.x,S.z,S.y]]; for(const o of others.values()){ const p=o.car.position; people.push([p.x,p.z,p.y]); }
-  const keep=new Set(), taken=near.filter(n=>n.car).map(n=>n.at);
+  const keep=new Set(), taken=near.filter(n=>n.car).map(n=>({x:n.at.x, z:n.at.z, long:n.kind===3}));
   for(const n of near){
-    if(!n.car){ if(taken.some(q=>Math.hypot(q.x-n.at.x,q.z-n.at.z)<9)) continue; taken.push(n.at); n.car={mesh:npcMesh(n.kind,n.color), lag:0}; traffic.live.set(n.key,n.car); }
+    if(!n.car){ if(taken.some(q=>Math.hypot(q.x-n.at.x,q.z-n.at.z)<(q.long||n.kind===3 ? 15 : 9))) continue; taken.push({x:n.at.x, z:n.at.z, long:n.kind===3}); n.car={mesh:npcMesh(n.kind,n.color), lag:0}; traffic.live.set(n.key,n.car); }
     keep.add(n.key);
   }
   const cars=near.filter(n=>keep.has(n.key));
@@ -4596,8 +4681,8 @@ function trafficTick(dt){
       }
     } else if(!block){ c.wait=0; c.honked=false; }
     if(c.aim && !seen.some(p=>p.a>-7 && p.a<reach && Math.abs(p.l)<2.2)) c.aim=0;        // past them: back into lane
-    const inPath=c.aim && seen.some(p=>p.a>0.5 && p.a<6 && Math.abs(p.l-c.aim)<2);
-    const stop=gate || inPath || (block && !c.aim);
+    const blockedIn=c.aim && seen.some(p=>p.a>0.5 && p.a<6 && Math.abs(p.l-c.aim)<2);
+    const stop=gate || blockedIn || (block && !c.aim) || mustWait(n.key,c,dt);
     if(stop) c.lag+=dt;
     else if(c.aim) c.lag+=dt*0.6;                                                        // creeping round
     else if(c.ease>0.02) c.lag+=dt*c.ease;
@@ -4608,6 +4693,7 @@ function trafficTick(dt){
   visitTick(dt,people,keep);
   parkedTick(keep);
   chaseTick(keep);
+  chaseShove();
   knockTick(dt);
   for(const [key,c] of traffic.live) if(!keep.has(key)){ c.mesh.removeFromParent(); traffic.live.delete(key); }
 }
@@ -4752,13 +4838,15 @@ function visitTick(dt,people,keep){
     c.h+=Math.atan2(Math.sin(leg.h-c.h), Math.cos(leg.h-c.h))*Math.min(dt*5,1);
     c.y=surface(x,z,c.y).h;
     c.mesh.position.set(x, c.y+0.05, z); c.mesh.rotation.set(0, c.h, 0);
+    c.still=!!leg.parked;
     if(leg.parked) return;
     // wait for a driver in the way, a red light or the train
     const go=Math.atan2(leg.b[0]-leg.a[0], leg.b[1]-leg.a[1]), fx=Math.sin(go), fz=Math.cos(go);
     const ahead=(px,pz,near,far,wide)=>{ const a=(px-x)*fx+(pz-z)*fz; return a>near && a<far && Math.abs((px-x)*fz-(pz-z)*fx)<wide; };
     if(people.some(([px,pz,py])=>ahead(px,pz,0.5,7,2) && Math.abs(py-c.y)<3)
       || stopLines.some(l=>state[l.phase]===2 && Math.cos(go-l.dir)>0.8 && ahead(l.x,l.z,2,5,4))
-      || train.closed.some(g=>ahead(g.x,g.z,6,14,5))) c.lag+=dt;
+      || train.closed.some(g=>ahead(g.x,g.z,6,14,5))
+      || mustWait(key,c,dt)) c.lag+=dt;
   });
 }
 
@@ -5634,10 +5722,11 @@ on('dropTrailer',()=>{ endJob(); say('Tow job cancelled.'); });
 function teleport(to){
   const place=to==='home'?home:shop; if(!place) return;
   if(fly.on) toggleHeli();
-  // at home: in the driveway facing the garage. At John's: on the lot facing the shop.
+  // at home: backed into the driveway, seen from the street. At John's: on the lot facing the shop.
   const p = to==='home' ? place.at(2.1, place.front+3.5) : place.at(place.local(place.pad[0],place.pad[2])[0], Math.max(place.front+3, place.local(place.pad[0],place.pad[2])[1]-7));
-  view.yaw=0; S.x=p[0]; S.z=p[2]; S.y=place.y; S.h=place.heading; S.v=0; S.steer=0;
-  camera.position.set(S.x-Math.sin(S.h)*13, S.y+6, S.z-Math.cos(S.h)*13);
+  const backed=to==='home';
+  view.yaw=backed ? Math.PI : 0; S.x=p[0]; S.z=p[2]; S.y=place.y; S.h=place.heading+(backed ? Math.PI : 0); S.v=0; S.steer=0;
+  camera.position.set(S.x-Math.sin(S.h+view.yaw)*13, S.y+6, S.z-Math.cos(S.h+view.yaw)*13);
 }
 on('goHome',()=>teleport('home'));
 on('goJohns',()=>teleport('johns'));
