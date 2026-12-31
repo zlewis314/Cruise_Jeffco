@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.7</title>
+<title>Cruise JeffCo V3.8</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -166,7 +166,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.7</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.8</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -184,10 +184,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.7</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.8</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V3.7.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V3.8.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -443,7 +443,7 @@ const col = h => new THREE.Color(h);
 // pull down the three grid points around that spot. Ground only ever goes down, so one pass is enough.
 function clearRoads(){
   for(const e of rawMap.elements){
-    const t=e.tags||{}, w=carriage.get(e)?.w || WIDTH[t.highway]; if(!w || isBridge(t)) continue;
+    const t=e.tags||{}, w=WIDTH[t.highway]; if(!w || isBridge(t)) continue;
     const line=profiles.get(e.id ?? e); if(!line) continue;
     const half=w/2+(/\bmain\b/i.test(t.name||'') ? 3.2 : 0.8), across=Math.ceil(half*2/1.5);   // Main has sidewalks too
     const pts=fine(line,1.5);
@@ -458,7 +458,6 @@ function clearRoads(){
     });
   }
 }
-let shadeAt=()=>col(0x6a8c4b);      // the colour the ground has at a spot
 async function buildTerrain(){
   const n=2**16, shade=new Array(NX*NZ), need=new Map(), pix=new Float64Array(NX*NZ*2);
   for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){
@@ -475,7 +474,6 @@ async function buildTerrain(){
     const o=((py%256)*256+px%256)*4;
     shade[q]=grass.clone().lerp(new THREE.Color().setRGB(d[o]/255,d[o+1]/255,d[o+2]/255,THREE.SRGBColorSpace), 0.55);
   }
-  shadeAt=(x,z)=>{ const fx=Math.min(Math.max((x-minX)/STEP,0),NX-1.001), fz=Math.min(Math.max((z-minZ)/STEP,0),NZ-1.001), i=fx|0, j=fz|0; return shade[(fx-i)+(fz-j)<=1 ? j*NX+i : (j+1)*NX+i+1]; };
   const v=(i,j)=>[minX+i*STEP, H[j*NX+i], minZ+j*STEP];
   for(let j=0;j<NZ-1;j++) for(let i=0;i<NX-1;i++){
     tri(v(i,j), v(i,j+1), v(i+1,j), shade[j*NX+i]);
@@ -612,152 +610,8 @@ function overpass(){
   }
   return over;
 }
-// ---------- the two ramp junctions at the highway ----------
-// Built as they are on the ground: level and paved right across, painted islands inside the turn
-// lanes, and a raised median on Main heading toward Old State.
-const pads=[], carriage=new Map(), medians=[], aprons=[];
-// The verge around each junction: a level lawn that meets the pavement, so there is no ditch
-// between a ramp and Main to drop into. It slopes away to the natural ground at its rim.
-const APRON=42, APRON_RIM=56;
-function verge(a,x,z){
-  const d=Math.hypot(x-a.x,z-a.z); if(d>=APRON_RIM) return null;
-  const k=Math.min((APRON_RIM-d)/(APRON_RIM-APRON),1), g=ground(x,z); let top=Math.max(a.level(x,z)+0.2,g);
-  // never over the top of a road that runs a little lower
-  for(const s of roadHash.at(x,z)){
-    const [ax,az,ay]=s.a,[bx,bz,by]=s.b, dx=bx-ax, dz=bz-az, t=Math.min(Math.max(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0),1);
-    if(ay!==undefined && Math.hypot(x-ax-dx*t,z-az-dz*t)<s.w/2+2.5 && Math.abs(ay+(by-ay)*t-a.level(x,z))<3) top=Math.min(top, ay+(by-ay)*t+0.2);
-  }
-  return g+(top-g)*k;
-}
-const inPoly=(x,z,p)=>{ let c=false; for(let i=0,j=p.length-1;i<p.length;j=i++) if((p[i][1]>z)!==(p[j][1]>z) && x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0]) c=!c; return c; };
-// the height of junction pavement at a spot, or null if there is none there
-function padAt(x,z){
-  for(const p of pads) if(x>p.box[0] && x<p.box[1] && z>p.box[2] && z<p.box[3] && inPoly(x,z,p.ring)) return p;
-  return null;
-}
-function addPad(ring,y){
-  const xs=ring.map(q=>q[0]), zs=ring.map(q=>q[1]);
-  pads.push({ring, y, box:[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]});
-}
-function shapeRampJunctions(){
-  const o=overpass(); if(!o) return;
-  const ways=rawMap.elements.filter(e=>e.type==='way' && WIDTH[e.tags?.highway] && profiles.get(e.id ?? e));
-  const lights=rawMap.elements.filter(n=>n.type==='node' && n.tags?.highway==='traffic_signals').map(n=>toXZ(n.lat,n.lon)).filter(p=>o.light(...p));
-  const fast=ways.filter(e=>e.tags.highway==='motorway').map(e=>profiles.get(e.id ?? e));
-  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-  for(const L of lights){
-    // 1. where Main is split, move the two halves apart to make room for the median
-    const halves=ways.filter(e=>MAIN_RE.test(e.tags.name||'') && e.tags.oneway==='yes').map(e=>{
-      let pts=profiles.get(e.id ?? e); const flipped=dist(pts.at(-1),L)<3;
-      if(flipped) pts=[...pts].reverse();
-      return dist(pts[0],L)<3 ? {e,pts,flipped} : null;
-    }).filter(Boolean);
-    if(halves.length===2){
-      const along=pts=>pts.reduce((a,p,i)=>(a.push(i ? a[i-1]+dist(p,pts[i-1]) : 0),a),[]);
-      const d=halves.map(h=>along(h.pts)), len=Math.min(d[0].at(-1), d[1].at(-1));
-      const point=(k,s)=>{ const q=halves[k].pts, a=d[k]; let i=1; while(i<q.length-1 && a[i]<s) i++; const u=Math.min(Math.max((s-a[i-1])/(a[i]-a[i-1]||1),0),1); return q[i-1].map((v,c)=>v+(q[i][c]-v)*u); };
-      const mid=s=>{ const t=s/len, a=point(0,t*d[0].at(-1)), b=point(1,t*d[1].at(-1)); return a.map((v,c)=>(v+b[c])/2); };
-      const normal=s=>{ const a=mid(Math.max(s-4,0)), b=mid(Math.min(s+4,len)), l=dist(a,b)||1; return [-(b[1]-a[1])/l, (b[0]-a[0])/l]; };
-      // which half is on the +normal side
-      const m=mid(len/2), n=normal(len/2), side=k=>{ const p=point(k,d[k].at(-1)/2); return (p[0]-m[0])*n[0]+(p[1]-m[1])*n[1]; };
-      const plus=side(0)>side(1) ? 0 : 1;
-      const gap=s=>3.4*Math.min(Math.max((s-12)/8,0),1)*Math.min(Math.max((len-22-s)/15,0),1);
-      halves.forEach((h,k)=>{
-        // three lanes toward the ramps, two leaving them
-        const sign=k===plus ? 1 : -1, toward=h.e.tags.oneway==='yes' && h.flipped, w=toward ? 10.2 : 7, scale=d[k].at(-1)/len;
-        const moved=h.pts.map((p,i)=>{
-          const s=Math.min(d[k][i]/scale,len), c=mid(s), nn=normal(s), off=sign*(gap(s)/2+w/2)*Math.min(s/14,1), back=Math.min(Math.max((s-(len-35))/35,0),1);
-          return [(c[0]+nn[0]*off)*(1-back)+p[0]*back, (c[1]+nn[1]*off)*(1-back)+p[1]*back, p[2]];
-        });
-        profiles.set(h.e.id ?? h.e, h.flipped ? moved.reverse() : moved);
-        carriage.set(h.e, {w, lanes:toward ? 3 : 2});
-      });
-      const line=[]; for(let s=16;s<len-24;s+=3) if(gap(s)>0.6) line.push({p:mid(s), w:gap(s)});
-      medians.push(line);
-    }
-    // 2. level the whole junction, so no corner sits below the road beside it
-    const near=ways.filter(e=>e.tags.highway!=='motorway').flatMap(e=>profiles.get(e.id ?? e)).filter(p=>dist(p,L)<40);
-    const n=near.length||1, mx=near.reduce((a,p)=>a+p[0],0)/n, mz=near.reduce((a,p)=>a+p[1],0)/n, my=near.reduce((a,p)=>a+p[2],0)/n;
-    let xx=0,xz=0,zz=0,xy=0,zy=0;
-    for(const p of near){ const x=p[0]-mx, z=p[1]-mz, y=p[2]-my; xx+=x*x; xz+=x*z; zz+=z*z; xy+=x*y; zy+=z*y; }
-    const det=xx*zz-xz*xz||1, clamp=v=>Math.min(Math.max(v,-0.03),0.03), gx=clamp((xy*zz-zy*xz)/det), gz=clamp((zy*xx-xy*xz)/det);
-    const level=(x,z)=>my+gx*(x-mx)+gz*(z-mz), blend=(p,r0,r1)=>Math.min(Math.max((r1-dist(p,L))/(r1-r0),0),1);
-    const flat=new Set();
-    for(const e of ways){
-      if(e.tags.highway==='motorway') continue;
-      for(const p of profiles.get(e.id ?? e)){
-        if(flat.has(p) || Math.abs(p[2]-level(p[0],p[1]))>5) continue;
-        flat.add(p); p[2]+=(level(p[0],p[1])-p[2])*blend(p,70,115);
-      }
-    }
-    // the median goes level along with the road on each side of it
-    for(const {p} of medians.flat()) p[2]+=(level(p[0],p[1])-p[2])*blend(p,70,115);
-    for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){
-      const x=minX+i*STEP, z=minZ+j*STEP, k=blend([x,z],45,75); if(!k) continue;
-      if(fast.some(line=>line.some(p=>Math.hypot(p[0]-x,p[1]-z)<24))) continue;
-      H[j*NX+i]+=(level(x,z)-0.08-H[j*NX+i])*k;
-    }
-    // 3. pave inside each turn lane
-    for(const e of ways){
-      if(e.tags.highway!=='motorway_link') continue;
-      const pts=profiles.get(e.id ?? e), a=pts[0], b=pts.at(-1);
-      if([a,b].some(p=>dist(p,L)<3 || dist(p,L)>70)) continue;
-      addPad([[L[0],L[1]], ...pts.map(p=>[p[0],p[1]])], level);
-    }
-    aprons.push({x:L[0], z:L[1], level});
-    addPad(Array.from({length:12},(_,i)=>[L[0]+Math.cos(i/12*Math.PI*2)*11, L[1]+Math.sin(i/12*Math.PI*2)*11]), level);
-  }
-  for(const line of medians) if(line.length>1){
-    const edge=k=>line.map(({p,w},i)=>{ const a=line[Math.max(i-1,0)].p, b=line[Math.min(i+1,line.length-1)].p, l=Math.hypot(b[0]-a[0],b[1]-a[1])||1; return [p[0]-(b[1]-a[1])/l*k*(w/2+0.6), p[1]+(b[0]-a[0])/l*k*(w/2+0.6)]; });
-    const level=(x,z)=>{ let best=line[0], far=Infinity; for(const q of line){ const d=Math.hypot(q.p[0]-x,q.p[1]-z); if(d<far){ far=d; best=q; } } return best.p[2] ?? ground(x,z); };
-    addPad([...edge(1), ...edge(-1).reverse()], level);
-  }
-}
-// asphalt, islands and median, once the roads themselves are down
-function drawRampJunctions(){
-  const asphalt=col(0x3d4046), tan=col(0xbda987), white=col(0xe8e8e8), yellow=col(0xf2c200), curb=col(0x8d8f90);
-  for(const p of pads){
-    const r=p.ring, v=(q,up)=>[q[0], p.y(q[0],q[1])+up, q[1]];
-    for(let i=1;i<r.length-1;i++) tri(v(r[0],0.3),v(r[i],0.3),v(r[i+1],0.3),asphalt);
-  }
-  // the lawn takes the ground's own colour, so it does not show as a ring
-  const lawn=(p,q,r)=>tri(p,q,r,shadeAt((p[0]+q[0]+r[0])/3,(p[2]+q[2]+r[2])/3));
-  for(const a of aprons){
-    const at=(r,i)=>{ const t=i/48*Math.PI*2, x=a.x+Math.cos(t)*r, z=a.z+Math.sin(t)*r; return [x, verge(a,x,z) ?? ground(x,z), z]; };
-    const rings=[0,4,8,12,16,20,24,28,32,36,APRON,46,51,APRON_RIM-0.01];
-    for(let k=1;k<rings.length;k++) for(let i=0;i<48;i++){
-      const p=at(rings[k-1],i), q=at(rings[k],i), r=at(rings[k],i+1), t=at(rings[k-1],i+1);
-      lawn(p,q,r); if(k>1) lawn(p,r,t);
-    }
-  }
-  // painted islands: inside the turn-lane triangles
-  for(const p of pads){
-    const r=p.ring; if(r.length<4 || r.length===12 || medians.some(l=>l.length && inPoly(l[0].p[0],l[0].p[1],r))) continue;
-    let area=0, cx=0, cz=0;
-    for(let i=1;i<r.length-1;i++){
-      const a=Math.abs((r[i][0]-r[0][0])*(r[i+1][1]-r[0][1])-(r[i+1][0]-r[0][0])*(r[i][1]-r[0][1]));
-      area+=a; cx+=a*(r[0][0]+r[i][0]+r[i+1][0])/3; cz+=a*(r[0][1]+r[i][1]+r[i+1][1])/3;
-    }
-    if(area<60) continue; cx/=area; cz/=area;
-    const small=r.map(q=>[cx+(q[0]-cx)*0.36, cz+(q[1]-cz)*0.36]), v=q=>[q[0], p.y(q[0],q[1])+0.42, q[1]];
-    for(let i=1;i<small.length-1;i++) tri(v(small[0]),v(small[i]),v(small[i+1]),tan);
-    ribbon(fine([...small,small[0]].map(q=>[q[0],q[1],p.y(q[0],q[1])]),2), 0.3, white, 0.44);
-  }
-  for(const line of medians){
-    if(line.length<2) continue;
-    for(let i=1;i<line.length;i++){
-      const pair=[line[i-1],line[i]].map(({p,w})=>({p,w:Math.max(w-0.3,0.3)}));
-      const [a,b]=pair, l=Math.hypot(b.p[0]-a.p[0],b.p[1]-a.p[1])||1, nx=-(b.p[1]-a.p[1])/l, nz=(b.p[0]-a.p[0])/l;
-      const v=(q,k,up)=>[q.p[0]+nx*k*q.w/2, q.p[2]+up, q.p[1]+nz*k*q.w/2];
-      tri(v(a,-1,0.58),v(a,1,0.58),v(b,1,0.58),tan); tri(v(a,-1,0.58),v(b,1,0.58),v(b,-1,0.58),tan);
-      for(const k of [-1,1]){ tri(v(a,k,0.32),v(a,k,0.58),v(b,k,0.58),curb); tri(v(a,k,0.32),v(b,k,0.58),v(b,k,0.32),curb); }
-    }
-    for(const k of [-1,1]) ribbon(line.map(({p,w})=>p), 0.16, yellow, 0.44, k*(line[Math.floor(line.length/2)].w/2+0.15));
-  }
-}
 function addRoad(tags, geom, e){
-  const half=carriage.get(e), w = half?.w || WIDTH[tags.highway]; if(!w || geom.length<2) return;
-  if(half) tags={...tags, lanes:String(half.lanes)};
+  const w = WIDTH[tags.highway]; if(!w || geom.length<2) return;
   if(plaza && tags.highway==='service' && !(tags.bridge && tags.bridge!=='no')){
     const line=geom.map(g=>toXZ(g.lat,g.lon));
     if(line.some(q=>plaza.nearby(...q))){ plaza.drives.push(line); return; }
@@ -2842,7 +2696,7 @@ async function addTrees(){
         const j=((x*31+y*17+px*7+py*13)%11-5)*0.35, k=((x*13+y*29+px*11+py*5)%11-5)*0.35;
         const lon=(x+(px+j)/256)/n*360-180, lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+(py+k)/256)/n)))*180/Math.PI;
         const [wx,wz]=toXZ(lat,lon);
-        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||(nearShop(wx,wz) || main?.view(wx,wz) || kimm?.claimed(wx,wz) || plaza?.onLot(wx,wz) || plaza?.onDrive(wx,wz) || padAt(wx,wz) || aprons.some(a=>verge(a,wx,wz)!==null))||!clear(wx,wz)) continue;
+        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||(nearShop(wx,wz) || main?.view(wx,wz) || kimm?.claimed(wx,wz) || plaza?.onLot(wx,wz) || plaza?.onDrive(wx,wz))||!clear(wx,wz)) continue;
         const key=Math.floor(wx/500)+','+Math.floor(wz/500);
         (spots.get(key)||spots.set(key,[]).get(key)).push([wx,wz,0.75+((px*3+py*7)%10)/18, new THREE.Color(r/1100+0.03, g/900+0.07, b/1400+0.02)]);
       }
@@ -3142,7 +2996,6 @@ async function buildWorld(){
   if(!extra && !overture) document.getElementById('credit').append(' · HOUSES FAILED TO LOAD');
   status('Surveying roads and water...');
   planRoads();
-  shapeRampJunctions();      // before anything reads road heights or paints the ground
   const water = await overtureWater();
   if(!water.length) for(const e of rawMap.elements){ const g=e.geometry; if(e.tags?.natural==='water' && g?.length>3 && g[0].lat===g.at(-1).lat) water.push([g.map(q=>toXZ(q.lat,q.lon))]); }
   water.forEach(addLake);
@@ -3170,12 +3023,6 @@ async function buildWorld(){
   }
   findJunctions();
   crossHash=hash(); for(const j of crossings()){ j.gap=Math.max(...j.arms.map(a=>a.w))/2+2.5; crossHash.add(j, j.at[0]-j.gap, j.at[1]-j.gap, j.at[0]+j.gap, j.at[1]+j.gap); }
-  // ...and none through the lights at the highway ramps, however the roads meet there
-  { const o=overpass(); if(o) for(const n of rawMap.elements){
-      if(n.type!=='node' || n.tags?.highway!=='traffic_signals') continue;
-      const at=toXZ(n.lat,n.lon); if(!o.light(...at)) continue;
-      const j={at, gap:13}; crossHash.add(j, at[0]-13, at[1]-13, at[0]+13, at[1]+13);
-  } }
   for(const e of rawMap.elements){
     const t=e.tags||{}, g=e.geometry; if(!g) continue;
     if(t.highway) addRoad(t,g,e);
@@ -3183,7 +3030,6 @@ async function buildWorld(){
     else if(t.railway==='rail') addRail(t,g);
     else if(t.waterway==='stream') ribbon(resample(g.map(q=>toXZ(q.lat,q.lon)),10).filter(inside), 4, col(0x4a7fa5), 0.12);
   }
-  drawRampJunctions();
   for(const f of extra?.features||[]){
     const g=f.geometry, polys = g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
     for(const poly of polys) houses.push({ring:poly[0].map(([lon,lat])=>[lat,lon]), height:f.properties.height || (f.properties.num_floors||1.2)*3});
@@ -3392,7 +3238,7 @@ function addSignals(ways){
     const o=overpass(), ramp=!!o && o.light(cx,cz);
     for(const w of ways){
       const t=w.tags, onMain=!!o && MAIN_RE.test(t.name||''), wide=onMain && t.oneway!=='yes';
-      const half=carriage.get(w), width=half ? half.w : wide && o.light(cx,cz) ? OVER_WIDTH : WIDTH[t.highway];
+      const width=wide && o.light(cx,cz) ? OVER_WIDTH : WIDTH[t.highway];
       if(/^(service|track|motorway)$/.test(t.highway) || (isBridge(t) && !onMain)) continue;
       const line=profiles.get(w.id ?? w); if(!line) continue;
       const oneway=t.oneway==='yes' || t.junction==='roundabout';
@@ -3401,7 +3247,7 @@ function addSignals(ways){
         for(let i=1;i<path.length;i++){
           const a=path[i-1], b=path[i];
           if(Math.hypot(a[0]-cx,a[1]-cz)<R || Math.hypot(b[0]-cx,b[1]-cz)>=R || Math.abs(b[2]-cy)>3) continue;
-          found.push({at:b, dir:Math.atan2(b[0]-a[0],b[1]-a[1]), width, oneway:oneway||t.oneway==='-1', lanes:half ? half.lanes : wide && ramp ? 4 : parseInt(t.lanes)||2});
+          found.push({at:b, dir:Math.atan2(b[0]-a[0],b[1]-a[1]), width, oneway:oneway||t.oneway==='-1', lanes:wide && ramp ? 4 : parseInt(t.lanes)||2});
         }
       }
     }
@@ -3425,8 +3271,6 @@ function addSignals(ways){
       furnitureY=at[2];
       // across the intersection if there is a clear corner, or else just past your own stop bar
       let stand=far, extra=0; while(extra<8 && pavement(...right(stand,pole+extra), at[2])) extra+=0.5;
-      // the ramp corners are crowded with turn lanes, so keep looking further across before giving up on the far side
-      if(ramp) for(let d=3; extra>=8 && d<=24; d+=3){ stand=ahead(along+spread+cross/2+2.5+d); extra=0; while(extra<8 && pavement(...right(stand,pole+extra), at[2])) extra+=0.5; }
       if(extra>=8){
         stand=ahead(Math.max(along-spread-cross/2+1, 3)); extra=0;
         while(extra<8 && pavement(...right(stand,pole+extra), at[2])) extra+=0.5;
@@ -4231,8 +4075,6 @@ function surface(x,z,y){
   if(!on && bowl?.onLot(x,z) && Math.abs(y-bowl.y)<4){ const [,v]=bowl.local(x,z); if(v>=bowl.lot.v0) h=bowl.y+0.02; else { const r=bowl.roadAt(x,z)?.y ?? bowl.y; h=r+(bowl.y-r)*(v-bowl.front)/(bowl.lot.v0-bowl.front)+0.03; } }
   const paved=!on && main?.inLot(...main.rel(x,z));
   if(paved && Math.abs(y-paved.y)<4) h=(paved.h ? paved.h(...main.rel(x,z)) : paved.y)+0.02;
-  if(!on){ const p=padAt(x,z); if(p && Math.abs(y-p.y(x,z))<4) return {h:p.y(x,z)+0.32, on:{name:'Imperial Main Street', lift:0.32, a:[x,z,p.y(x,z)], b:[x,z,p.y(x,z)], w:8, pad:true}}; }
-  if(!on && !paved) for(const a of aprons){ const v=verge(a,x,z); if(v!==null && Math.abs(y-v)<4) h=Math.max(h,v); }
   if(!on && !paved){ const f=kimm?.floor(x,z); if(f!=null && Math.abs(y-f)<4) h=Math.max(h,f-0.03); }
   return {h: h+(on?on.lift:0), on};
 }
@@ -4450,35 +4292,37 @@ function timetable(run,pts){
   return {pts, d, legs, total:t, every, speed, fast:run.fast, w:run.w, oneway:run.oneway, id:Math.round(pts[0][0])+':'+Math.round(pts[0][1])+':'+Math.round(pts.at(-1)[0])+':'+Math.round(pts.at(-1)[1])};
 }
 function buildTraffic(){
-  traffic.routes=[];
+  traffic.routes=[]; traffic.chases=[];
   const runs=chainRoads();
   for(const run of runs) for(const start of run.oneway ? [run.pts] : [run.pts,[...run.pts].reverse()]){
-    const pts=keepGoing(runs,start), r=timetable(run,pts); if(!r) continue;
+    const r=timetable(run,keepGoing(runs,start)); if(r && r.d.at(-1)>=900) traffic.chases.push(r);
+  }
+  for(const run of runs) for(const pts of run.oneway ? [run.pts] : [run.pts,[...run.pts].reverse()]){
+    const r=timetable(run,pts); if(!r) continue;
     const xs=pts.map(p=>p[0]), zs=pts.map(p=>p[1]);
     r.box=[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)];
     traffic.routes.push(r);
   }
 }
-// where a road ends, carry the trip on down whichever road it meets
+// the chase carries on from one road into the next, so it doesn't stop at a junction
 function keepGoing(runs,first){
   let pts=[...first]; const used=new Set();
   const length=q=>q.reduce((a,p,i)=>i?a+Math.hypot(p[0]-q[i-1][0],p[1]-q[i-1][1]):0,0);
-  for(let total=length(pts); total<3000;){
-    const tip=pts.at(-1), back=pts.at(-2), h=Math.atan2(tip[0]-back[0],tip[1]-back[1]), ways=[];
+  for(let total=length(pts); total<4000;){
+    const tip=pts.at(-1), back=pts.at(-2), h=Math.atan2(tip[0]-back[0],tip[1]-back[1]); let best=null, least=2.2;   // no U-turns
     for(const run of runs){
       if(used.has(run) || run.pts===first) continue;
-      let at=-1, near=7;
+      let at=-1, near=9;
       run.pts.forEach((p,i)=>{ const d=Math.hypot(p[0]-tip[0],p[1]-tip[1]); if(d<near && (p[2]===undefined || tip[2]===undefined || Math.abs(p[2]-tip[2])<3)){ near=d; at=i; } });
       if(at<0) continue;
       for(const q of [run.pts.slice(at), run.oneway ? [] : run.pts.slice(0,at+1).reverse()]){
         if(q.length<2 || length(q)<60) continue;
-        const turn=Math.abs(Math.atan2(Math.sin(Math.atan2(q[1][0]-q[0][0],q[1][1]-q[0][1])-h), Math.cos(Math.atan2(q[1][0]-q[0][0],q[1][1]-q[0][1])-h)));
-        if(turn<2.2) ways.push({run,q});                          // no U-turns
+        const to=Math.atan2(q[1][0]-q[0][0],q[1][1]-q[0][1]), turn=Math.abs(Math.atan2(Math.sin(to-h),Math.cos(to-h)));
+        if(turn<least){ least=turn; best={run,q}; }                // straight on if it can
       }
     }
-    if(!ways.length) break;
-    const pick=ways[Math.floor(seeded(Math.round(tip[0])+','+Math.round(tip[1]))()*ways.length)];
-    used.add(pick.run); pts.push(...pick.q.slice(1)); total+=length(pick.q);
+    if(!best) break;
+    used.add(best.run); pts.push(...best.q.slice(1)); total+=length(best.q);
   }
   return pts;
 }
@@ -4578,25 +4422,29 @@ const CHASE_EVERY=150, CHASE_SPEED=32, COP_BEHIND=24;
 let chase={slot:-1};
 function chaseTick(keep){
   const now=Date.now()/1000, slot=Math.floor(now/CHASE_EVERY), t=now-slot*CHASE_EVERY-8;
-  if(t<0) return;
-  if(chase.slot!==slot){
+  // the next one waits until this one is out of sight
+  if(chase.slot!==slot && !chase.live){
+    if(t<0) return;
     const cx=(Math.floor(S.x/400)+0.5)*400, cz=(Math.floor(S.z/400)+0.5)*400; let best=null, score=2;
-    for(const r of traffic.routes){
-      if(r.d.at(-1)<500) continue;
+    for(const r of traffic.chases){
       let at=-1, near=350;
       r.pts.forEach((p,i)=>{ const d=Math.hypot(p[0]-cx,p[1]-cz); if(d<near){ near=d; at=i; } });
       const luck=seeded(slot+':'+r.id)();
       if(at>=0 && luck<score){ score=luck; best={r, from:Math.max(r.d[at]-300,0)}; }
     }
-    chase={slot, ...best};
+    chase={slot, start:slot*CHASE_EVERY+8, ...best};
   }
   if(!chase.r) return;
-  const lead=chase.from+CHASE_SPEED*t, end=Math.min(chase.r.d.at(-1), chase.from+1000);
+  const lead=chase.from+CHASE_SPEED*(now-chase.start), end=chase.r.d.at(-1), over=lead-chase.from>900;
+  chase.live=false;
   for(const [key,kind,dist] of [['red',4,lead],['cop',5,lead-COP_BEHIND]]){
     if(dist<chase.from || dist>end) continue;
+    const p=spotOn(chase.r,dist,1);
+    if(over && Math.hypot(p.x-S.x,p.z-S.z)>450) continue;     // gone only once it is well away from you
+    chase.live=true;
     const id='chase-'+key; keep.add(id);
     let c=traffic.live.get(id); if(!c){ c={mesh:npcMesh(kind, kind===4 ? 2 : 0)}; traffic.live.set(id,c); }
-    const p=spotOn(chase.r,dist,1), swerve=Math.sin(dist/23)*0.9-(chase.r.oneway ? 0 : Math.max(chase.r.w*0.22,1.4)-0.9);
+    const swerve=Math.sin(dist/23)*0.9-(chase.r.oneway ? 0 : Math.max(chase.r.w*0.22,1.4)-0.9);
     const x=p.x+Math.cos(p.h)*-swerve, z=p.z-Math.sin(p.h)*-swerve, y=p.y ?? ground(x,z);
     c.mesh.position.set(x, y+0.05, z); c.mesh.rotation.set(-p.slope, p.h, 0);
     if(kind===5){
@@ -4628,9 +4476,11 @@ function trafficTick(dt){
   near.sort((a,b)=>(b.car?1:0)-(a.car?1:0) || a.far-b.far);
   near.length=Math.min(near.length, Math.max(fly.on ? 40 : TRAFFIC_MOST, near.filter(n=>n.car).length));
   const people=[[S.x,S.z,S.y]]; for(const o of others.values()){ const p=o.car.position; people.push([p.x,p.z,p.y]); }
-  const keep=new Set();
+  const keep=new Set(), taken=[];
   for(const n of near){
-    keep.add(n.key);
+    // never two cars on the same spot: the one already there stays, the other waits its turn
+    if(taken.some(q=>Math.hypot(q.x-n.at.x,q.z-n.at.z)<6 && Math.cos(q.h-n.at.h)>0.5)) continue;
+    taken.push(n.at); keep.add(n.key);
     let c=n.car; if(!c){ c={mesh:npcMesh(n.kind,n.color), lag:0, held:0}; traffic.live.set(n.key,c); }
     const {x,z,h}=n.at, y=n.at.y ?? ground(x,z), fx=Math.sin(h), fz=Math.cos(h);
     // someone in the way, driver or parked: wait, then make the time back up once the road is clear
