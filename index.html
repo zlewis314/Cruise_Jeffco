@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.9.6</title>
+<title>Cruise JeffCo V3.9.7</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -166,7 +166,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.6</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.7</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -184,10 +184,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.9.6</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.9.7</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V3.9.6.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V3.9.7.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -4411,7 +4411,7 @@ const npcBody=new THREE.MeshPhongMaterial({vertexColors:true, shininess:60}), np
 const carKind=v=>v<0.12 ? 6 : Math.floor((v-0.12)/0.88*3);
 function npcMesh(kind,color,empty){
   const s=npcShape(kind,color,empty), g=new THREE.Group(); g.add(new THREE.Mesh(s.solid,npcBody), new THREE.Mesh(s.lit,npcLights));
-  g.rotation.order='YXZ'; g.userData.big=kind===3; g.userData.bike=kind===6; scene.add(g); return g;
+  g.rotation.order='YXZ'; g.userData.big=kind===3; g.userData.bike=kind===6; g.userData.npc=true; scene.add(g); return g;
 }
 // cars left in painted spaces. Who is parked where changes every few minutes, only out of your sight.
 const PARKED_MOST=36, PARKED_RANGE=260;
@@ -4494,7 +4494,7 @@ function bumpCars(){
   const meshes=[...traffic.live.values()].map(c=>c.mesh);
   for(const o of others.values()) if(!o.car.userData.chopper.visible) meshes.push(o.car);
   for(const m of meshes){
-    const p=m.position; if(Math.abs(p.x-S.x)>9 || Math.abs(p.z-S.z)>9 || Math.abs(p.y-S.y)>2.5) continue;
+    const p=m.position, npc=!!m.userData.npc; if(Math.abs(p.x-S.x)>9 || Math.abs(p.z-S.z)>9 || Math.abs(p.y-S.y)>2.5) continue;
     const big=m.userData.big, ox=Math.sin(m.rotation.y), oz=Math.cos(m.rotation.y);
     let deep=0, nx=0, nz=0;
     for(const a of mine) for(const b of big ? [-4,-2,0,2,4] : m.userData.bike ? [-0.5,0.5] : [-1.2,1.2]){
@@ -4504,12 +4504,51 @@ function bumpCars(){
     if(!deep) continue;
     const x=S.x+nx*deep, z=S.z+nz*deep;
     if(!hitsWall(x,z,S.h)){ S.x=x; S.z=z; }
-    if(S.v*(fx*nx+fz*nz)<0){ sfx.crash(S.v); S.v*=-0.2; }       // only when driving into it
+    if(S.v*(fx*nx+fz*nz)<0){                                        // only when driving into it
+      const hard=-S.v*(fx*nx+fz*nz), k=m.userData.knock;
+      if(npc && hard>1.5 && !(k && k.t<0.4)){      // traffic gives way: a bike flies, a truck hardly budges
+        const give=big ? 0.15 : m.userData.bike ? 1.4 : 0.7, side=nx*oz-nz*ox;
+        m.userData.knock={t:0, x:k?.x||0, z:k?.z||0, turn:k?.turn||0, vx:-nx*hard*give, vz:-nz*hard*give, spin:(side>0?1:-1)*Math.min(hard*give*0.15,2.5)};
+      }
+      sfx.crash(S.v); S.v*=-0.2;
+    }
   }
+}
+// how far to the left of its lane (negative: right) a car could pull to get past, or null if there is no room
+function wayRound(me,cars,block,y){
+  const {x,z,h}=me.at, fx=Math.sin(h), fz=Math.cos(h);
+  const asphalt=(px,pz)=>roadHash.at(px,pz).some(({a,b,w})=>{ const ex=b[0]-a[0], ez=b[1]-a[1], t=Math.min(Math.max(((px-a[0])*ex+(pz-a[1])*ez)/(ex*ex+ez*ez||1),0),1); return Math.hypot(px-a[0]-ex*t,pz-a[1]-ez*t)<w/2-0.5; });
+  for(const k of [block.l+3, block.l-3]){
+    if(Math.abs(k)>5) continue;
+    const spots=[3,block.a,block.a+6,block.a+12].map(d=>[x+fx*d+fz*k, z+fz*d-fx*k]);
+    if(spots.every(([px,pz])=>asphalt(px,pz) && !hitsWall(px,pz,h) && !cars.some(o=>o!==me && Math.hypot(o.car.mesh.position.x-px,o.car.mesh.position.z-pz)<5))) return k;
+  }
+  return null;
+}
+// a knocked car is shoved aside, sits a moment, then eases back to where it was
+function knockTick(dt){
+  for(const c of traffic.live.values()){
+    const m=c.mesh, k=m.userData.knock; if(!k) continue;
+    k.t+=dt;
+    if(k.t<1.6){
+      const x=k.x+k.vx*dt, z=k.z+k.vz*dt, fade=Math.exp(-4*dt);
+      if(Math.hypot(x,z)<6 && !hitsWall(m.position.x+x, m.position.z+z, m.rotation.y)){ k.x=x; k.z=z; k.turn+=k.spin*dt; }
+      k.vx*=fade; k.vz*=fade; k.spin*=fade;
+    } else { const back=Math.exp(-2.5*dt); k.x*=back; k.z*=back; k.turn*=back; }
+    if(c.lag!==undefined && k.t<2.5) c.lag+=dt;
+    if(k.t>2 && Math.hypot(k.x,k.z)<0.05){ delete m.userData.knock; continue; }
+    m.userData.off={x:k.x, z:k.z, r:k.turn};
+    m.position.x+=k.x; m.position.z+=k.z; m.rotation.y+=k.turn;
+  }
+}
+// take last frame's shove off again before anything places the cars
+function unknock(){
+  for(const c of traffic.live.values()){ const m=c.mesh, o=m.userData.off; if(o){ m.position.x-=o.x; m.position.z-=o.z; m.rotation.y-=o.r; delete m.userData.off; } }
 }
 function trafficTick(dt){
   if(!traffic.on || !started){ if(traffic.live.size) clearTraffic(); return; }
   if(!traffic.routes) buildTraffic();
+  unknock();
   const now=Date.now()/1000, near=[];
   for(const r of traffic.routes){
     const [x0,x1,z0,z1]=r.box, R=fly.on ? TRAFFIC_RANGE+250 : TRAFFIC_RANGE;
@@ -4533,7 +4572,7 @@ function trafficTick(dt){
   const people=[[S.x,S.z,S.y]]; for(const o of others.values()){ const p=o.car.position; people.push([p.x,p.z,p.y]); }
   const keep=new Set(), taken=near.filter(n=>n.car).map(n=>n.at);
   for(const n of near){
-    if(!n.car){ if(taken.some(q=>Math.hypot(q.x-n.at.x,q.z-n.at.z)<9)) continue; taken.push(n.at); n.car={mesh:npcMesh(n.kind,n.color), lag:0, held:0}; traffic.live.set(n.key,n.car); }
+    if(!n.car){ if(taken.some(q=>Math.hypot(q.x-n.at.x,q.z-n.at.z)<9)) continue; taken.push(n.at); n.car={mesh:npcMesh(n.kind,n.color), lag:0}; traffic.live.set(n.key,n.car); }
     keep.add(n.key);
   }
   const cars=near.filter(n=>keep.has(n.key));
@@ -4541,18 +4580,35 @@ function trafficTick(dt){
     const c=n.car, {x,z,h}=n.at, y=n.at.y ?? ground(x,z), fx=Math.sin(h), fz=Math.cos(h);
     // someone in the way, driver or parked: wait, then make the time back up once the road is clear
     const reach=n.kind===3 ? 14 : n.r.fast ? 18 : 10;
-    const blocked=people.some(([px,pz,py])=>{ const ahead=(px-x)*fx+(pz-z)*fz; return ahead>0.5 && ahead<reach && Math.abs((px-x)*fz-(pz-z)*fx)<2 && Math.abs(py-y)<3; });
+    // where each driver is from this car: how far ahead, and how far to its left
+    const seen=people.filter(p=>Math.abs(p[2]-y)<3).map(([px,pz])=>({a:(px-x)*fx+(pz-z)*fz, l:(px-x)*fz-(pz-z)*fx}));
+    const block=seen.find(p=>p.a>0.5 && p.a<reach && Math.abs(p.l)<2);
     const gate=train.closed.some(g=>{ const ahead=(g.x-x)*fx+(g.z-z)*fz; return ahead>6 && ahead<14 && Math.abs((g.x-x)*fz-(g.z-z)*fx)<5; });
     c.ease=(c.ease||0)+(follow(n,cars)-(c.ease||0))*Math.min(1,dt*3);
-    if(gate){ c.lag+=dt; c.held=c.lag; }
-    else if(blocked && c.held<8){ c.lag+=dt; c.held+=dt; }
-    else if(!blocked && c.ease>0.02){ c.lag+=dt*c.ease; c.held=c.lag; }
-    else if(!blocked){ c.lag=Math.max(0,c.lag-dt*0.4); c.held=c.lag; }
-    c.mesh.position.set(x, y+0.05, z); c.mesh.rotation.set(-n.at.slope, h, 0);
+    c.side=c.side||0;
+    // every car stops for a driver, however late it already is. After 8 seconds it honks and goes round if there is asphalt for it
+    if(!c.aim && block){
+      c.wait=(c.wait||0)+dt;
+      if(c.wait>8){
+        const way=wayRound(n,cars,block,y);
+        if(!c.honked || way!==null){ c.honked=true; const far=Math.hypot(x-S.x,z-S.z); if(far<120) sfx.horn(0, 1-far/130); }
+        if(way!==null) c.aim=way;
+      }
+    } else if(!block){ c.wait=0; c.honked=false; }
+    if(c.aim && !seen.some(p=>p.a>-7 && p.a<reach && Math.abs(p.l)<2.2)) c.aim=0;        // past them: back into lane
+    const inPath=c.aim && seen.some(p=>p.a>0.5 && p.a<6 && Math.abs(p.l-c.aim)<2);
+    const stop=gate || inPath || (block && !c.aim);
+    if(stop) c.lag+=dt;
+    else if(c.aim) c.lag+=dt*0.6;                                                        // creeping round
+    else if(c.ease>0.02) c.lag+=dt*c.ease;
+    else c.lag=Math.max(0,c.lag-dt*0.4);
+    const step=stop ? 0 : Math.max(-3*dt, Math.min(3*dt, (c.aim||0)-c.side)); c.side+=step;
+    c.mesh.position.set(x+fz*c.side, y+0.05, z-fx*c.side); c.mesh.rotation.set(-n.at.slope, h+Math.atan2(step, dt*5||1), 0);
   }
   visitTick(dt,people,keep);
   parkedTick(keep);
   chaseTick(keep);
+  knockTick(dt);
   for(const [key,c] of traffic.live) if(!keep.has(key)){ c.mesh.removeFromParent(); traffic.live.delete(key); }
 }
 
