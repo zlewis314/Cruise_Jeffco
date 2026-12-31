@@ -15,7 +15,7 @@ const CHAT_LONG = 200;   // only there so one giant paste cannot clog the server
 const BLOCKED_WORD = new RegExp('\\b' + BLOCKED.source + '\\w*', 'gi');
 const cleanChat = (t) => t.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, CHAT_LONG).replace(BLOCKED_WORD, '***');
 
-const CAR = /^\d{1,2}(\.\d{1,2}){5}$/;
+const CAR = /^\d{1,2}(\.\d{1,2}){5,7}$/;
 const OWNER = '24a987dcfb0aa1fd56a73194627daf309d627ab2dc8571742cc8cbf1f00fd611';
 
 export class Room {

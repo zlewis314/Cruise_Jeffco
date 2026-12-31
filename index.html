@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V2.9.1</title>
+<title>Cruise JeffCo V2.9.2</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -127,7 +127,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V2.9.1</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V2.9.2</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -145,10 +145,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V2.9.1</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V2.9.2</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V2.9.1.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V2.9.2.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -1020,6 +1020,265 @@ function mural(g,w,h){
   }
 }
 
+// ---------- Kimmswick: Market Street ----------
+// Buildings are placed by block, not by map coordinate: u=0 is Front St, 1 is 2nd, 2 is 3rd, 3 is 4th.
+// n is metres off the centre of Market, north positive.
+let kimm=null;
+const KIMM_NAMES=/sodie|behold|frenchy|dough ?depot|savannah ?rose|spicery|visitor ?cent/i;
+function placeKimm(rings){
+  const lines=re=>rawMap.elements.filter(e=>WIDTH[e.tags?.highway] && re.test(e.tags.name||'')).map(e=>({line:profiles.get(e.id ?? e)||[], half:WIDTH[e.tags.highway]/2}));
+  const market=lines(/^(west |east |w |e )?market\b/i); if(!market.length) return;
+  const cross=re=>{
+    let best=null, bd=14**2;
+    for(const a of market) for(const p of a.line) for(const b of lines(re)) for(const q of b.line){ const d=(p[0]-q[0])**2+(p[1]-q[1])**2; if(d<bd){ bd=d; best={x:p[0],z:p[1],y:p[2],half:a.half}; } }
+    return best;
+  };
+  const two=cross(/^(south |north |s |n )?(2nd|second)\b/i), three=cross(/^(south |north |s |n )?(3rd|third)\b/i);
+  if(!two || !three) return;
+  const gap=Math.hypot(three.x-two.x,three.z-two.z); if(gap<35 || gap>200) return;
+  const step=(a,b)=>({x:2*a.x-b.x, z:2*a.z-b.z, y:a.y, half:a.half});
+  const P=[cross(/^front\b/i)||step(two,three), two, three, cross(/^(south |north |s |n )?(4th|fourth)\b/i)||step(three,two)];
+  const frame=(u,n)=>{
+    const i=Math.min(Math.max(Math.floor(u),0),2), a=P[i], b=P[i+1], k=u-i, L=Math.hypot(b.x-a.x,b.z-a.z)||1;
+    const tx=(b.x-a.x)/L, tz=(b.z-a.z)/L; let nx=tz, nz=-tx; if(nz>0){ nx=-nx; nz=-nz; }
+    return {x:a.x+(b.x-a.x)*k+nx*n, z:a.z+(b.z-a.z)*k+nz*n, y:a.y+(b.y-a.y)*Math.min(Math.max(k,0),1), tx,tz,nx,nz, half:a.half};
+  };
+  // how far along and off Market a point is
+  const where=(x,z)=>{
+    let best=null;
+    for(let i=0;i<3;i++){
+      const a=P[i], b=P[i+1], dx=b.x-a.x, dz=b.z-a.z, L2=dx*dx+dz*dz||1;
+      let k=((x-a.x)*dx+(z-a.z)*dz)/L2; k=Math.min(Math.max(k, i?0:-0.6), i<2?1:1.6);
+      const px=x-a.x-dx*k, pz=z-a.z-dz*k, d=Math.hypot(px,pz);
+      if(!best || d<best.d){ const f=frame(i+k,0); best={u:i+k, d, n:(px*f.nx+pz*f.nz)}; }
+    }
+    return best;
+  };
+  const claimed=(x,z)=>{ const w=where(x,z); return w.u>-0.3 && w.u<3.45 && w.d<23; };
+  const taken=new Set();
+  for(const r of rings){
+    const c=r.reduce((a,[lat,lon])=>{ const [px,pz]=toXZ(lat,lon); return [a[0]+px/r.length, a[1]+pz/r.length]; },[0,0]);
+    if(claimed(...c)) taken.add(r);
+  }
+  // gravel frontage, level with the street
+  const floor=(x,z)=>{ const w=where(x,z); if(w.u<0.02 || w.u>2.98 || w.d>10) return null; return frame(w.u,0).y; };
+  kimm={P,frame,where,claimed,taken,floor};
+  for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){
+    const w=where(minX+i*STEP, minZ+j*STEP);
+    if(w.u>-0.2 && w.u<3.1 && w.d<30) H[j*NX+i]=Math.min(H[j*NX+i], frame(w.u,0).y-0.35);
+  }
+}
+function buildKimm(){
+  if(!kimm) return;
+  const {frame,where}=kimm, C=col;
+  const WHITE_=C(0xf1efe9), CREAM=C(0xe8dcb4), GLASS=C(0x2c3e52), BRICK=C(0x9a4c3a), BLACK=C(0x1c1d20), WOOD=C(0x7a5434), GREY=C(0x8a8f94), DARK=C(0x37383c), GRAVEL=C(0xb3ab9c), GREEN=C(0x3f6e40), RED=C(0xb3272f), NAVY=C(0x23346b), WALK=C(0xbdb9ae);
+  // a spot with its own directions: a runs along the street (westward), b runs toward the street
+  const spot=(u,n)=>{
+    const f=frame(u,n), s=n>=0?1:-1, fx=-f.nx*s, fz=-f.nz*s, y=Math.max(ground(f.x,f.z), f.y-0.3);
+    const xz=(a,b)=>[f.x+f.tx*a+fx*b, f.z+f.tz*a+fz*b];
+    const slab=(a,b,h,w,tall,d,color)=>{ const [x,z]=xz(a,b); box(x,y+h,z,Math.atan2(f.tx,f.tz),d,tall,w,color); };
+    const pt=(a,b,h)=>{ const [x,z]=xz(a,b); return [x,y+h,z]; };
+    const quad=(p,q,r,t,color)=>{ tri(p,q,r,color); tri(p,r,t,color); tri(p,r,q,color); tri(p,t,r,color); };
+    const put=(a,b,h,w,tall,paint)=>{ const [x,z]=xz(a,b); sign(x,y+h,z,Math.atan2(fx,fz),w,tall,paint); };
+    const solid=(w,d,h,a=0,b=0)=>{
+      const c=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>xz(a+i*w/2,b+j*d/2));
+      c.forEach((p,i)=>{ const q=c[(i+1)%4]; wallHash.add([p[0],p[1],q[0],q[1],y-1,y+h], Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1])); });
+      const [x,z]=xz(a,b); footprints.push({x,z,r:Math.sqrt(w*d)/2,top:y+h});
+    };
+    return {y,slab,pt,quad,put,solid,xz,s};
+  };
+  // a building whose front sits `set` metres back from the edge of Market
+  const lot=(u,side,w,d,set)=>{ const half=frame(u,0).half; return spot(u, side*(half+set+d/2)); };
+  // ridge along the street
+  const roofAlong=(g,w,d,h,rise,color,end,over=0.45)=>{
+    const a=w/2+over, b=d/2+over;
+    g.quad(g.pt(-a,b,h),g.pt(a,b,h),g.pt(a,0,h+rise),g.pt(-a,0,h+rise),color); g.quad(g.pt(-a,-b,h),g.pt(a,-b,h),g.pt(a,0,h+rise),g.pt(-a,0,h+rise),color);
+    for(const s of [-w/2,w/2]) g.quad(g.pt(s,-d/2,h),g.pt(s,d/2,h),g.pt(s,0,h+rise),g.pt(s,0,h+rise),end);
+  };
+  // gable end toward the street
+  const roofFront=(g,w,d,h,rise,color,end,over=0.45)=>{
+    const a=w/2+over, b=d/2+over;
+    g.quad(g.pt(-a,-b,h),g.pt(-a,b,h),g.pt(0,b,h+rise),g.pt(0,-b,h+rise),color); g.quad(g.pt(a,-b,h),g.pt(a,b,h),g.pt(0,b,h+rise),g.pt(0,-b,h+rise),color);
+    for(const s of [-d/2,d/2]) g.quad(g.pt(-w/2,s,h),g.pt(w/2,s,h),g.pt(0,s,h+rise),g.pt(0,s,h+rise),end);
+  };
+  const body=(g,w,d,h,color)=>{ g.slab(0,0,-1.6,w,h+1.6,d,color); g.solid(w,d,h); };
+  const siding=(g,w,d,h,color)=>{ for(let v=0.5;v<h-0.2;v+=0.42) g.slab(0,d/2+0.01,v,w,0.035,0.02,color); };
+  const window_=(g,a,b,v,w,h,frameC,shutter)=>{
+    g.slab(a,b+0.04,v-0.08,w+0.2,h+0.16,0.08,frameC); g.slab(a,b+0.09,v,w,h,0.06,GLASS);
+    g.slab(a,b+0.13,v,0.06,h,0.03,frameC); g.slab(a,b+0.13,v+h/2,w,0.06,0.03,frameC);
+    if(shutter) for(const s of [-1,1]) g.slab(a+s*(w/2+0.36),b+0.07,v-0.04,0.46,h+0.08,0.08,shutter);
+  };
+  const windows=(g,d,list,v,w,h,frameC,shutter)=>{ for(const a of list) window_(g,a,d/2,v,w,h,frameC,shutter); };
+  const door=(g,a,d,color,trim=WHITE_)=>{ g.slab(a,d/2+0.05,0,1.3,2.45,0.09,trim); g.slab(a,d/2+0.11,0,1.05,2.3,0.07,color); };
+  const porch=(g,a0,a1,d,deep,h,roof,post=WHITE_,rail=true)=>{
+    const front=d/2+deep, mid=(a0+a1)/2, w=a1-a0;
+    g.slab(mid,d/2+deep/2,-0.2,w,0.35,deep,WOOD);
+    g.quad(g.pt(a0-0.2,d/2,h+0.55),g.pt(a1+0.2,d/2,h+0.55),g.pt(a1+0.2,front+0.35,h),g.pt(a0-0.2,front+0.35,h),roof);
+    const posts_=Math.max(2,Math.round(w/3)+1);
+    for(let k=0;k<posts_;k++) g.slab(a0+0.1+k*(w-0.2)/(posts_-1),front-0.1,0,0.17,h,0.17,post);
+    if(rail) for(const [p,q] of [[a0,mid-0.9],[mid+0.9,a1]]) if(q>p+0.4){ g.slab((p+q)/2,front-0.1,0.95,q-p,0.09,0.09,post); for(let a=p+0.2;a<q;a+=0.3) g.slab(a,front-0.1,0.15,0.06,0.8,0.06,post); }
+  };
+  const awning=(g,w,d,v,out,colors,a=0)=>{
+    const n=Math.max(1,Math.round(w/0.55));
+    for(let k=0;k<n;k++){ const p=a-w/2+k*w/n, q=p+w/n, c=colors[k%colors.length]; g.quad(g.pt(p,d/2+0.1,v+0.65),g.pt(q,d/2+0.1,v+0.65),g.pt(q,d/2+out,v),g.pt(p,d/2+out,v),c); g.slab((p+q)/2,d/2+out,v-0.22,w/n,0.22,0.05,c); }
+  };
+  const chimney=(g,a,b,h,color=BRICK)=>{ g.slab(a,b,h-1,0.7,2,0.7,color); g.slab(a,b,h+1,0.85,0.15,0.85,DARK); };
+  const bunting=(g,a,b,v)=>{ for(const [dx,w,c] of [[0,1.1,RED],[0,0.72,WHITE_],[0,0.38,NAVY]]){ g.slab(a+dx,b+0.14+(1.2-w)*0.02,v+(1.1-w)*0.22,w,w*0.34,0.05,c); g.slab(a+dx,b+0.14+(1.2-w)*0.02,v+(1.1-w)*0.22-w*0.14,w*0.55,w*0.16,0.05,c); } };
+  const bench=(g,a,b,color=BLACK)=>{ g.slab(a,b,0.45,1.5,0.09,0.5,color); g.slab(a,b-0.24,0.55,1.5,0.5,0.07,color); for(const s of [-0.65,0.65]) g.slab(a+s,b,0,0.09,0.45,0.45,color); };
+  const table=(g,a,b,color=WHITE_)=>{ g.slab(a,b,0.72,0.7,0.06,0.7,color); g.slab(a,b,0,0.07,0.72,0.07,DARK); for(const s of [-0.65,0.65]){ g.slab(a+s,b,0.45,0.4,0.06,0.4,color); g.slab(a+s*1.3,b,0.5,0.06,0.45,0.4,color); g.slab(a+s,b,0,0.05,0.45,0.05,DARK); } };
+  const planter=(g,a,b,k=0)=>{ g.slab(a,b,0,0.55,0.45,0.55,C(0x6e5136)); const c=[0xd83a55,0xf4f0e8,0xe9719c,0xf2c230][k%4]; g.slab(a,b,0.45,0.6,0.22,0.6,GREEN); for(const s of [-0.17,0.17]) g.slab(a+s,b+s*0.5,0.64,0.2,0.2,0.2,C(c)); };
+  const picket=(g,a0,a1,b,lamps)=>{
+    for(let a=a0;a<=a1;a+=0.28) g.slab(a,b,0,0.11,0.95,0.06,WHITE_);
+    for(const v of [0.25,0.7]) g.slab((a0+a1)/2,b,v,a1-a0,0.08,0.05,WHITE_);
+    for(let a=a0;a<=a1+0.1;a+=lamps||99){ g.slab(a,b,0,0.14,1.5,0.14,BLACK); g.slab(a,b,1.5,0.24,0.26,0.24,C(0xf2e2a8)); }
+  };
+  const can=(g,a,b,color=C(0x2f6b42))=>{ g.slab(a,b,0,0.65,1.05,0.7,color); g.slab(a,b,1.05,0.72,0.1,0.78,color); };
+  const tree=(u,n,h,r)=>{ const g=spot(u,n); g.slab(0,0,-0.5,0.55,h*0.55,0.55,C(0x5b432e)); for(const [a,b,v,k,c] of [[0,0,0.42,2,0x3c6b38],[r*0.55,0.3,0.5,1.35,0x477a3f],[-r*0.55,-0.4,0.52,1.4,0x416f39],[0.2,0.2,0.7,1.45,0x4d8244]]) g.slab(a,b,h*v,r*k,r*k*0.55,r*k,C(c)); g.solid(0.6,0.6,3); };
+  const gravel=(u0,u1,n0,n1,color,lift=-0.03)=>{
+    const steps=Math.max(1,Math.ceil((u1-u0)*10));
+    for(let i=0;i<steps;i++){
+      const p=u0+(u1-u0)*i/steps, q=u0+(u1-u0)*(i+1)/steps;
+      const v=(u,n)=>{ const f=frame(u,n); return [f.x,f.y+lift,f.z]; };
+      tri(v(p,n0),v(q,n0),v(q,n1),color); tri(v(p,n0),v(q,n1),v(p,n1),color); tri(v(p,n0),v(q,n1),v(q,n0),color); tri(v(p,n0),v(p,n1),v(q,n1),color);
+    }
+  };
+  // shoulders between the pavement and the fronts, broken at the cross streets
+  for(const [p,q] of [[0.07,0.93],[1.07,1.93],[2.07,2.93]]) for(const s of [1,-1]){ const half=frame(p,0).half; gravel(p,q,s*half,s*(half+5.5),GRAVEL); }
+
+  // ----- north side, Front St to 2nd -----
+  { const g=lot(-0.2,1,7,7,3); body(g,7,7,3.2,WHITE_); roofFront(g,7,7,3.2,1.8,C(0x4f6f7c),WHITE_); door(g,-1,7,RED); windows(g,7,[1.6],1,1.3,1.2,WHITE_); }
+  { const g=lot(0.19,1,11,13,0.8), red=C(0x93432f); body(g,11,13,8,red); g.slab(0,0,-1.6,11.1,2.5,13.1,C(0x9b968c)); roofAlong(g,11,13,8,3.2,DARK,red,0.25);
+    for(const v of [1.4,4.9]) windows(g,13,[-3.8,-1.3,1.3,3.8],v,0.9,1.9,WHITE_); for(const a of [-2.6,2.6]){ g.slab(a,4.4,8.6,1.3,1.5,1.6,red); window_(g,a,5.2,8.9,0.7,0.9,WHITE_); g.slab(a,4.4,10.1,1.6,0.2,1.9,DARK); }
+    for(const a of [-5,5]) chimney(g,a,0,11.2); }
+  // Behold Coffee: olive board and batten, metal roof, copper awnings
+  { const g=lot(0.42,1,14,10,1.4), olive=C(0x8b8f57), copper=C(0xa8603a); body(g,14,10,3.7,olive);
+    for(let a=-6.8;a<=6.8;a+=0.6) g.slab(a,5.02,0,0.07,3.7,0.04,C(0x777b47));
+    roofAlong(g,14,10,3.7,2,GREY,olive); g.slab(0.5,0,4.6,8,1.6,3.4,olive); g.slab(0.5,0,6.2,8.6,0.15,4,GREY);
+    for(const a of [3.8,-1.6]){ g.slab(a,5.45,0,1.9,3,0.9,C(0xe4ded0)); windows(g,11.8,[a],0.8,1.3,1.9,C(0xe4ded0)); awning(g,2.3,11.8,3,0.9,[copper],a); }
+    door(g,-4.4,10,C(0xe4ded0)); awning(g,1.9,10,2.7,1,[copper],-4.4); windows(g,10,[1.1],0.9,1.9,1.8,C(0xe4ded0)); windows(g,10,[-6.1],1.4,0.9,1,WHITE_);
+    for(const a of [5.9,0.6,-2.9,-6]) table(g,a,6.4);
+    g.put(6.4,5.2,3.3,1.9,0.8,words('BEHOLD\nCOFFEE','#f4f0e4','#2b2b2b')); }
+  // 111 Market: tan two-storey under a striped awning
+  { const g=lot(0.62,1,10,9,2.2), tan=C(0xb59a70); body(g,10,9,6,tan); siding(g,10,9,6,C(0xa18860)); roofAlong(g,10,9,6,2.4,C(0x6b4a38),tan);
+    windows(g,9,[-2.8,2.8],3.9,1.1,1.5,WHITE_,WHITE_); windows(g,9,[-3.2,3.2],0.8,1,1.5,WHITE_,WHITE_); door(g,0,9,WHITE_,C(0xd8d2c4));
+    awning(g,10.2,9,2.55,1.7,[BLACK,C(0xd9c28f)]); g.put(0,6.24,2.34,3.2,0.34,words('111 Market St.',null,'#ffffff','italic 700'));
+    g.slab(0,5,0,2.4,0.3,1,WALK); g.put(3.9,4.7,0.1,0.55,2.2,words('W\nE\nL\nC\nO\nM\nE','#f4f2ea','#222222')); for(const [a,k] of [[-4.2,0],[-2.2,1],[1.9,2]]) planter(g,a,5.3,k);
+    g.slab(0,5.6,-0.05,10,0.1,2.2,C(0xa4533d)); }
+  // Sodie Specialty Drinks, 113 Market: the little walk-up stand beside 111
+  { const g=lot(0.725,1,3.4,3,2.6), orange=C(0xe8732c); body(g,3.4,3,2.7,WHITE_); roofFront(g,3.4,3,2.7,0.9,BLACK,WHITE_,0.25);
+    window_(g,0,1.5,0.95,1.5,1,BLACK); g.slab(0,1.75,0.85,1.9,0.1,0.4,WOOD); awning(g,2.2,3,2.05,0.6,[orange,WHITE_]);
+    g.put(0,2.2,3,2.6,0.8,words('SODIE\nSPECIALTY DRINKS','#1c1d20','#ffffff','900')); planter(g,-1.4,2.1,1); }
+  { const g=lot(0.755,1,1,1,1); picket(g,-4.5,4.5,0); can(g,-1,1.1); }
+  tree(0.745, frame(0.7,0).half+7, 12, 3.4);
+  // Frenchy's: red clapboard, false front, blue awning
+  { const g=lot(0.87,1,11,11,1.3), red=C(0xb8382f), blue=C(0x1f3f86); body(g,11,11,4.1,red); siding(g,11,11,4.1,C(0xa0302a));
+    g.slab(0,5.35,4.1,11.1,0.9,0.35,red); g.slab(0,5.4,5,11.3,0.18,0.45,WHITE_); g.slab(1.2,5.35,5.1,3.2,0.7,0.35,red); g.slab(1.2,5.4,5.8,3.4,0.15,0.45,WHITE_); g.slab(0,5.56,4.15,10.8,0.1,0.05,WHITE_); g.slab(0,-0.3,4.1,11.2,0.2,10.6,GREY);
+    for(const a of [-5.45,5.45]) g.slab(a,5.52,0,0.18,5,0.08,WHITE_);
+    windows(g,11,[2.9],0.9,3.2,1.6,WHITE_); windows(g,11,[-1.5],0.9,2.2,1.6,WHITE_); door(g,0.4,11,C(0x23262b)); windows(g,11,[-4],1,0.9,1.5,WHITE_);
+    awning(g,8.6,11,2.75,1.2,[blue],1); g.put(2.9,5.66,1.6,2.6,1.3,words("Frenchy's\nCAFÉ & CRÊPERIE",null,'#f3d58a','italic 800'));
+    bench(g,3.4,6.1); bench(g,-2.8,6.1); g.slab(0.4,6,0,2,0.3,1,WALK); for(let a=-4.8;a<=-0.8;a+=1.3) g.slab(a,6.6,0,0.07,1,0.07,GREY); g.slab(-2.8,6.6,1,4.2,0.07,0.07,GREY); }
+
+  // ----- north side, 2nd to 4th -----
+  { const g=lot(1.2,1,9,11,2.6), brick=C(0x9b4531), shut=C(0x41614a); body(g,9,11,7.6,brick); roofAlong(g,9,11,7.6,2.8,DARK,brick,0.2);
+    for(const a of [-4.2,4.2]) chimney(g,a,0,10);
+    windows(g,11,[-2.7,0,2.7],4.3,0.85,2,WHITE_,shut); windows(g,11,[-2.7,0],0.7,0.85,2,WHITE_,shut); door(g,2.8,11,C(0x4a2f24),BRICK);
+    g.slab(0,6,3.9,3,0.14,1,WHITE_); g.slab(0,6.45,4.95,3,0.07,0.07,BLACK); for(let a=-1.45;a<=1.45;a+=0.24) g.slab(a,6.45,4,0.04,0.95,0.04,BLACK);
+    g.slab(0,3,8.5,1.6,1.6,1.4,C(0xc3ccd4)); window_(g,0,3.7,8.8,0.7,0.9,WHITE_); g.slab(0,3,10.1,1.9,0.15,1.7,DARK);
+    g.slab(0,7.3,0.9,9,0.06,0.06,BLACK); for(let a=-4.4;a<=4.4;a+=0.3) g.slab(a,7.3,0,0.05,1,0.05,BLACK); table(g,-2,6.4,DARK); }
+  // Savannah Rose: butter yellow with black shutters and a small porch
+  { const g=lot(1.38,1,12,9,1.8), butter=C(0xefe2a9); body(g,12,9,5.6,butter); siding(g,12,9,5.6,C(0xd9cc92)); roofAlong(g,12,9,5.6,2.6,GREY,butter);
+    windows(g,9,[-3.6,3.2],3.8,1.1,1.1,WHITE_,BLACK); windows(g,9,[4.4,2.4,-2.6,-4.6],0.8,0.9,1.7,WHITE_); door(g,0,9,C(0x3b2c28));
+    porch(g,-1.5,1.5,9,1.5,2.7,GREY); g.put(0,6.15,1.9,0.9,0.9,words('Savannah\nRose','#f4f0e8','#2f3b57','italic 700')); for(const a of [-4.5,-2.5,2.4,4.4]){ g.slab(a,4.65,0.6,1.1,0.22,0.25,WOOD); g.slab(a,4.65,0.8,0.9,0.18,0.2,RED); } }
+  // the Spicery: long building, red metal roof
+  { const g=lot(1.6,1,9,14,3), tan=C(0xc9b594); body(g,9,14,3.8,tan); roofFront(g,9,14,3.8,2.2,C(0xa13b30),tan);
+    door(g,-1.6,14,C(0x4a2f24)); windows(g,14,[1.8,3.4],1,1,1.3,WHITE_); porch(g,-4.3,0.6,14,1.6,2.7,C(0xa13b30),WOOD);
+    g.put(2,7.15,2.75,3.6,0.7,words('The Spicery','#7a2b24','#f4e9c8','italic 800')); }
+  // fresh fudge: white gable end with a metal porch roof
+  { const g=lot(1.83,1,10,11,2.4); body(g,10,11,3.6,WHITE_); siding(g,10,11,3.6,C(0xd6d4cd)); roofFront(g,10,11,3.6,2.6,GREY,WHITE_,0.55);
+    g.slab(0,5.56,4.5,0.8,0.8,0.06,C(0x9a9a9a)); for(const v of [4.65,4.9,5.15]) g.slab(0,5.6,v,0.7,0.07,0.05,DARK);
+    door(g,2.6,11,RED); windows(g,11,[0,-2.8],0.9,1.1,1.5,WHITE_); porch(g,-5,5,11,1.9,2.6,GREY,WHITE_,false);
+    g.put(2.4,7.55,1.95,2.9,0.6,words('FRESH MADE\nFUDGE','#f4f0e8','#b3272f')); g.put(-4.2,7.5,1.5,0.7,1.6,words('O\nP\nE\nN','#23346b','#f2c230'));
+    bench(g,-1.6,6.2,C(0x6b3b2c)); for(const [a,k] of [[4.3,0],[1,2],[-3.6,1]]) planter(g,a,6.6,k); }
+  // festival tents on the big lawn
+  for(const [u,n,c] of [[2.2,13,0xf4f4f2],[2.34,16,0xf4f4f2],[2.46,13,0x6a3fa0],[2.58,17,0x6a3fa0],[2.3,24,0xf4f4f2],[2.55,25,0xf4f4f2]]){
+    const g=spot(u,n), color=C(c);
+    for(const a of [-1.6,1.6]) for(const b of [-1.6,1.6]) g.slab(a,b,0,0.09,2.2,0.09,GREY);
+    for(const b of [-1.6,1.6]) g.slab(0,b,1.95,3.4,0.35,0.06,color); for(const a of [-1.6,1.6]) g.slab(a,0,1.95,0.06,0.35,3.4,color);
+    for(const [p,q] of [[[-1.75,-1.75],[1.75,-1.75]],[[1.75,-1.75],[1.75,1.75]],[[1.75,1.75],[-1.75,1.75]],[[-1.75,1.75],[-1.75,-1.75]]]) g.quad(g.pt(p[0],p[1],2.3),g.pt(q[0],q[1],2.3),g.pt(0,0,3.6),g.pt(0,0,3.6),color);
+  }
+  // long cream house with a deep porch, near 4th
+  { const g=lot(2.82,1,15,10,2.2), cream=C(0xe3d8ae); body(g,15,10,6,cream); siding(g,15,10,6,C(0xcfc49a)); roofAlong(g,15,10,6,2.4,C(0x6e5a4e),cream);
+    windows(g,10,[-6,-3.5,-1,1.5,4,6.3],3.9,0.9,1.5,WHITE_); windows(g,10,[-5.6,-3.4],0.8,0.9,1.6,WHITE_); windows(g,10,[2.2,4.4],0.7,1.9,2,WOOD); door(g,0.3,10,C(0x4a2f24),WOOD);
+    porch(g,-1.5,7.4,10,2,2.9,C(0x6e5a4e),WOOD); for(const a of [-7,-5,-3]){ g.slab(a,6,0,1.4,0.8,1,GREEN); g.slab(a+0.3,6.2,0.8,0.8,0.6,0.7,C(0x5a7d3c)); } }
+
+  // ----- south side, Front St to 2nd -----
+  { const g=lot(0.17,-1,8,12,2.6), blue=C(0x48587c), maroon=C(0x7a2f34); body(g,8,12,5.8,blue); siding(g,8,12,5.8,C(0x3d4b6b)); roofFront(g,8,12,5.8,2.8,maroon,blue);
+    windows(g,12,[-2.2,0,2.2],4,0.8,1.1,WHITE_); windows(g,12,[-2],0.9,1,1.4,WHITE_); door(g,1.6,12,WHITE_); chimney(g,1.5,-2,8.2); }
+  { const g=lot(0.27,-1,6,8,4), blue=C(0x3b476b); body(g,6,8,3,blue); roofFront(g,6,8,3,1,C(0x8a3a3f),blue,0.3); bench(g,0,4.6,WOOD); g.slab(-4,4.8,0,1.8,1.2,1.2,C(0x2e5d43)); }
+  // the old red barn
+  { const g=lot(0.42,-1,6,7,3.5), barn=C(0x9c4a3a); body(g,6,7,4.8,barn); roofFront(g,6,7,4.8,1.9,C(0x55483f),barn);
+    for(let a=-2.8;a<=2.8;a+=0.45) g.slab(a,3.52,0,0.05,4.8,0.03,C(0x7a382c)); g.slab(0,3.54,2.75,6,0.12,0.05,C(0x6e3226)); g.slab(0,3.54,0,0.07,2.75,0.05,BLACK); window_(g,0,3.5,5,0.8,0.7,WOOD); }
+  // 114 Market: white board and batten, black roof, picket fence with lanterns
+  { const g=lot(0.63,-1,13,9,5.5); body(g,13,9,3.1,WHITE_); for(let a=-6.3;a<=6.3;a+=0.55) g.slab(a,4.52,0,0.05,3.1,0.03,C(0xd2d0c8)); roofAlong(g,13,9,3.1,2.1,DARK,WHITE_);
+    door(g,0.4,9,BLACK,BLACK); windows(g,9,[-2.5],1,1.9,1.4,BLACK,BLACK); windows(g,9,[3.6],1.1,0.8,1.2,BLACK,BLACK);
+    // gabled porch at the east end
+    for(const a of [-6.3,-3]) g.slab(a,7.6,0,0.2,2.8,0.2,WHITE_);
+    g.quad(g.pt(-6.8,4.5,2.8),g.pt(-6.8,7.9,2.8),g.pt(-4.65,7.9,4.2),g.pt(-4.65,4.5,4.2),DARK); g.quad(g.pt(-2.5,4.5,2.8),g.pt(-2.5,7.9,2.8),g.pt(-4.65,7.9,4.2),g.pt(-4.65,4.5,4.2),DARK); g.quad(g.pt(-6.6,7.7,2.8),g.pt(-2.7,7.7,2.8),g.pt(-4.65,7.7,4),g.pt(-4.65,7.7,4),WHITE_);
+    door(g,-4.2,9,WHITE_,BLACK); g.put(2.6,4.66,1.8,0.7,0.7,words('114','#f4f0e8','#b3272f'));
+    picket(g,-2,2.4,7.8,2.2); picket(g,3.4,6.5,7.8,1.55); bench(g,0.4,8.6); bench(g,4.9,8.6); table(g,-5,6,DARK); }
+  // brick corner shop with the rounded corner and glass block
+  { const g=lot(0.855,-1,11,10,1.6), brick=C(0x9c4a36); g.slab(-1,0,-1.6,9,6,10,brick); g.slab(4.5,-1,-1.6,2,6,8,brick); g.solid(11,10,4.4);
+    for(const [a,b,w,d] of [[3.9,4,1.2,2],[4.65,3.5,0.7,1.6],[5.1,2.8,0.4,1.2]]) g.slab(a,b,-1.6,w,6,d,brick);
+    g.slab(-1,0,4.4,9.2,0.18,10.2,C(0x7c3a2b)); g.slab(4.3,-0.8,4.4,2.2,0.18,8.2,C(0x7c3a2b));
+    for(let r=0;r<6;r++) for(let k=0;k<5;k++) g.slab(2.2+k*0.4,5.05,0.9+r*0.38,0.34,0.32,0.1,C((r+k)%2?0xb8ccd2:0xa3bac2));
+    door(g,-2.3,10,C(0x4a2f24),WHITE_); windows(g,10,[0.2],1,1.2,1.7,WHITE_,C(0xbfc3c6)); windows(g,10,[-4.6],1,0.9,1.7,WHITE_,C(0xbfc3c6));
+    for(const a of [-4.4,-2.4,-0.4,1.6,3.4]) bunting(g,a,5,3.85);
+    for(const [a,k] of [[4.6,0],[5.5,1],[1,2],[-3.6,3]]) planter(g,a,5.7,k); bench(g,-5,7.2,GREY); g.slab(-2,-7,-0.6,6,3.6,4,WHITE_); can(g,-7,5.6); }
+
+  // ----- south side, 2nd to 4th -----
+  // the public lot, with its two trees and bumper blocks
+  { const half=frame(1.3,0).half; gravel(1.09,1.55,-(half+9),-46,C(0x4a4c50),-0.01);
+    for(let u=1.12;u<1.54;u+=0.033) for(const n of [-16,-30]){ const g=spot(u,n); g.slab(0,0,0,1.8,0.18,0.3,C(0xb9b7b0)); }
+    const g=spot(1.4,-(half+8)); g.slab(0,0,0,0.8,1.1,0.1,WHITE_); }
+  tree(1.14,-9,9,2.8); tree(1.22,-10,11,3.2);
+  // patio with umbrellas and the little white gable beside the Dough Depot
+  { const g=lot(1.63,-1,7,9,6); body(g,7,9,3.2,WHITE_); roofFront(g,7,9,3.2,2,GREY,WHITE_); door(g,0,9,GREEN); windows(g,9,[-2,2],1,1,1.2,WHITE_); }
+  { const g=spot(1.71,-9.5); for(const [a,b] of [[-2,-1],[1,1],[3,-2],[-3,2]]){ table(g,a,b,DARK); g.slab(a,b,0.7,0.07,1.6,0.07,DARK); g.slab(a,b,2.2,1.7,0.18,1.7,C(0x2e3f5c)); g.slab(a,b,2.38,0.9,0.18,0.9,C(0x2e3f5c)); } picket(g,-4,4.5,4.2); }
+  // Dough Depot: two-storey brick, green metal roof and awning
+  { const g=lot(1.84,-1,13,10,3.6), brick=C(0xa5503a), darkb=C(0x8f4532), green=C(0x3f6152); g.slab(-3,0,-1.6,7,7.9,10,brick); g.slab(3.5,0,-1.6,6,7.2,10,darkb); g.solid(13,10,6.3);
+    roofAlong(g,13,10,6.3,2.4,C(0x55806c),brick); for(const a of [-6,0.6]) chimney(g,a,-0.5,8.4);
+    windows(g,10,[-4.6,-1.6,2.4,4.9],3.7,1,1.7,WHITE_); windows(g,10,[-5,-1.4],0.8,1.1,1.6,WHITE_); door(g,-3.2,10,RED,WHITE_); windows(g,10,[3],0.8,2.2,1.6,WHITE_); door(g,5,10,C(0x4a2f24),WHITE_);
+    awning(g,6,10,2.6,1.5,[green],3.6); g.put(3.6,6.55,2.62,3.4,0.55,words('DOUGH DEPOT CAFÉ','#3f6152','#f4e9c8')); for(const a of [-5.6,-4.2,-1.8]) table(g,a,6.4,C(0x8f3a30)); g.slab(1.2,5.6,0,1.3,1,1,GREEN); }
+  // Kimmswick visitor center
+  { const g=lot(2.34,-1,12,8,4.2), cream=C(0xe9e4cf), shut=C(0x4f7a4a); body(g,12,8,3.1,cream); siding(g,12,8,3.1,C(0xd3ceba)); roofAlong(g,12,8,3.1,2.2,GREY,cream);
+    windows(g,8,[-4.6,4],0.9,1,1.4,WHITE_,shut);
+    g.slab(-1.2,4.5,0,4,3,1,cream); g.quad(g.pt(-3.5,3,3),g.pt(-3.5,5.4,3),g.pt(-1.2,5.4,4.5),g.pt(-1.2,3,4.5),GREY); g.quad(g.pt(1.1,3,3),g.pt(1.1,5.4,3),g.pt(-1.2,5.4,4.5),g.pt(-1.2,3,4.5),GREY); g.quad(g.pt(-3.3,5.02,3),g.pt(0.9,5.02,3),g.pt(-1.2,5.02,4.3),g.pt(-1.2,5.02,4.3),cream);
+    door(g,-1.2,10,shut); windows(g,10,[0.2],1,0.7,1.3,WHITE_); bunting(g,-2.6,5,0.8); bunting(g,0.4,5,0.8);
+    g.put(-1.2,5.22,2.45,1.8,0.55,words('Fresh\nFudge!','#f4f0e8','#b3272f','italic 800')); g.put(3,4.12,1.2,1.6,1.9,words('KIMMSWICK\nVISITOR\nCENTER','#efe9d2','#2f4a33'));
+    bench(g,0.5,6.8,C(0x7fae4e)); planter(g,3.6,7,0); planter(g,4.8,6.8,1); can(g,6.5,7.2,C(0x565b57)); g.slab(-4.4,6,0,0.09,4.4,0.09,GREY); g.slab(-4.85,6,3.5,0.85,0.55,0.04,RED); g.slab(-4.65,6.03,3.78,0.4,0.27,0.04,NAVY); }
+  // the yellow house with red trim
+  { const g=lot(2.55,-1,11,8,4), ochre=C(0xd9a94a), red=C(0x8f3a2c); body(g,11,8,3.3,ochre); siding(g,11,8,3.3,C(0xc4953d)); roofAlong(g,11,8,3.3,2,DARK,ochre);
+    roofFront(spot(2.55,-(frame(2.55,0).half+6)),4.5,4,3.3,1.8,DARK,ochre); windows(g,8,[-4,-1.6,3.6],0.9,1.1,1.3,red,null); door(g,1.2,8,GREEN,red); for(const a of [-5.5,5.5]) g.slab(a,4.04,0,0.2,3.3,0.08,red); picket(g,-5,-0.5,6); }
+  // blue-grey house dressed in bunting
+  { const g=lot(2.735,-1,8,10,3), navy=C(0x59627a); body(g,8,10,3.3,navy); siding(g,8,10,3.3,C(0x4b546a)); roofFront(g,8,10,3.3,2.4,DARK,navy);
+    door(g,1,10,WHITE_); windows(g,10,[-2.2,2.8],0.9,0.9,1.3,WHITE_,WHITE_); porch(g,-4,4,10,1.8,2.6,DARK); for(const a of [-3,-1,2.6]) bunting(g,a,6.7,0.75); chimney(g,4.1,-1,4.6); }
+  // 326 Market: cream cottage, metal roof, porch
+  { const g=lot(2.89,-1,8.5,8,4.2), cream=C(0xece2ba); body(g,8.5,8,3,cream); siding(g,8.5,8,3,C(0xd6cca4)); roofAlong(g,8.5,8,3,2.4,GREY,cream);
+    door(g,0.4,8,C(0x3a2a22)); windows(g,8,[-2.6,2.2],0.9,0.9,1.4,WHITE_); porch(g,-4,3.6,8,1.6,2.5,GREY); g.slab(0.4,6.1,-0.2,3,0.3,1,WALK); g.slab(0.4,6.8,-0.3,2.4,0.3,0.6,WALK); g.put(-0.35,4.2,1.5,0.35,0.9,words('3\n2\n6',null,'#222222')); }
+  // west of 4th: the hillside with the timber frame, the pavilion and the blue roof
+  { const g=spot(3.24,-17); for(const a of [-3,-1,1,3]) for(const b of [-2,2]) g.slab(a,b,0,0.22,2.8,0.22,WOOD); for(const b of [-2,2]){ g.slab(0,b,1.4,6.2,0.18,0.18,WOOD); g.slab(0,b,2.8,6.2,0.22,0.22,WOOD); } for(const a of [-2,0,2]) g.slab(a,-2,0,1.7,2.8,0.08,C(0xd9cfb8)); g.solid(6.4,4.4,3); }
+  { const g=spot(3.42,-16); for(const a of [-3,3]) for(const b of [-2,2]) g.slab(a,b,0,0.25,2.6,0.25,WOOD); roofAlong(g,6.4,4.4,2.6,1.3,C(0x7d6a55),WOOD,0.5); g.solid(6.4,4.4,3); }
+  { const g=spot(3.34,-36); g.slab(0,0,-1.5,17,2.7,13,C(0x5f8a45)); g.slab(0,0,1.2,11,5,8,WHITE_); g.solid(17,13,6);
+    for(let a=-5;a<=5;a+=2){ g.slab(a,4.04,2,0.9,1.2,0.06,GLASS); g.slab(a,4.04,4.4,0.9,1.2,0.06,GLASS); }
+    const blue=C(0x2f5da8); g.quad(g.pt(-5.9,4.5,6.2),g.pt(5.9,4.5,6.2),g.pt(5.9,0,8.8),g.pt(-5.9,0,8.8),blue); g.quad(g.pt(-5.9,-4.5,6.2),g.pt(5.9,-4.5,6.2),g.pt(5.9,0,8.8),g.pt(-5.9,0,8.8),blue); for(const a of [-5.5,5.5]) g.quad(g.pt(a,-4,6.2),g.pt(a,4,6.2),g.pt(a,0,8.6),g.pt(a,0,8.6),WHITE_);
+    for(const a of [-3,3]){ g.slab(a,2.6,6.6,1.3,1.3,1.4,WHITE_); g.slab(a,3.32,6.85,0.6,0.7,0.04,GLASS); g.slab(a,2.6,7.9,1.6,0.2,1.7,blue); } }
+
+  // old-style lanterns, and the utility line down the south side
+  for(const [u,s] of [[0.3,1],[0.93,-1],[1.48,1],[2.12,1],[2.66,-1],[2.96,1]]){ const g=spot(u,s*(frame(u,0).half+0.7)); g.slab(0,0,0,0.3,0.4,0.3,BLACK); g.slab(0,0,0.4,0.13,3.4,0.13,BLACK); g.slab(0,0,3.8,0.38,0.45,0.38,C(0xf2e2a8)); g.slab(0,0,4.25,0.5,0.12,0.5,BLACK); const [x,z]=g.xz(0,0); bulbs.push(x,g.y+4,z); g.solid(0.3,0.3,3); }
+  { let last=null; for(const u of [0.1,0.5,0.93,1.5,2.08,2.5,2.93]){ const g=spot(u,-(frame(u,0).half+1.4)); g.slab(0,0,-0.5,0.3,9.5,0.3,C(0x6b5138)); g.slab(0,0,8.4,0.1,0.14,1.7,C(0x6b5138)); g.solid(0.35,0.35,3);
+      const top=[-0.75,0,0.75].map(b=>g.pt(0,b,8.55)); if(last) top.forEach((q,i)=>{ const p=last[i]; tri(p,q,[q[0],q[1]-0.03,q[2]],BLACK); tri(p,[q[0],q[1]-0.03,q[2]],[p[0],p[1]-0.03,p[2]],BLACK); tri(p,[q[0],q[1]-0.03,q[2]],q,BLACK); tri(p,[p[0],p[1]-0.03,p[2]],[q[0],q[1]-0.03,q[2]],BLACK); }); last=top; } }
+}
+
 function buildMain(){
   if(!main) return;
   const {o,at,rel,edge,sites,lots,east,ex,ez,nx,nz,heading,e1,eR}=main;
@@ -1652,7 +1911,7 @@ async function addTrees(){
         const j=((x*31+y*17+px*7+py*13)%11-5)*0.35, k=((x*13+y*29+px*11+py*5)%11-5)*0.35;
         const lon=(x+(px+j)/256)/n*360-180, lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+(py+k)/256)/n)))*180/Math.PI;
         const [wx,wz]=toXZ(lat,lon);
-        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||(nearShop(wx,wz) || main?.view(wx,wz))||!clear(wx,wz)) continue;
+        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||(nearShop(wx,wz) || main?.view(wx,wz) || kimm?.claimed(wx,wz))||!clear(wx,wz)) continue;
         const key=Math.floor(wx/500)+','+Math.floor(wz/500);
         (spots.get(key)||spots.set(key,[]).get(key)).push([wx,wz,0.75+((px*3+py*7)%10)/18, new THREE.Color(r/1100+0.03, g/900+0.07, b/1400+0.02)]);
       }
@@ -1757,7 +2016,7 @@ function addNames(places){
   }
   const used=new Set(), seen=new Set(), key=t=>t.toLowerCase().replace(/&/g,'and').replace(/\b(llc|inc|co|the)\b/g,'').replace(/[^a-z0-9]/g,'');
   for(const {name,lat,lon} of [...list,...places.filter(p=>!p.weak)]){
-    const [x,z]=toXZ(lat,lon), k=key(name); if(!k || seen.has(k) || nearShop(x,z) || /john'?s auto ?body|caliber collision/i.test(name) || (MAIN_NAMES.test(name) && downtown(x,z))) continue;
+    const [x,z]=toXZ(lat,lon), k=key(name); if(!k || seen.has(k) || nearShop(x,z) || /john'?s auto ?body|caliber collision/i.test(name) || (MAIN_NAMES.test(name) && downtown(x,z)) || (KIMM_NAMES.test(name) && kimm?.claimed(x,z))) continue;
     // nearest building within 30 m; no building, no sign
     let best=null, bd=30;
     for(const b of footprints){ const d=Math.hypot(b.x-x,b.z-z)-b.r; if(d<bd){ bd=d; best=b; } }
@@ -1962,6 +2221,7 @@ async function buildWorld(){
     : rawMap.elements.filter(e=>e.tags?.building && e.geometry).map(e=>e.geometry.map(g=>[g.lat,g.lon]));
   placeShop(outlines, places);
   placeMain(outlines, places);
+  placeKimm(outlines);
   status('Painting the ground...');
   clearRoads();
   await buildTerrain();
@@ -1990,10 +2250,11 @@ async function buildWorld(){
   // roads are all in place by now, so each house can face its street
   for(const b of houses){
     const c=b.ring.reduce((a,[lat,lon])=>{ const [px,pz]=toXZ(lat,lon); return [a[0]+px/b.ring.length, a[1]+pz/b.ring.length]; },[0,0]);
-    if(!nearShop(...c) && !main?.taken.has(b.ring)) addBuilding(b.ring, b.height, b.roof);
+    if(!nearShop(...c) && !main?.taken.has(b.ring) && !kimm?.taken.has(b.ring)) addBuilding(b.ring, b.height, b.roof);
   }
   buildShop();
   buildMain();
+  buildKimm();
   status('Planting trees...');
   await addTrees();
   status('Hanging signs...');
@@ -2248,7 +2509,7 @@ function addStreetFurniture(){
       const dir=Math.atan2(bx-ax,bz-az), [x,z]=beside([bx,bz],dir,r.w/2+1);
       if(lit.at(x,z).some(q=>Math.hypot(q[0]-x,q[1]-z)<25)) continue;
       const spot=clearSpot(x,z,by ?? ground(x,z)); if(!spot) continue;
-      if(onMainStrip(...spot)) { run=0; continue; }
+      if(onMainStrip(...spot) || (kimm && kimm.claimed(...spot) && kimm.where(...spot).d<11)) { run=0; continue; }
       run=0; lit.add([x,z],x-25,z-25,x+25,z+25);
       lampSpots.push([...spot,dir,false,by]);
     }
@@ -2313,19 +2574,22 @@ const wheels = [];
 const PAINT = 0xf4f6f8;
 const COLORS=[0xf4f6f8,0x1e6fd9,0xd62828,0x2a9d4b,0xf4a300,0x8338ec,0x00a6a6,0x222222,0xff5d8f,0xe8dcb5,0x8a9099,0x7a1020];
 const STYLES=['Sedan','Classic','Pickup','SUV','Sports','Motorcycle'];
-const WHEELS=['Stock','Black','Chrome','Gold','Off-road'];
+const WHEELS=['Stock','Black','Chrome','Gold','Off-road','Stanced'];
+const GLOWS=[0x2fd8ff,0x2b5cff,0x9b3cff,0xff3ca6,0xff2a2a,0xff8a12,0xffe324,0x39e75f,0xffffff];
+const HEADS=['White','Blue','Yellow'], HEADLIGHT=[0xfffdf2,0x58a6ff,0xffd21f];
 const RIDES=['Lowered','Stock','Lifted','Big lift'];
 const STRIPES=['None','White','Black','Red'];
 const EXTRAS=['Spoiler','Light bar','Underglow','Tinted glass'];
 // top speed, pick-up and handling for each style
 const STATS=[[1,1,1],[1.08,1.1,0.9],[0.88,0.85,0.9],[0.92,0.9,0.95],[1.15,1.25,1.15],[1.1,1.4,1.25]];
 const GRAPHICS=['None','Flames','Race number','Lightning','Checkers',"John's"];
-const stock=()=>({b:0,c:0,w:0,r:1,s:0,x:0,g:0});
+const stock=()=>({b:0,c:0,w:0,r:1,s:0,x:0,g:0,u:0,h:0});
 // the graphic rides along with the stripes number, so the server needs no change
-const carCode=c=>[c.b,c.c,c.w,c.r,c.s+STRIPES.length*(c.g||0),c.x].join('.');
+const carCode=c=>[c.b,c.c,c.w,c.r,c.s+STRIPES.length*(c.g||0),c.x,c.u||0,c.h||0].join('.');
 function carFrom(code){
-  const n=String(code||'').split('.').map(Number), top=[STYLES.length,COLORS.length,WHEELS.length,RIDES.length,STRIPES.length*GRAPHICS.length,16];
-  return n.length===6 && n.every((v,i)=>Number.isInteger(v) && v>=0 && v<top[i]) ? {b:n[0],c:n[1],w:n[2],r:n[3],s:n[4]%STRIPES.length,x:n[5],g:Math.floor(n[4]/STRIPES.length)} : null;
+  const n=String(code||'').split('.').map(Number), top=[STYLES.length,COLORS.length,WHEELS.length,RIDES.length,STRIPES.length*GRAPHICS.length,16,GLOWS.length,HEADS.length];
+  if(n.length===6) n.push(0,0);      // cars saved before the light colours
+  return n.length===8 && n.every((v,i)=>Number.isInteger(v) && v>=0 && v<top[i]) ? {b:n[0],c:n[1],w:n[2],r:n[3],s:n[4]%STRIPES.length,x:n[5],g:Math.floor(n[4]/STRIPES.length),u:n[6],h:n[7]} : null;
 }
 const decals=new Map();
 function decal(kind){
@@ -2365,7 +2629,8 @@ function makeCar(cfg){
     g.translate(0,0,-(width-0.3)/2); g.rotateY(-Math.PI/2);
     return mesh(g,color,0,0,0);
   };
-  const bike=cfg.b===5, offroad=cfg.w===4;
+  const bike=cfg.b===5, offroad=cfg.w===4, stanced=cfg.w===5 && !bike;
+  const lamp=HEADLIGHT[cfg.h||0];
   const R=(bike?0.45:cfg.b===4?0.44:0.47)+(offroad?0.11:0)+(cfg.r===3?0.05:0);
   const lift=[-0.14,0,0.26,0.52][cfg.r]+(offroad?0.08:0);
   chassis.position.y=lift;
@@ -2374,7 +2639,7 @@ function makeCar(cfg){
     shell([[-2.4,0.5],[2.15,0.5],[2.5,0.5,2.45,0.82],[2.3,1.05,1.3,1.18],[-1.7,1.22],[-2.45,1.2,-2.45,0.95],[-2.4,0.5]],2.05,paint);
     shell([[-1.75,1.15],[1.35,1.15],[0.5,1.88,-0.15,1.88],[-0.9,1.9,-1.75,1.15]],1.78,glass);
     shell([[-0.95,1.81],[0.05,1.83],[-0.4,1.97,-0.95,1.81]],1.6,paint);
-    for(const x of [-0.65,0.65]) block(0.5,0.08,0.06,0xeaf6ff,x,0.93,2.55);
+    for(const x of [-0.65,0.65]) block(0.5,0.08,0.06,lamp,x,0.93,2.55,chassis,THREE.MeshBasicMaterial);
     block(1.7,0.09,0.06,0xd91e2a,0,1.05,-2.57);
     stripes=[[2.38,1.06,1.3,1.29],[-0.25,1.99,-0.75,1.97],[-1.8,1.33,-2.35,1.31]];
   } else if(cfg.b===1){
@@ -2382,7 +2647,7 @@ function makeCar(cfg){
     shell([[-1.95,1.2],[0.6,1.2],[0.02,1.75],[-0.7,1.76]],1.76,glass);
     shell([[-0.85,1.74],[0.06,1.73],[-0.35,1.86,-0.85,1.74]],1.62,paint);
     block(1.5,0.32,0.08,0x16181b,0,0.92,2.58);
-    for(const x of [-0.86,0.86]) mesh(new THREE.SphereGeometry(0.14,10,8),0xfff6d0,x,0.94,2.56);
+    for(const x of [-0.86,0.86]) mesh(new THREE.SphereGeometry(0.14,10,8),lamp,x,0.94,2.56,chassis,THREE.MeshBasicMaterial);
     for(const z of [2.62,-2.6]) block(2.12,0.14,0.14,0xd7dde2,0,0.62,z);
     for(const x of [-0.7,0.7]) block(0.4,0.16,0.06,0xd91e2a,x,0.98,-2.58);
     stripes=[[2.4,1.27,0.55,1.33],[0.02,1.9,-0.75,1.88],[-2.0,1.34,-2.45,1.34]]; roof=1.86; deck=1.24;
@@ -2393,7 +2658,7 @@ function makeCar(cfg){
     for(const x of [-1.0,1.0]) block(0.14,0.45,2.0,paint,x,1.27,-1.55);
     block(2.1,0.45,0.14,paint,0,1.27,-2.6);
     block(1.5,0.4,0.08,0x16181b,0,0.98,2.55);
-    for(const x of [-0.9,0.9]){ block(0.24,0.2,0.08,0xfff6d0,x,1.1,2.56); block(0.14,0.3,0.06,0xd91e2a,x,1.25,-2.7); }
+    for(const x of [-0.9,0.9]){ block(0.24,0.2,0.08,lamp,x,1.1,2.56,chassis,THREE.MeshBasicMaterial); block(0.14,0.3,0.06,0xd91e2a,x,1.25,-2.7); }
     stripes=[[2.4,1.42,1.3,1.53],[0.8,2.35,-0.55,2.35]]; roof=2.33; tail=-2.45; deck=1.5; half=1.1;
   } else if(cfg.b===3){
     shell([[-2.3,0.6],[2.3,0.6],[2.38,1.18],[1.25,1.36],[-2.3,1.36]],2.1,paint);
@@ -2401,20 +2666,20 @@ function makeCar(cfg){
     block(1.95,0.14,2.95,paint,0,2.2,-0.72);
     for(const z of [-2.15,-0.75]) block(2.0,0.8,0.12,paint,0,1.72,z);
     for(const x of [-0.8,0.8]) block(0.08,0.08,2.6,0x222426,x,2.36,-0.75);
-    for(const x of [-0.8,0.8]){ block(0.45,0.16,0.06,0xfff6d0,x,1.02,2.47); block(0.2,0.45,0.06,0xd91e2a,x,1.18,-2.42); }
+    for(const x of [-0.8,0.8]){ block(0.45,0.16,0.06,lamp,x,1.02,2.47,chassis,THREE.MeshBasicMaterial); block(0.2,0.45,0.06,0xd91e2a,x,1.18,-2.42); }
     stripes=[[2.38,1.3,1.28,1.48],[0.65,2.29,-2.15,2.29]]; roof=2.38; tail=-2.25; deck=2.25; half=1.1;
   } else if(cfg.b===4){
     shell([[-2.3,0.42],[2.45,0.42],[2.42,0.68],[1.0,1.02],[-1.7,1.14],[-2.35,1.0]],2.12,paint);
     shell([[-1.45,1.05],[1.0,1.0],[0.0,1.5],[-0.65,1.5]],1.7,glass);
     shell([[-0.75,1.46],[0.1,1.45],[-0.3,1.58,-0.75,1.46]],1.5,paint);
-    for(const x of [-0.75,0.75]) block(0.5,0.07,0.1,0xeaf6ff,x,0.7,2.5);
+    for(const x of [-0.75,0.75]) block(0.5,0.07,0.1,lamp,x,0.7,2.5,chassis,THREE.MeshBasicMaterial);
     block(1.8,0.08,0.06,0xd91e2a,0,0.92,-2.45);
     stripes=[[2.45,0.82,1.0,1.17],[0.0,1.62,-0.65,1.62],[-1.7,1.29,-2.35,1.15]]; roof=1.58; deck=1.08; half=1.06;
   } else {
     block(0.34,0.3,1.3,0x2b2f33,0,0.66,0); block(0.46,0.34,0.7,paint,0,0.98,0.22); block(0.36,0.16,0.8,0x141414,0,0.98,-0.45);
     block(0.3,0.2,0.5,paint,0,0.95,-1.0); block(0.16,0.14,0.06,0xd91e2a,0,0.98,-1.28);
     for(const x of [-0.16,0.16]) block(0.07,0.95,0.07,0xd7dde2,x,0.9,0.92).rotation.x=-0.38;
-    block(0.9,0.07,0.07,0x222426,0,1.38,0.74); mesh(new THREE.SphereGeometry(0.17,10,8),0xfff6d0,0,1.14,0.92);
+    block(0.9,0.07,0.07,0x222426,0,1.38,0.74); mesh(new THREE.SphereGeometry(0.17,10,8),lamp,0,1.14,0.92,chassis,THREE.MeshBasicMaterial);
     block(0.1,0.1,0.9,0xb9c0c6,0.24,0.5,-0.55);
     // the rider
     block(0.52,0.72,0.34,0x20262e,0,1.5,-0.22).rotation.x=0.38;
@@ -2444,10 +2709,10 @@ function makeCar(cfg){
     for(let i=0;i<4;i++) block(w/5,0.1,0.05,0xfffbe0,(i-1.5)*w/4.2,y,z+0.09,chassis,THREE.MeshBasicMaterial);
   }
   if(cfg.x&4){
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(half*2+0.9, bike?3:5.4), new THREE.MeshBasicMaterial({color:0x2fd8ff,transparent:true,opacity:0.45,depthWrite:false,blending:THREE.AdditiveBlending}));
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(half*2+0.9, bike?3:5.4), new THREE.MeshBasicMaterial({color:GLOWS[cfg.u||0],transparent:true,opacity:0.5,depthWrite:false,blending:THREE.AdditiveBlending}));
     m.rotation.x=-Math.PI/2; m.position.y=0.07; group.add(m);
   }
-  const rim=[0xb9c0c6,0x23262a,0xeef3f7,0xd4a62a,0x3a3d42][cfg.w], spokes=[0,5,8,6,6][cfg.w];
+  const rim=[0xb9c0c6,0x23262a,0xeef3f7,0xd4a62a,0x3a3d42,0xb9c0c6][cfg.w], spokes=[0,5,8,6,6,0][cfg.w];
   const places=bike ? [[0,1.12],[0,-1.05]] : [[-0.98,1.55],[0.98,1.55],[-0.98,-1.55],[0.98,-1.55]];
   const wide=bike?0.22:offroad?0.48:0.34;
   for(const [x,z] of places){
@@ -2460,7 +2725,10 @@ function makeCar(cfg){
     }
     mesh(new THREE.CylinderGeometry(R*0.14,R*0.14,wide+0.09,10),rim,0,0,0,w).rotation.z=Math.PI/2;
     if(offroad) for(let i=0;i<14;i++){ const a=i/14*Math.PI*2; block(wide,0.09,0.14,0x0a0a0a,0,Math.cos(a)*R,Math.sin(a)*R,w).rotation.x=a; }
-    pivot.add(w); group.add(pivot); wheels.push({pivot,w,front:z>0});
+    // stanced: the stock wheel pushed out past the body and leaned in at the top
+    const tilt=new THREE.Group(); tilt.add(w);
+    if(stanced){ const out=Math.sign(x); pivot.position.x=out*(half+0.14); tilt.rotation.z=out*0.24; }
+    pivot.add(tilt); group.add(pivot); wheels.push({pivot,w,front:z>0});
   }
   if(cfg.r>1 && !bike) for(const z of [1.55,-1.55]){     // axles and struts show under a lift
     block(1.7,0.12,0.12,0x222426,0,R,z,group);
@@ -2473,6 +2741,7 @@ let myCar=stock(), skin=null;
 function applyCar(cfg){
   if(skin) dropCar(skin.group);
   myCar=cfg; skin=makeCar(cfg); body.add(skin.group);
+  body.userData.beam?.color.setHex(HEADLIGHT[cfg.h||0]);
   wheels.length=0; wheels.push(...skin.wheels);
 }
 applyCar(stock());
@@ -2774,6 +3043,7 @@ function surface(x,z,y){
   if(!on && shop?.onLot(x,z) && Math.abs(y-shop.y)<4) h=shop.y+0.02;
   const paved=!on && main?.inLot(...main.rel(x,z));
   if(paved && Math.abs(y-paved.y)<4) h=(paved.h ? paved.h(...main.rel(x,z)) : paved.y)+0.02;
+  if(!on && !paved){ const f=kimm?.floor(x,z); if(f!=null && Math.abs(y-f)<4) h=Math.max(h,f-0.03); }
   return {h: h+(on?on.lift:0), on};
 }
 function hitsWall(x,z,h){
@@ -2852,10 +3122,11 @@ function drawGarage(){
     names.forEach((name,i)=>{
       const b=document.createElement('button');
       const chosen = key==='x' ? myCar.x>>i&1 : myCar[key]===i;
-      if(key==='c'){ b.className='swatch'; b.style.background='#'+name.toString(16).padStart(6,'0'); b.setAttribute('aria-label','Color '+(i+1)); }
+      if(key==='c' || key==='u'){ b.className='swatch'; b.style.background='#'+name.toString(16).padStart(6,'0'); b.setAttribute('aria-label',(key==='u'?'Underglow ':'Color ')+(i+1)); }
       else b.textContent=name;
       if(chosen) b.classList.add('on');
-      b.onclick=()=>{ sfx.shop(key); applyCar({...myCar, [key]: key==='x' ? myCar.x^(1<<i) : i}); drawGarage(); };
+      if(key==='w' && name==='Stanced' && myCar.b===5){ b.disabled=true; b.style.opacity=0.35; b.classList.remove('on'); }
+      b.onclick=()=>{ sfx.shop(key==='u'?'x':key==='h'?'x':key); const next={...myCar, [key]: key==='x' ? myCar.x^(1<<i) : i}; if(key==='u') next.x|=4; applyCar(next); drawGarage(); };
       line.append(b);
     });
     return d;
@@ -2867,7 +3138,7 @@ function drawGarage(){
     d.firstChild.textContent=name; d.querySelector('u').style.width=Math.min(100,v/1.45*100)+'%'; stats.append(d);
   }
   const box=$('garageRows'), scrolled=box.scrollTop;
-  box.replaceChildren(row('Style',STYLES,'b'), row('Color',COLORS,'c'), row('Wheels',WHEELS,'w'), row('Height',RIDES,'r'), row('Stripes',STRIPES,'s'), row('Graphics',GRAPHICS,'g'), row('Extras',EXTRAS,'x'), stats);
+  box.replaceChildren(row('Style',STYLES,'b'), row('Color',COLORS,'c'), row('Wheels',WHEELS,'w'), row('Height',RIDES,'r'), row('Stripes',STRIPES,'s'), row('Graphics',GRAPHICS,'g'), row('Extras',EXTRAS,'x'), ...(myCar.x&4 ? [row('Underglow color',GLOWS,'u')] : []), row('Headlights',HEADS,'h'), stats);
   box.scrollTop=scrolled;
 }
 function openGarage(){
@@ -3179,7 +3450,7 @@ on('street',streetView);
 const boostBtn=document.getElementById('boost');
 boostBtn.onpointerdown=e=>{ boostBtn.setPointerCapture(e.pointerId); keys.boost=true; };
 boostBtn.onpointerup=boostBtn.onpointercancel=()=>{ keys.boost=false; boostBtn.blur(); };
-const beam=new THREE.SpotLight(0xfff1d0, 0, 90, 0.5, 0.5, 0.6); beam.position.set(0,1.2,2.4); beam.target.position.set(0,0,20); body.add(beam, beam.target);
+const beam=new THREE.SpotLight(0xfff1d0, 0, 90, 0.5, 0.5, 0.6); beam.position.set(0,1.2,2.4); beam.target.position.set(0,0,20); body.add(beam, beam.target); body.userData.beam=beam; beam.color.setHex(HEADLIGHT[myCar.h||0]);
 let dusk=false;
 on('dusk',b=>{
   dusk=!dusk; b.textContent=dusk?'☀ Day':'☾ Dusk';
