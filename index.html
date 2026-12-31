@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.9.2</title>
+<title>Cruise JeffCo V3.9.3</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -166,7 +166,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.2</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.3</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -184,10 +184,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.9.2</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.9.3</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V3.9.2.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V3.9.3.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -376,6 +376,7 @@ async function tile(x,y){
   })());
   return tiles.get(k);
 }
+let rawHills=null;   // the hills as downloaded, before roads are cut into them; saved alongside the map
 async function loadElevation(){
   status('Loading hills...');
   const n = 2**Z, pts = [], need = new Set();
@@ -395,6 +396,7 @@ async function loadElevation(){
     // this corner of Jefferson County has no mountains: anything wilder than this is bad data
     if(!(H.reduce((a,b)=>Math.max(a,b), -Infinity)-base<400)) throw new Error('elevation makes no sense');
     for(let q=0;q<H.length;q++) H[q] -= base;
+    rawHills={step:STEP, nx:NX, nz:NZ, minX, minZ, base, h:Array.from(H, v=>Math.round(v*10)/10)};
   } catch(e) { console.warn(e); H.fill(0); document.getElementById('credit').append(' · HILLS FAILED TO LOAD'); }
 }
 // height on the exact terrain triangle under (x,z)
@@ -5585,8 +5587,8 @@ on('savePack', async b=>{
 on('saveMine',()=>download('extras.json',mine));
 document.getElementById('save').onclick = e=>{
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(rawMap)],{type:'application/json'}));
-  a.download='map.json'; a.click(); e.target.blur();
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({...rawMap, hills:rawHills})],{type:'application/json'}));
+  a.download=rawHills ? 'map-with-hills.json' : 'map.json'; a.click(); e.target.blur();
 };
 
 try {
