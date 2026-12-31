@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.9.5</title>
+<title>Cruise JeffCo V3.9.6</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -166,7 +166,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.5</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.6</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -184,10 +184,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.9.5</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.9.6</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V3.9.5.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V3.9.6.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -4522,7 +4522,9 @@ function trafficTick(dt){
       if(t>r.total && !(r.ext && dist<r.ext.d.at(-1))) continue;
       const rnd=seeded(key);
       const kind=r.fast && rnd()<0.25 ? 3 : carKind(rnd()), color=Math.floor(rnd()*NPC_PAINT.length), side=rnd()<0.5?-1:1;
-      const at=spotOn(r.ext && dist>end-8 ? r.ext : r, dist, side), far=Math.hypot(at.x-S.x, at.z-S.z);
+      // a one-way road may lead onto a two-way one, so ease over to the right hand lane before its end
+      const lane=r.oneway && r.ext ? side+(1-side)*Math.min(Math.max((dist-(end-30))/30,0),1) : side;
+      const at=spotOn(r.ext && dist>end-8 ? r.ext : r, dist, lane), far=Math.hypot(at.x-S.x, at.z-S.z);
       if(far<(past>0 ? R : R+(car?60:0))) near.push({key,car,r,at,far,kind,color});
     }
   }
