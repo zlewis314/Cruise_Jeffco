@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.4</title>
+<title>Cruise JeffCo V4.5</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -176,7 +176,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.4</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.5</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -194,10 +194,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.4</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.5</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.4.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.5.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -647,7 +647,7 @@ function addRoad(tags, geom, e){
   }
   const all = profiles.get(e.id ?? e) || smooth(geom.map(g=>toXZ(g.lat,g.lon))).map(([x,z])=>[x,z,ground(x,z)]);
   // keep only what lies inside the drivable area
-  const runs=[[]]; for(const q of all) inside(q) && !(tags.highway==='service' && (shop?.onLot(q[0],q[1]) || bowl?.onLot(q[0],q[1]) || onStationLot(q[0],q[1]) || plaza?.onLot(q[0],q[1]))) ? runs.at(-1).push(q) : runs.at(-1).length && runs.push([]);
+  const runs=[[]]; for(const q of all) inside(q) && !(tags.highway==='service' && (shop?.onLot(q[0],q[1]) || bowl?.onLot(q[0],q[1]) || onStationLot(q[0],q[1]) || plaza?.onLot(q[0],q[1]) || windsor?.onLot(q[0],q[1]))) ? runs.at(-1).push(q) : runs.at(-1).length && runs.push([]);
   const o=overpass(), main=o && MAIN_RE.test(tags.name||'') && tags.oneway!=='yes';
   for(const pts of runs){
     if(pts.length<2) continue;
@@ -2947,6 +2947,8 @@ function planRoads(){
   const tmp=Float32Array.from(H);
   for(let j=1;j<NZ-1;j++) for(let i=1;i<NX-1;i++){ const q=j*NX+i; H[q]=(tmp[q]*4+(tmp[q-1]+tmp[q+1]+tmp[q-NX]+tmp[q+NX])*2+tmp[q-NX-1]+tmp[q-NX+1]+tmp[q+NX-1]+tmp[q+NX+1])/16; }
 
+  smoothCampus();
+
   // 2. one connected network of points, a few metres apart
   const V=[], byNode=new Map(), ways=[];
   const add=(x,z)=>V.push({x,z,y:ground(x,z),near:[],bridge:false,pinned:false})-1;
@@ -3196,6 +3198,19 @@ const inArea=(p,x,z)=>{ let hit=false; for(let i=0,j=p.length-1;i<p.length;j=i++
 const frame=(a,b)=>{ const dx=b[0]-a[0], dz=b[1]-a[1], L=Math.hypot(dx,dz), sx=dx/L, sz=dz/L, cx=(a[0]+b[0])/2, cz=(a[1]+b[1])/2;
   return {cx,cz,L,sx,sz, at:(s,t)=>[cx+sx*s-sz*t, cz+sz*s+sx*t], side:(x,z)=>Math.sign((z-cz)*sx-(x-cx)*sz)||1}; };
 const rectOf=(f,hs,ht)=>[f.at(-hs,-ht),f.at(hs,-ht),f.at(hs,ht),f.at(-hs,ht)];
+// the school grounds are graded: the lumps in the elevation data are rubbed out, fading back to the hills round the edge
+function smoothCampus(){
+  const x0=850, x1=1540, z0=370, z1=790, EDGE=60, cells=[];
+  for(let j=Math.max(1,Math.floor((z0-EDGE-minZ)/STEP)); j<NZ-1 && minZ+j*STEP<=z1+EDGE; j++)
+    for(let i=Math.max(1,Math.floor((x0-EDGE-minX)/STEP)); i<NX-1 && minX+i*STEP<=x1+EDGE; i++){
+      const x=minX+i*STEP, z=minZ+j*STEP, d=Math.hypot(Math.max(x0-x,0,x-x1), Math.max(z0-z,0,z-z1));
+      if(d<EDGE) cells.push([j*NX+i, 1-d/EDGE]);
+    }
+  for(let pass=0;pass<60;pass++){
+    const next=cells.map(([q,w])=>H[q]+((H[q-1]+H[q+1]+H[q-NX]+H[q+NX])/4-H[q])*w);
+    cells.forEach(([q],n)=>H[q]=next[n]);
+  }
+}
 function placeWindsor(){
   const school=new Map();
   for(const e of rawMap.elements){
@@ -3216,6 +3231,9 @@ function placeWindsor(){
       [[625,1165],[855,1120],[830,1190],[640,1200]]].map(p=>({p:p.map(q=>S_(...q)), dir:[-0.986,-0.168]})),
     {p:[[1044,642],[1090,646],[1088,692],[1042,684]], dir:[0.16,0.99]},
     {p:[[872,552],[928,562],[889,765],[838,752]], dir:[-0.2,0.98]},
+    // round the high school, and out toward the football field
+    {p:[[1447,541],[1420,534],[1406,528],[1392,520],[1376,520],[1388,509],[1396,508],[1413,519],[1436,526],[1449,534],[1449,558],[1405,562],[1376,560],[1334,560],[1334,586],[1356,588],[1356,626],[1330,612],[1311,598],[1292,602],[1300,569],[1303,547],[1301,527],[1330,527],[1340,545],[1375,528],[1392,545],[1420,549],[1440,549]], dir:[-0.986,-0.168]},
+    {p:[[1292,480],[1277,468],[1265,488],[1249,490],[1236,472],[1236,450],[1244,432],[1239,406],[1259,384],[1281,406],[1284,430],[1296,452]], dir:[-0.986,-0.168]},
   ];
   const sheriff=frame([1127,545],[1151,545]);
   const pads=[rectOf(field,field.L/2+2,48), diamond, ...courts.map(c=>rectOf(c,c.L/2,19))];
@@ -3234,25 +3252,44 @@ function placeWindsor(){
     }
   }
   const press=S_(905,1695);
-  const claims=[...school.values(), ...pads, ...lots.map(l=>l.p), rectOf(sheriff,14,13), rectOf(frame([press[0]-14,press[1]],[press[0]+14,press[1]]),14,14)];
-  windsor={school, field, diamond, courts, lots, sheriff, claimed:(x,z)=>claims.some(p=>inArea(p,x,z))};
+  const mid=field.L/2-46, apron=[];
+  for(let i=0;i<=16;i++){ const a=Math.PI/2+i*Math.PI/16; apron.push(field.at(-mid+Math.cos(a)*64, Math.sin(a)*64)); }
+  for(let i=16;i>=0;i--){ const a=Math.PI/2+i*Math.PI/16; apron.push(field.at(-mid+Math.cos(a)*45, Math.sin(a)*45)); }
+  const claims=[apron, ...school.values(), ...pads, ...lots.map(l=>l.p), rectOf(sheriff,14,13), rectOf(frame([press[0]-14,press[1]],[press[0]+14,press[1]]),14,14)];
+  windsor={school, field, diamond, courts, lots, sheriff, apron, onLot:(x,z)=>lots.some(l=>inArea(l.p,x,z)) || inArea(apron,x,z), claimed:(x,z)=>claims.some(p=>inArea(p,x,z))};
 }
 function buildWindsor(){
   if(!windsor) return;
-  const {school,field,diamond,courts,lots,sheriff}=windsor;
+  const {school,field,diamond,courts,lots,sheriff,apron}=windsor;
   const brick=col(0x8a4434), brick2=col(0x7a3b2e), glass=col(0x1e2630), trim=col(0xd8d2c4), white=col(0xeeeeea), black=col(0x2a2a2c), tar=col(0x6f7173), tan=col(0x8d8068),
     asphalt=col(0x55575b), paint=col(0xdadad2), turf=col(0x2f7a3a), turf2=col(0x35853f), deep=col(0x1d5232), clay=col(0x9b6a45), red=col(0xa8433a), green=col(0x2f6b4f), metal=col(0xb9bec4), post=col(0x23262a), gold=col(0xf0c020), maroon=col(0x2b2420);
   const quad=(a,b,c,d,color)=>{ tri(a,b,c,color); tri(a,c,d,color); };
   const P=(x,z,h=0)=>[x,ground(x,z)+h,z];
   // lay a shape over the ground, cut into small pieces so it follows every rise
-  const drape=(a,b,c,color,h,depth=0)=>{
-    const e=[[a,b],[b,c],[c,a]].map(([p,q])=>Math.hypot(p[0]-q[0],p[1]-q[1]));
-    if(Math.max(...e)<5 || depth>9){ tri(P(...a,h),P(...b,h),P(...c,h),color); return; }
-    const n=e.indexOf(Math.max(...e)), [p,q,r]=[[a,b,c],[b,c,a],[c,a,b]][n], m=[(p[0]+q[0])/2,(p[1]+q[1])/2];
-    drape(p,m,r,color,h,depth+1); drape(m,q,r,color,h,depth+1);
+  // the shape is cut along the ground's own triangles, so every piece lies exactly on it and no grass shows through
+  const covers=[apron, ...courts.map(c=>rectOf(c,c.L/2,18))];
+  const clip=(poly,a,b,c)=>{   // what is left of poly on c's side of the line a-b
+    const side=p=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]), want=Math.sign(side(c)), out=[];
+    poly.forEach((p,i)=>{ const q=poly[(i+1)%poly.length], sp=side(p)*want, sq=side(q)*want;
+      if(sp>=0) out.push(p);
+      if(sp*sq<0){ const k=sp/(sp-sq); out.push([p[0]+(q[0]-p[0])*k, p[1]+(q[1]-p[1])*k]); } });
+    return out;
+  };
+  const drape=(a,b,c,color,h)=>{
+    const xs=[a[0],b[0],c[0]], zs=[a[1],b[1],c[1]];
+    for(let j=Math.floor((Math.min(...zs)-minZ)/STEP); minZ+j*STEP<Math.max(...zs); j++)
+      for(let i=Math.floor((Math.min(...xs)-minX)/STEP); minX+i*STEP<Math.max(...xs); i++){
+        const x=minX+i*STEP, z=minZ+j*STEP, p00=[x,z], p10=[x+STEP,z], p01=[x,z+STEP], p11=[x+STEP,z+STEP];
+        for(const t of [[p00,p10,p01],[p11,p01,p10]]){
+          let poly=[a,b,c];
+          for(let e=0;e<3 && poly.length;e++) poly=clip(poly,t[e],t[(e+1)%3],t[(e+2)%3]);
+          if(poly.length<3 || (h<0.06 && covers.some(k=>poly.every(q=>inArea(k,...q))))) continue;
+          for(let n=2;n<poly.length;n++) tri(P(...poly[0],h),P(...poly[n-1],h),P(...poly[n],h),color);
+        }
+      }
   };
   const fill=(ring,color,h)=>{ for(const f of THREE.ShapeUtils.triangulateShape(ring.map(([x,z])=>new THREE.Vector2(x,z)),[])) drape(...f.map(i=>ring[i]),color,h); };
-  const stripe=(a,b,w,color,h=0.11)=>{ const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1, ox=(b[1]-a[1])/L*w/2, oz=-(b[0]-a[0])/L*w/2;
+  const stripe=(a,b,w,color,h=0.12)=>{ const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1, ox=(b[1]-a[1])/L*w/2, oz=-(b[0]-a[0])/L*w/2;
     fill([[a[0]+ox,a[1]+oz],[b[0]+ox,b[1]+oz],[b[0]-ox,b[1]-oz],[a[0]-ox,a[1]-oz]],color,h); };
   const disc=(x,z,r,color,h)=>fill(Array.from({length:18},(_,i)=>[x+Math.cos(i*Math.PI/9)*r, z+Math.sin(i*Math.PI/9)*r]),color,h);
   const slab=(x,z,h,ang,w,tall,len,color)=>box(x,ground(x,z)+h,z,ang,w,tall,len,color);
@@ -3316,10 +3353,11 @@ function buildWindsor(){
   let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const PAINTS=[0xe8e8e8,0x20242a,0x9ea4ab,0x1f4ea0,0xa62b25,0x55595f].map(col);
   // no stalls or lamps on the courts, fields or through a building
-  const keep=[...courts.map(c=>rectOf(c,c.L/2+2,20)), diamond, rectOf(field,field.L/2+2,48), ...school.values()];
+  const keep=[apron, ...courts.map(c=>rectOf(c,c.L/2+2,20)), diamond, rectOf(field,field.L/2+2,48), ...school.values()];
   const taken=(x,z)=>keep.some(k=>inArea(k,x,z));
+  fill(apron,col(0xb9b6ac),0.08);
   lots.forEach(({p,dir},n)=>{
-    fill(p,asphalt,0.05+n*0.002);
+    fill(p,asphalt,0.05);
     const [dx,dz]=dir, L=Math.hypot(dx,dz), ax=dx/L, az=dz/L, along=q=>q[0]*ax+q[1]*az, across=q=>-q[0]*az+q[1]*ax;
     const s0=Math.min(...p.map(along)), s1=Math.max(...p.map(along)), t0=Math.min(...p.map(across)), t1=Math.max(...p.map(across));
     const W_=(s,t)=>[ax*s-az*t, az*s+ax*t];
@@ -3327,7 +3365,7 @@ function buildWindsor(){
     for(let t=t0+6;t+1<t1;t+=17) for(const [from,to] of [[-5.2,0],[0.3,5.5]]){
       for(let s=s0+2;s+2.9<s1;s+=2.9){
         if(!(ok(s,t+from)&&ok(s,t+to)&&ok(s+2.9,t+from)&&ok(s+2.9,t+to))) continue;
-        stripe(W_(s,t+from),W_(s,t+to),0.14,paint); stripe(W_(s+2.9,t+from),W_(s+2.9,t+to),0.14,paint);
+        stripe(W_(s,t+from),W_(s,t+to),0.14,paint,0.08); stripe(W_(s+2.9,t+from),W_(s+2.9,t+to),0.14,paint,0.08);
         if(rnd()<0.22){ const c=W_(s+1.45,t+(from+to)/2), ang=Math.atan2(-az,ax), color=PAINTS[Math.floor(rnd()*PAINTS.length)];
           slab(c[0],c[1],0.35,ang,1.9,0.75,4.3,color); slab(c[0],c[1],1.1,ang,1.75,0.6,2.3,glass); slab(c[0],c[1],1.7,ang,1.7,0.08,2.1,color);
           slab(c[0],c[1],0.05,ang,2,0.4,2.9,black); const a=W_(s+1.45,t+from+0.6), b=W_(s+1.45,t+to-0.6); solid(P(...a),P(...b),ground(...c)); }
@@ -3341,15 +3379,15 @@ function buildWindsor(){
   // ----- football stadium -----
   const R=46, r=37, half=field.L/2-R, F=(s,t)=>field.at(s,t), Y=ground(field.cx,field.cz);
   const oval=(rad)=>{ const q=[]; for(let i=0;i<=20;i++){ const a=-Math.PI/2+i*Math.PI/20; q.push(F(half+Math.cos(a)*rad, Math.sin(a)*rad)); } for(let i=0;i<=20;i++){ const a=Math.PI/2+i*Math.PI/20; q.push(F(-half+Math.cos(a)*rad, Math.sin(a)*rad)); } return q; };
-  fill(oval(R),red,0.06); fill(oval(r),turf,0.09);
-  for(const rad of [r+0.4,r+3,r+5.6,R-0.5]){ const q=oval(rad); q.forEach((a,i)=>stripe(a,q[(i+1)%q.length],0.18,white,0.11)); }
-  for(let i=0;i<10;i++) if(i%2) fill(rectOf(frame(F(-45.7+i*9.14,0),F(-45.7+(i+1)*9.14,0)),4.57,24.4),turf2,0.11);
-  for(let i=0;i<=10;i++) stripe(F(-45.7+i*9.14,-24.4),F(-45.7+i*9.14,24.4),0.25,white,0.13);
-  for(const t of [-24.4,24.4]) stripe(F(-54.8,t),F(54.8,t),0.3,white,0.13);
+  fill(oval(R),red,0.1); fill(oval(r),turf,0.12);
+  for(const rad of [r+0.4,r+3,r+5.6,R-0.5]){ const q=oval(rad); q.forEach((a,i)=>stripe(a,q[(i+1)%q.length],0.18,white,0.14)); }
+  for(let i=0;i<10;i++) if(i%2) fill(rectOf(frame(F(-45.7+i*9.14,0),F(-45.7+(i+1)*9.14,0)),4.57,24.4),turf2,0.14);
+  for(let i=0;i<=10;i++) stripe(F(-45.7+i*9.14,-24.4),F(-45.7+i*9.14,24.4),0.25,white,0.16);
+  for(const t of [-24.4,24.4]) stripe(F(-54.8,t),F(54.8,t),0.3,white,0.16);
   // the S_(u,1505) end is the OWLS end
   for(const [end,word] of [[-1,'OWLS'],[1,'WINDSOR']]){
-    fill(rectOf(frame(F(end*45.9,0),F(end*54.8,0)),4.45,24.3),maroon,0.11); stripe(F(end*54.8,-24.4),F(end*54.8,24.4),0.3,white,0.13);
-    const m=sign(word,...P(...F(end*50.3,0),0.16),0,34,6.5,null,'#d9bd73',0.9); m.rotation.set(-Math.PI/2,0,Math.atan2(field.sx*end,field.sz*end));
+    fill(rectOf(frame(F(end*45.9,0),F(end*54.8,0)),4.45,24.3),maroon,0.14); stripe(F(end*54.8,-24.4),F(end*54.8,24.4),0.3,white,0.16);
+    const m=sign(word,...P(...F(end*50.3,0),0.18),0,34,6.5,null,'#d9bd73',0.9); m.rotation.set(-Math.PI/2,0,Math.atan2(field.sx*end,field.sz*end));
     const g=F(end*55.5,0), ang=Math.atan2(field.sx,field.sz);
     slab(g[0],g[1],0,ang,0.3,3.2,0.3,gold); slab(g[0],g[1],3,ang,5.8,0.25,0.25,gold);
     for(const t of [-2.8,2.8]){ const q=F(end*55.5,t); slab(q[0],q[1],3,ang,0.2,7,0.2,gold); }
@@ -3372,11 +3410,11 @@ function buildWindsor(){
 
   // ----- tennis -----
   for(const c of courts){
-    fill(rectOf(c,c.L/2,18),red,0.06);
+    fill(rectOf(c,c.L/2,18),red,0.08);
     for(const off of [-9,9]){
       const C=(s,t)=>c.at(s+0,t); 
       const g=frame(c.at(off,-13),c.at(off,13)), G=(s,t)=>g.at(s,t);
-      fill(rectOf(g,11.9,5.5),green,0.08);
+      fill(rectOf(g,11.9,5.5),green,0.1);
       for(const t of [-5.5,-4.1,4.1,5.5]) stripe(G(-11.9,t),G(11.9,t),0.12,white);
       for(const s of [-11.9,-6.4,6.4,11.9]) stripe(G(s,-5.5),G(s,5.5),0.12,white);
       stripe(G(-6.4,0),G(6.4,0),0.12,white);
@@ -3386,7 +3424,7 @@ function buildWindsor(){
   }
 
   // ----- baseball field: home plate by the road, the owl on the press box behind it -----
-  fill(diamond,deep,0.07);
+  fill(diamond,deep,0.08);
   const home_=S_(878,1663), one=S_(878,1581), two=S_(796,1581), three=S_(796,1663), mound=[(home_[0]+two[0])/2,(home_[1]+two[1])/2];
   for(const [x,z] of [home_,one,two,three]){ disc(x,z,x===home_[0]?4:2.4,clay,0.1); slab(x,z,0.1,0,0.6,0.12,0.6,white); }
   disc(...mound,2.8,clay,0.1); slab(...mound,0.12,0,0.7,0.12,0.25,white);
