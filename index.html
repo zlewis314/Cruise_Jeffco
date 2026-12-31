@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.1</title>
+<title>Cruise JeffCo V4.2</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -176,7 +176,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.1</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.2</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -194,10 +194,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.1</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.2</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.1.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.2.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -334,6 +334,9 @@ async function loadMap(){
 // ---------- elevation ----------
 const Z = 14, STEP = 20;
 const [minX, minZ] = toXZ(BBOX.n, BBOX.w), [maxX, maxZ] = toXZ(BBOX.s, BBOX.e);
+// the part you can drive in (metres from the middle of the world): traffic cones mark it and nothing gets past them
+const PLAY={x0:-1450, x1:2556, z0:-3373, z1:3262};
+const inPlay=(x,z,pad=0)=> x>PLAY.x0+pad && x<PLAY.x1-pad && z>PLAY.z0+pad && z<PLAY.z1-pad;
 const NX = Math.ceil((maxX-minX)/STEP)+1, NZ = Math.ceil((maxZ-minZ)/STEP)+1;
 const H = new Float32Array(NX*NZ);
 let base = 0;
@@ -3166,6 +3169,7 @@ async function buildWorld(){
   buildHome();
   buildBowl();
   placeTow();
+  placeCones();
   buildMain();
   buildKimm();
   buildPlaza();
@@ -3916,8 +3920,8 @@ function flyUpdate(dt){
   else S.v*=Math.max(0,1-dt*1.8);
   S.h+=((keys.left?1:0)-(keys.right?1:0))*1.5*dt;
   fly.alt=Math.max(25,Math.min(500,fly.alt+((keys.rise?1:0)-(keys.sink||keys.brake?1:0))*60*dt));
-  S.x=Math.max(minX+5,Math.min(maxX-5,S.x+Math.sin(S.h)*S.v*dt));
-  S.z=Math.max(minZ+5,Math.min(maxZ-5,S.z+Math.cos(S.h)*S.v*dt));
+  S.x=Math.max(PLAY.x0+5,Math.min(PLAY.x1-5,S.x+Math.sin(S.h)*S.v*dt));
+  S.z=Math.max(PLAY.z0+5,Math.min(PLAY.z1-5,S.z+Math.cos(S.h)*S.v*dt));
   S.y+=(ground(S.x,S.z)+fly.alt-S.y)*Math.min(1,dt*3);
   const fx=Math.sin(S.h), fz=Math.cos(S.h);
   truck.position.set(S.x,S.y,S.z); truck.rotation.y=S.h;
@@ -5095,6 +5099,31 @@ function flicker(f,show,big){
   f.visible=!!show;      // an untouched key reads undefined, which would leave them lit
   if(show) for(const m of f.children) m.scale.set(0.8+Math.random()*0.4, 0.8+Math.random()*0.4, (big?1.7:0.8)+Math.random()*0.6);
 }
+// a line of traffic cones right round the edge, closer together where a road runs into it
+function placeCones(){
+  const spots=[], {x0,x1,z0,z1}=PLAY;
+  const near=(x,z)=>{ let best=null, bd=Infinity; for(const s of roadHash.at(x,z)){
+    const [ax,az,ay]=s.a,[bx,bz,by]=s.b, dx=bx-ax, dz=bz-az, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
+    const d=Math.hypot(x-ax-dx*t,z-az-dz*t)-s.w/2; if(d<bd){ bd=d; best={d, y:ay===undefined ? null : ay+((by ?? ay)-ay)*t}; }
+  } return best; };
+  for(const [a,b] of [[[x0,z0],[x1,z0]],[[x1,z0],[x1,z1]],[[x1,z1],[x0,z1]],[[x0,z1],[x0,z0]]]){
+    const L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    for(let d=0;d<L;){
+      const x=a[0]+(b[0]-a[0])*d/L, z=a[1]+(b[1]-a[1])*d/L, r=near(x,z), road=r && r.d<1.5;
+      spots.push([x, road ? surface(x,z,r.y ?? ground(x,z)).h : ground(x,z), z]);
+      d+=road ? 1.8 : 7;
+    }
+  }
+  const part=(geo,color,y)=>{
+    geo.translate(0,y,0);
+    const m=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color}),spots.length), o=new THREE.Object3D();
+    spots.forEach((p,i)=>{ o.position.set(...p); o.updateMatrix(); m.setMatrixAt(i,o.matrix); });
+    m.frustumCulled=false; scene.add(m);
+  };
+  part(new THREE.BoxGeometry(0.75,0.09,0.75), 0x1d1f22, 0.05);
+  part(new THREE.CylinderGeometry(0.06,0.29,1.05,10), 0xff6a13, 0.6);
+  part(new THREE.CylinderGeometry(0.15,0.2,0.22,10), 0xf4f4f4, 0.62);
+}
 function placeTow(){
   if(!shop) return;
   const {at,front,yard,y,heading}=shop;
@@ -5103,6 +5132,38 @@ function placeTow(){
   tow.home={x:p[0], z:p[2], y, h:heading+Math.PI/2};
   tow.ring=new THREE.Mesh(new THREE.RingGeometry(3.6,4.3,40), new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide}));
   tow.ring.rotation.x=-Math.PI/2; tow.ring.position.set(p[0],y+0.07,p[2]); scene.add(tow.ring);
+}
+// every stretch of road you can reach from John's without crossing the cones, as a set of 8 m squares
+let reach=null;
+function buildReach(){
+  const CELL=8, cells=new Map(), key=(i,j)=>i+','+j;
+  for(const r of roads) if(!r.minor) for(let n=0;n<r.pts.length-1;n++){
+    const a=r.pts[n], b=r.pts[n+1], L=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4));
+    for(let k=0;k<=L;k++){
+      const x=a[0]+(b[0]-a[0])*k/L, z=a[1]+(b[1]-a[1])*k/L; if(!inPlay(x,z,6)) continue;
+      const y=a[2]===undefined ? ground(x,z) : a[2]+((b[2] ?? a[2])-a[2])*k/L, id=key(Math.floor(x/CELL),Math.floor(z/CELL));
+      const c=cells.get(id) || cells.set(id,{x,z,y:[]}).get(id); c.y.push(y);
+    }
+  }
+  let start=null, bd=Infinity;
+  for(const [id,c] of cells){ const d=Math.hypot(c.x-tow.home.x,c.z-tow.home.z); if(d<bd){ bd=d; start=id; } }
+  const seen=new Set([start]), todo=[start];
+  while(todo.length){
+    const id=todo.pop(), [i,j]=id.split(',').map(Number), here=cells.get(id);
+    for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++){
+      const next=key(i+a,j+b), c=cells.get(next);
+      // a bridge passing overhead is not a turning
+      if(!c || seen.has(next) || !c.y.some(y=>here.y.some(h=>Math.abs(y-h)<3))) continue;
+      seen.add(next); todo.push(next);
+    }
+  }
+  reach=seen;
+}
+function reachable(x,z){
+  if(!reach) buildReach();
+  const i=Math.floor(x/8), j=Math.floor(z/8);
+  for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++) if(reach.has((i+a)+','+(j+b))) return true;
+  return false;
 }
 // a spot at the side of a random road: a fair drive from John's, and apart from the other wrecks
 function wreckSpot(taken){
@@ -5113,7 +5174,7 @@ function wreckSpot(taken){
     const a=r.pts[i-1], b=r.pts[i], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(!L) continue;
     const h=Math.atan2(b[0]-a[0],b[1]-a[1]), side=Math.random()<0.5?-1:1, off=Math.max(r.w/2-0.6,1.5)*side;
     const x=b[0]+Math.cos(h)*off, z=b[1]-Math.sin(h)*off, y=b[2] ?? ground(x,z);
-    if(x<minX+20||x>maxX-20||z<minZ+20||z>maxZ-20 || Math.abs(y-ground(x,z))>2) continue;
+    if(!inPlay(x,z,25) || Math.abs(y-ground(x,z))>2 || !reachable(x,z)) continue;
     const spot={x,z,y,h}, d=Math.hypot(x-tow.home.x, z-tow.home.z);
     if(d<NEAREST || d>FARTHEST) continue;
     fallback=spot;
@@ -5148,7 +5209,7 @@ function loadWrecks(){
   for(const a of kept.slice(0,BATCH)){
     if(!Array.isArray(a) || a.length!==5 || !a.every(Number.isFinite)) continue;
     const [x,z,y,h,k]=a;
-    if(Math.hypot(x-tow.home.x, z-tow.home.z)<=FARTHEST) putWreck({x,z,y,h,k});
+    if(Math.hypot(x-tow.home.x, z-tow.home.z)<=FARTHEST && inPlay(x,z,25) && reachable(x,z)) putWreck({x,z,y,h,k});
   }
   showWrecks();
 }
@@ -5441,7 +5502,7 @@ function unstick(){
     const p=r.pts[i], q=r.pts[i+1], n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/10));
     for(let k=0;k<n;k++){
       const x=p[0]+(q[0]-p[0])*k/n, z=p[1]+(q[1]-p[1])*k/n, y=p[2]===undefined ? undefined : p[2]+(q[2]-p[2])*k/n;
-      spots.push([Math.abs(Math.hypot(x-S.x,z-S.z)-HOP), x, z, y, Math.atan2(q[0]-p[0],q[1]-p[1])]);
+      if(inPlay(x,z,8)) spots.push([Math.abs(Math.hypot(x-S.x,z-S.z)-HOP), x, z, y, Math.atan2(q[0]-p[0],q[1]-p[1])]);
     }
   }
   spots.sort((m,n)=>m[0]-n[0]);
@@ -5466,7 +5527,7 @@ function loadPark(){
   let spot=null; try{ spot=JSON.parse(localStorage.getItem(parkKey())); }catch{}
   if(!Array.isArray(spot) || spot.length!==4 || !spot.every(Number.isFinite)) return;
   const [x,z]=toXZ(spot[0],spot[1]);
-  if(x<minX+5||x>maxX-5||z<minZ+5||z>maxZ-5) return;
+  if(!inPlay(x,z,5)) return;
   view.yaw=0; S.x=x; S.z=z; S.h=spot[2]; S.y=spot[3]; S.v=0;
   if(hitsWall(x,z,S.h)) spawn(x,z);          // something was built there since: use the nearest road
   else camera.position.set(x-Math.sin(S.h)*13, S.y+6, z-Math.cos(S.h)*13);
@@ -5634,7 +5695,7 @@ function update(dt){
   S.steer += (target-S.steer)*Math.min(1,dt*8);
   const h = S.h + S.v/3.6*Math.tan(S.steer)*dt;
   const x = S.x + Math.sin(h)*S.v*dt, z = S.z + Math.cos(h)*S.v*dt;
-  const out = x<minX+5||x>maxX-5||z<minZ+5||z>maxZ-5, wall = !out && !real.on && hitsWall(x,z,h);
+  const out = !inPlay(x,z,4) && inPlay(S.x,S.z), wall = !out && !real.on && hitsWall(x,z,h);
   if(out){ sfx.crash(S.v); S.v = -S.v*0.25; }
   else if(wall) slide(wall,h,dt);
   else { S.x=x; S.z=z; S.h=h; }
@@ -5683,10 +5744,16 @@ function drawMap(){
   mc.setTransform(1,0,0,1,0,0); mc.clearRect(0,0,360,360);
   mc.translate(180,180); mc.rotate(S.h+Math.PI); mc.scale(scale,scale); mc.translate(-S.x,-S.z);
   mc.strokeStyle='#cfd6dd'; mc.lineCap='round';
+  mc.save(); mc.beginPath(); mc.rect(PLAY.x0,PLAY.z0,PLAY.x1-PLAY.x0,PLAY.z1-PLAY.z0); mc.clip();
+  let mainSpot=null, mainAt=Infinity;
   for(const r of roads){
     if(!r.pts.some((p,i)=>i%5===0 && Math.abs(p[0]-S.x)<600 && Math.abs(p[1]-S.z)<600)) continue;
-    mc.lineWidth=Math.max(r.w, 6); mc.beginPath(); r.pts.forEach(p=>mc.lineTo(p[0],p[1])); mc.stroke();
+    const main=isMain(r);
+    mc.strokeStyle=main?'#4db8ff':'#cfd6dd'; mc.lineWidth=main?Math.max(r.w,16):Math.max(r.w, 6); mc.beginPath(); r.pts.forEach(p=>mc.lineTo(p[0],p[1])); mc.stroke();
+    if(main) for(const p of r.pts){ const d=Math.abs(Math.hypot(p[0]-S.x,p[1]-S.z)-170); if(d<mainAt){ mainAt=d; mainSpot=p; } }
   }
+  mc.restore();
+  mc.strokeStyle='#ff7a18'; mc.lineWidth=10; mc.strokeRect(PLAY.x0,PLAY.z0,PLAY.x1-PLAY.x0,PLAY.z1-PLAY.z0);
   // cars are drawn at a fixed size in screen space
   const onMap=(x,z)=>{ const a=S.h+Math.PI, dx=(x-S.x)*scale, dz=(z-S.z)*scale; return [180+dx*Math.cos(a)-dz*Math.sin(a), 180+dx*Math.sin(a)+dz*Math.cos(a)]; };
   const icon=(x,y,turn,color)=>{
@@ -5703,6 +5770,12 @@ function drawMap(){
   }
   icon(180,180,0,'#ffffff');
   mc.strokeStyle='#ff4d4d'; mc.lineWidth=3; mc.beginPath(); mc.arc(0,0,28,0,7); mc.stroke();
+  // places: gas pumps, the tow yard and the name of the main street, always the right way up
+  const label=(text,x,y,color)=>{ mc.setTransform(1,0,0,1,0,0); mc.lineWidth=5; mc.strokeStyle='#000'; mc.strokeText(text,x,y); mc.fillStyle=color; mc.fillText(text,x,y); };
+  if(mainSpot && mainAt<150){ const [x,y]=onMap(...mainSpot); label('Imperial Main',x,y-12,'#8fd2ff'); }
+  mc.setTransform(1,0,0,1,0,0);
+  for(const st of stations()) badge(mc,...onMap(st.x,st.z),21,'gas');
+  for(const [kind,x,y] of yardBadges(onMap,21)) badge(mc,x,y,21,kind);
   // tow markers: a dot sits where the thing really is; while it is off the map, an arrow on the rim points to it
   const mark=(wx,wz,color,size)=>{
     let [x,y]=onMap(wx,wz); const dx=x-180, dy=y-180, far=Math.hypot(dx,dy), off=far>150;
@@ -5753,17 +5826,45 @@ function openPanel(id){ closePanels(); document.getElementById(id).classList.add
 panels.forEach(p=>p.onclick=e=>{ if(e.target===p || e.target.classList.contains('close')) closePanels(); });
 addEventListener('keydown', e=>{ if(e.code==='Escape') closePanels(); });
 let mapView=null;
+const isMain=r=>/imperial main/i.test(r.name||'');
+// GTA-style map badges, shared by both maps: a letter for Zach's Tow and John's, a pump for gas
+function badge(g,x,y,r,kind){
+  g.save(); g.translate(x,y); g.scale(r/20,r/20);
+  g.beginPath(); g.arc(0,0,20,0,7); g.fillStyle={Z:'#8b3dff',J:'#ffc61a',gas:'#17a84b'}[kind]; g.fill();
+  g.lineWidth=5; g.strokeStyle='#000'; g.stroke();
+  g.beginPath(); g.arc(0,0,16.5,0,7); g.lineWidth=2.5; g.strokeStyle='#fff'; g.stroke();
+  if(kind==='gas'){
+    g.fillStyle='#fff'; g.fillRect(-9,-10,12,19); g.fillRect(-11,8,16,3);
+    g.fillStyle='#17a84b'; g.fillRect(-7,-7,8,6);
+    g.strokeStyle='#fff'; g.lineWidth=2.5; g.lineJoin=g.lineCap='round';
+    g.beginPath(); g.moveTo(3,-2); g.lineTo(7,-2); g.lineTo(7,5); g.quadraticCurveTo(9.5,8,11,5); g.lineTo(11,-5); g.lineTo(6,-10); g.stroke();
+  } else {
+    g.fillStyle=kind==='J'?'#111':'#fff'; g.font='italic 900 25px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(kind,-0.5,1.5);
+  }
+  g.restore();
+}
+// the shop and the tow yard are next door, so their badges are eased apart to sit side by side
+function yardBadges(at,r){
+  if(!shop || !tow.home) return [];
+  const a=at(shop.x,shop.z), b=at(tow.home.x,tow.home.z), gap=r*2.15;
+  if(Math.hypot(a[0]-b[0],a[1]-b[1])<gap){ const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2; return [['J',mx-gap/2,my],['Z',mx+gap/2,my]]; }
+  return [['J',...a],['Z',...b]];
+}
 function bigMap(){
   const c=document.getElementById('bigmap'), g=c.getContext('2d');
   const open=roads.filter(r=>!r.minor);   // leave out driveways, parking lanes and farm tracks
-  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
-  for(const r of open) for(const [x,z] of r.pts){ x0=Math.min(x0,x); x1=Math.max(x1,x); z0=Math.min(z0,z); z1=Math.max(z1,z); }
-  const k=1400/Math.max(x1-x0,z1-z0,1), m=20;
+  const {x0,x1,z0,z1}=PLAY;
+  const k=1400/Math.max(x1-x0,z1-z0), m=20;
   c.width=(x1-x0)*k+m*2; c.height=(z1-z0)*k+m*2;
   const X=x=>(x-x0)*k+m, Y=z=>(z-z0)*k+m;
   mapView={x0,z0,k,m};
-  g.strokeStyle='#e6edf3'; g.lineCap=g.lineJoin='round';
-  for(const r of open){ g.lineWidth=r.w>=8?4:2; g.beginPath(); r.pts.forEach(p=>g.lineTo(X(p[0]),Y(p[1]))); g.stroke(); }
+  g.lineCap=g.lineJoin='round';
+  g.save(); g.beginPath(); g.rect(m,m,c.width-m*2,c.height-m*2); g.clip();
+  const line=(r,width,color)=>{ g.strokeStyle=color; g.lineWidth=width; g.beginPath(); r.pts.forEach(p=>g.lineTo(X(p[0]),Y(p[1]))); g.stroke(); };
+  for(const r of open) line(r, r.w>=8?4:2, '#e6edf3');
+  for(const r of open) if(isMain(r)) line(r, 9, '#4db8ff');
+  g.restore();
+  g.strokeStyle='#ff7a18'; g.lineWidth=7; g.strokeRect(m,m,c.width-m*2,c.height-m*2);
   // everyone else first, then you on top
   const size=Math.max(c.width,c.height)/28;
   const person=(x,z,name,color)=>{
@@ -5775,10 +5876,19 @@ function bigMap(){
     g.textAlign='center'; g.lineWidth=size/4; const ty=name==='You' ? py+size*1.35 : py-size*0.65;
     g.strokeText(name,tx,ty); g.fillStyle='#fff'; g.fillText(name,tx,ty);
   };
-  if(shop){ g.fillStyle='#ffd23f'; const px=X(shop.x), py=Y(shop.z); g.fillRect(px-size*0.35,py-size*0.35,size*0.7,size*0.7); g.font='700 '+Math.round(size*0.8)+'px system-ui,sans-serif'; g.textAlign='center'; g.fillText("John's",Math.max(size*1.6,Math.min(c.width-size*1.6,px)),py+size*1.2); }
+  const tag=(text,x,y,color,px)=>{
+    g.font='700 '+Math.round(px)+'px system-ui,sans-serif'; g.textAlign='center'; g.lineWidth=px/4; g.strokeStyle='#000';
+    const half=g.measureText(text).width/2, tx=Math.max(half+6,Math.min(c.width-half-6,x));
+    g.strokeText(text,tx,y); g.fillStyle=color; g.fillText(text,tx,y);
+  };
+  const main=open.filter(isMain).flatMap(r=>r.pts).filter(p=>inPlay(p[0],p[1])).sort((p,q)=>p[0]-q[0]);
+  if(main.length){ const p=main[Math.floor(main.length*0.66)]; tag('Imperial Main St',X(p[0]),Y(p[1])-size*0.5,'#8fd2ff',size*0.8); }
   if(tow.stage!=='off') for(const w of tow.wrecks) person(w.x, w.z, 'Wreck', '#ff7a18');
   for(const o of others.values()) person(o.car.position.x, o.car.position.z, o.name||'Driver', '#4db8ff');
   person(S.x,S.z,'You','#ff4d4d');
+  const br=size*0.55;
+  for(const st of stations()) badge(g,X(st.x),Y(st.z),br,'gas');
+  for(const [kind,x,y] of yardBadges((x,z)=>[X(x),Y(z)],br)) badge(g,x,y,br,kind);
 }
 function listOnline(){
   const rows=[[myName+' (you)', fly.on]];
