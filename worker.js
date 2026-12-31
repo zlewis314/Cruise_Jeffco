@@ -1,21 +1,18 @@
 // Cruise JeffCo multiplayer: one shared room that relays where every car is
 const MAX_PLAYERS = 25;
 
-// keep public name tags short and free of the obvious slurs and swearing
-const BLOCKED = /(fuck|shit|bitch|cunt|nigg|fag|retard|whore|slut|dick|cock|pussy|rape|nazi|hitler)/i;
+// keep public name tags short and plain
 function cleanName(n) {
-  n = n.replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16);
-  return BLOCKED.test(n.replace(/[\s_.'-]/g, '')) ? '' : n;
+  return n.replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16);
 }
 
-// a car is six small numbers, such as 0.2.4.3.0.6
+// a car is a string of small numbers, such as 0.2.4.3.0.6.0.0~2.0.1.5.0~ZACH
 // chat: the last few lines are kept so people who join can read back
 const CHAT_KEEP = 30;
 const CHAT_LONG = 200;   // only there so one giant paste cannot clog the server
-const BLOCKED_WORD = new RegExp('\\b' + BLOCKED.source + '\\w*', 'gi');
-const cleanChat = (t) => t.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, CHAT_LONG).replace(BLOCKED_WORD, '***');
+const cleanChat = (t) => t.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, CHAT_LONG);
 
-const CAR = /^\d{1,2}(\.\d{1,2}){5,8}$/;
+const CAR = /^\d{1,2}(\.\d{1,2}){5,8}(~\d{1,2}(\.\d{1,2}){2}\.\d{1,4}\.\d{1,2}(~[A-Z0-9 ]{1,8})?)?$/;
 const OWNER = '24a987dcfb0aa1fd56a73194627daf309d627ab2dc8571742cc8cbf1f00fd611';
 
 export class Room {
@@ -90,6 +87,14 @@ export class Room {
       if (p && !Array.isArray(p) && typeof p.say === 'string') {
         const text = cleanChat(p.say);
         if (text && player.name) this.say(player.name, text);
+        return;
+      }
+      // horn and hydraulics: passed straight on to the other drivers, no more than twice a second
+      if (p && !Array.isArray(p) && (p.fx === 'horn' || p.fx === 'hop')) {
+        if (now - (player.fxAt || 0) < 500) return;
+        player.fxAt = now;
+        const message = JSON.stringify({ fx: [id, p.fx] });
+        for (const [other, q] of this.players) if (other !== id) { try { q.socket.send(message); } catch {} }
         return;
       }
       if (p && !Array.isArray(p) && typeof p.car === 'string') {
