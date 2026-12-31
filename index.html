@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.9.3</title>
+<title>Cruise JeffCo V3.9.4</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -166,7 +166,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.3</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.4</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -184,10 +184,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.9.3</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V3.9.4</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V3.9.3.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V3.9.4.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -4363,7 +4363,17 @@ function npcShape(kind,color,empty){
   const posts=(w,y,h,z0,z1,hex)=>{ for(const x of [-w/2,w/2]) for(const z of [z0,z1]) box(0.12,h,0.12,hex,x,y,z); };
   const paint=NPC_PAINT[color];
   let front, back, wide=2;
-  if(kind===4){       // low sports car with a wing
+  if(kind===6){       // motorcycle and rider
+    for(const z of [0.85,-0.85]) add(new THREE.CylinderGeometry(0.42,0.42,0.2,12).rotateZ(Math.PI/2),0x151515,0,0.42,z);
+    box(0.3,0.35,1.5,0x222426,0,0.6,0); box(0.42,0.3,0.75,paint,0,0.93,0.2); box(0.34,0.14,0.75,0x17181a,0,0.9,-0.45);
+    box(0.3,0.18,0.5,paint,0,0.95,-0.95); box(0.12,0.75,0.12,0x9aa0a6,0,0.85,0.8); box(0.8,0.07,0.07,0x222426,0,1.28,0.66);
+    if(!empty){
+      const jacket=[0x23262b,0x7a2323,0x1f3f6b,0x3a3a3a][color%4];
+      for(const x of [-0.2,0.2]){ box(0.16,0.2,0.62,0x26344a,x,1.02,-0.1); box(0.15,0.55,0.17,0x26344a,x,0.7,0.2); box(0.13,0.13,0.62,jacket,x*1.5,1.52,0.3); }
+      box(0.46,0.68,0.3,jacket,0,1.4,-0.2); add(new THREE.SphereGeometry(0.24,10,8),paint,0,1.95,-0.08); box(0.3,0.1,0.08,0x14181d,0,1.96,0.15);
+    }
+    front=1.0; back=-1.22; wide=0.7;
+  } else if(kind===4){       // low sports car with a wing
     box(2,0.45,4.5,paint,0,0.65,0); box(1.9,0.18,1.3,paint,0,0.95,1.45);
     box(1.6,0.45,1.5,0x14181d,0,1.1,-0.35); box(1.5,0.1,1,paint,0,1.37,-0.45);
     for(const x of [-0.75,0.75]) box(0.1,0.35,0.15,paint,x,1.05,-2.05);
@@ -4391,15 +4401,17 @@ function npcShape(kind,color,empty){
     for(const z of [1.45,-1.45]) for(const x of [-0.95,0.95]) wheel(x,z,0.43);
     front=2.21; back=-2.21;
   }
-  for(const x of [-wide/2+0.35, wide/2-0.35]){ box(0.4,0.18,0.06,0xfff6d0,x,0.95,front,lit); box(0.4,0.18,0.06,0xd01818,x,0.95,back,lit); }
+  for(const x of kind===6 ? [0] : [-wide/2+0.35, wide/2-0.35]){ box(kind===6?0.2:0.4,0.18,0.06,0xfff6d0,x,0.95,front,lit); box(kind===6?0.2:0.4,0.18,0.06,0xd01818,x,0.95,back,lit); }
   const geo=o=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));
     g.setAttribute('normal',new THREE.Float32BufferAttribute(o.n,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(o.c,3)); return g; };
   const shape={solid:geo(solid), lit:geo(lit)}; npcShapes.set(key,shape); return shape;
 }
 const npcBody=new THREE.MeshPhongMaterial({vertexColors:true, shininess:60}), npcLights=new THREE.MeshBasicMaterial({vertexColors:true});
+// about one in eight is a motorcycle; the same roll gives everyone the same vehicle
+const carKind=v=>v<0.12 ? 6 : Math.floor((v-0.12)/0.88*3);
 function npcMesh(kind,color,empty){
   const s=npcShape(kind,color,empty), g=new THREE.Group(); g.add(new THREE.Mesh(s.solid,npcBody), new THREE.Mesh(s.lit,npcLights));
-  g.rotation.order='YXZ'; g.userData.big=kind===3; scene.add(g); return g;
+  g.rotation.order='YXZ'; g.userData.big=kind===3; g.userData.bike=kind===6; scene.add(g); return g;
 }
 // cars left in painted spaces. Who is parked where changes every few minutes, only out of your sight.
 const PARKED_MOST=36, PARKED_RANGE=260;
@@ -4417,7 +4429,7 @@ function parkedTick(keep){
   for(const {p,i} of near){
     const key='p'+i; keep.add(key);
     if(traffic.live.has(key)) continue;
-    const rnd=seeded(key+':car'), mesh=npcMesh(Math.floor(rnd()*3), Math.floor(rnd()*NPC_PAINT.length), true);
+    const rnd=seeded(key+':car'), mesh=npcMesh(carKind(rnd()), Math.floor(rnd()*NPC_PAINT.length), true);
     mesh.position.set(p.x, surface(p.x,p.z,ground(p.x,p.z)+0.2).h+0.05, p.z); mesh.rotation.set(0, p.h+(rnd()<0.2?Math.PI:0), 0);
     traffic.live.set(key,{mesh});
   }
@@ -4485,8 +4497,8 @@ function bumpCars(){
     const p=m.position; if(Math.abs(p.x-S.x)>9 || Math.abs(p.z-S.z)>9 || Math.abs(p.y-S.y)>2.5) continue;
     const big=m.userData.big, ox=Math.sin(m.rotation.y), oz=Math.cos(m.rotation.y);
     let deep=0, nx=0, nz=0;
-    for(const a of mine) for(const b of big ? [-4,-2,0,2,4] : [-1.2,1.2]){
-      const dx=S.x+fx*a-(p.x+ox*b), dz=S.z+fz*a-(p.z+oz*b), d=Math.hypot(dx,dz)||0.01, over=(big ? 2.4 : 2.2)-d;
+    for(const a of mine) for(const b of big ? [-4,-2,0,2,4] : m.userData.bike ? [-0.5,0.5] : [-1.2,1.2]){
+      const dx=S.x+fx*a-(p.x+ox*b), dz=S.z+fz*a-(p.z+oz*b), d=Math.hypot(dx,dz)||0.01, over=(big ? 2.4 : m.userData.bike ? 1.6 : 2.2)-d;
       if(over>deep){ deep=over; nx=dx/d; nz=dz/d; }
     }
     if(!deep) continue;
@@ -4509,7 +4521,7 @@ function trafficTick(dt){
       const end=r.d.at(-1), dist=t>r.total ? end+past : distanceAt(r,t);
       if(t>r.total && !(r.ext && dist<r.ext.d.at(-1))) continue;
       const rnd=seeded(key);
-      const kind=r.fast && rnd()<0.25 ? 3 : Math.floor(rnd()*3), color=Math.floor(rnd()*NPC_PAINT.length), side=rnd()<0.5?-1:1;
+      const kind=r.fast && rnd()<0.25 ? 3 : carKind(rnd()), color=Math.floor(rnd()*NPC_PAINT.length), side=rnd()<0.5?-1:1;
       const at=spotOn(r.ext && dist>end-8 ? r.ext : r, dist, side), far=Math.hypot(at.x-S.x, at.z-S.z);
       if(far<(past>0 ? R : R+(car?60:0))) near.push({key,car,r,at,far,kind,color});
     }
@@ -4559,19 +4571,70 @@ function nearestOn(roadsList,x,z){
   return best;
 }
 // lot: the points driven inside the lot. stop: which of them to wait at. back: how many legs after it are reversed.
+// up to 300 m of road leading to a spot (way -1) or on from it (way 1), going the given direction
+function roadRun(q,fx,fz,way){
+  let best=null, near=9;
+  for(const r of traffic.routes) r.pts.forEach((p,i)=>{
+    const d=Math.hypot(p[0]-q[0],p[1]-q[1]); if(d>=near || !i) return;
+    const a=r.pts[i-1], L=Math.hypot(p[0]-a[0],p[1]-a[1])||1;
+    if(((p[0]-a[0])*fx+(p[1]-a[1])*fz)/L>0.8){ near=d; best={r,i}; }
+  });
+  if(!best) return null;
+  const {r,i}=best, out=[];
+  for(let k=12;k<=300;k+=6){ const d=r.d[i]+way*k; if(d<0 || d>r.d.at(-1)) break; const p=spotOn(r,d,1); out.push([p.x,p.z]); }
+  if(way<0) out.reverse();
+  return out.length ? out : null;
+}
+// everything the shopping lot lays down: the lots themselves and the 7 m driveways
+function plazaPaved(x,z){
+  if(!plaza) return false;
+  if(plaza.onLot(x,z) || [plaza.ring,plaza.jacks,...plaza.lots].some(q=>inRing(x,z,q))) return true;
+  return plaza.drives.some(line=>line.some((b,i)=>{ if(!i) return false; const a=line[i-1], ex=b[0]-a[0], ez=b[1]-a[1], t=Math.min(Math.max(((x-a[0])*ex+(z-a[1])*ez)/(ex*ex+ez*ez||1),0),1); return Math.hypot(x-a[0]-ex*t,z-a[1]-ez*t)<3.6; }));
+}
+// any road under this spot, whatever its height (the path has none of its own, and bridges stand well off the ground)
+const overRoad=(x,z)=>roadHash.at(x,z).some(({a,b,w})=>{ const ex=b[0]-a[0], ez=b[1]-a[1], t=Math.min(Math.max(((x-a[0])*ex+(z-a[1])*ez)/(ex*ex+ez*ez||1),0),1); return Math.hypot(x-a[0]-ex*t,z-a[1]-ez*t)<w/2+0.6; });
+// wherever a visitor's way would cross grass, a driveway is laid there. Remembered until the visits are all planned.
+const driveways=[];
+const onPaving=(x,z)=>!!(main?.inLot(...main.rel(x,z)) || plazaPaved(x,z) || bowl?.onLot(x,z) || shop?.onLot(x,z) || onStationLot(x,z) || overRoad(x,z));
+function planDrive(pts){
+  const add=[];
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1], b=pts[i], L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.ceil(L/2); if(!n) continue;
+    const h=Math.atan2(b[0]-a[0],b[1]-a[1]), at=k=>[a[0]+(b[0]-a[0])*k/n, a[1]+(b[1]-a[1])*k/n];
+    for(let k=0;k<n;k++){
+      const p=at(k), q=at(k+1), x=(p[0]+q[0])/2, z=(p[1]+q[1])/2;
+      if(onPaving(x,z)) continue;
+      if(hitsWall(x,z,h)) return false;            // never through a building
+      add.push([p,q]);
+    }
+  }
+  driveways.push(...add); return true;
+}
+function layDriveways(){
+  const asphalt=col(0x46484d), up=([x,z])=>[x, ground(x,z)+0.07, z];
+  for(const [p,q] of driveways){
+    const L=Math.hypot(q[0]-p[0],q[1]-p[1])||1, fx=(q[0]-p[0])/L, fz=(q[1]-p[1])/L;
+    const c=(e,f,s)=>up([e[0]+fx*f-fz*s, e[1]+fz*f+fx*s]);      // a little long at both ends, so bends close up
+    const q0=c(p,-1.6,-3.2), q1=c(q,1.6,-3.2), q2=c(q,1.6,3.2), q3=c(p,-1.6,3.2);
+    tri(q0,q1,q2,asphalt); tri(q0,q2,q3,asphalt);
+  }
+  flush(scene);
+}
 function visit(mains,lot,stop,{back=0,lead=null,dwell}){
   const m=nearestOn(mains,...(lead?lead[0]:lot[0])); if(!m || m.d>130) return;
   let fx=m.tx, fz=m.tz;
   if((lot[stop][0]-m.x)*-fz+(lot[stop][1]-m.z)*fx<0){ fx=-fx; fz=-fz; }       // turn right in, right out
   const rx=-fz, rz=fx, lane=(a,side=m.half/2)=>[m.x+fx*a+rx*side, m.z+fz*a+rz*side];
   const inbound=lead||[], outbound=lead?[...lead].reverse():[];
-  const pts=[lane(-80), lane(-9), lane(-3,m.half+1.5), ...inbound, ...lot, ...outbound, lane(6,m.half+1.5), lane(14), lane(100)];
-  const at=3+inbound.length+stop;
+  const come=roadRun(lane(-9),fx,fz,-1) || [lane(-80)], go=roadRun(lane(14),fx,fz,1) || [lane(100)];
+  const pts=[...come, lane(-9), lane(-3,m.half+1.5), ...inbound, ...lot, ...outbound, lane(6,m.half+1.5), lane(14), ...go];
+  const first=come.length, at=first+2+inbound.length+stop;
+  if(!planDrive(pts)) return;
   const rnd=seeded('visit'+visits.length), wait=dwell[0]+rnd()*(dwell[1]-dwell[0]);
   const legs=[]; let time=0;
   for(let i=1;i<pts.length;i++){
     const a=pts[i-1], b=pts[i], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<0.2) continue;
-    const reverse=i>at && i<=at+back, speed=reverse ? 2 : i<=1 || i>=pts.length-1 ? 11 : 4.5;
+    const reverse=i>at && i<=at+back, speed=reverse ? 2 : i<=first || i>pts.length-go.length-1 ? 11 : 4.5;
     legs.push({t:time, takes:L/speed, a, b, h:Math.atan2(b[0]-a[0],b[1]-a[1])+(reverse?Math.PI:0)}); time+=L/speed;
     if(i===at){ legs.push({t:time, takes:wait, a:b, b, h:legs.at(-1).h, parked:true}); time+=wait; }
   }
@@ -4599,6 +4662,11 @@ function buildVisits(){
     for(const k of [-0.39,0.13]){ const u=w*k+2.4; visit(mains,[pt(u,-10), pt(u,0), pt(u,9), pt(u+4.6,9), pt(u+4.6,-10)],1,{dwell:[40,100]}); }
     // the big lot: up an aisle, square into a painted space, back out later
     const stalls=[[689,1,2],[689,1,9],[769,1,4],[769,1,13],[849,1,1],[849,1,7],[937,-1,5],[937,-1,11]];
+    // one entrance off Main, straight into the middle of the lot, for any space the map gives no driveway to
+    let way=null;
+    { const foot=at(809,1000), m=nearestOn(mains,...foot);
+      if(m){ const d=Math.hypot(foot[0]-m.x,foot[1]-m.z)||1, ux=(foot[0]-m.x)/d, uz=(foot[1]-m.z)/d; let k=m.half+2; while(k<d && !plazaPaved(m.x+ux*k,m.z+uz*k)) k+=2;
+        way=[[m.x+ux*(m.half+1.5), m.z+uz*(m.half+1.5)], [m.x+ux*(k+4), m.z+uz*(k+4)]]; } }
     for(const [row,side,i] of stalls){
       // the same sums that paint the lines
       const a=at(row,748), b=at(row,959), L=Math.hypot(b[0]-a[0],b[1]-a[1]), tx=(b[0]-a[0])/L, tz=(b[1]-a[1])/L;
@@ -4612,9 +4680,10 @@ function buildVisits(){
         const m=nearestOn(mains,...path[0]); if(!m || m.d>m.half+5) continue;
         path.forEach((q,j)=>{ const d=Math.hypot(q[0]-foot[0],q[1]-foot[1]); if(d<best){ best=d; lead=path.slice(0,j+1); } });
       }
-      visit(mains,[foot, out(6.6*east,6), mouth, stall, mouth, out(6.6*east,-5), foot],3,{back:2,lead,dwell:[120,300]});
+      visit(mains,[foot, out(6.6*east,6), mouth, stall, mouth, out(6.6*east,-5), foot],3,{back:2,lead:lead||way,dwell:[120,300]});
     }
   }
+  layDriveways();
 }
 function visitTick(dt,people,keep){
   if(!visits) buildVisits();
@@ -4626,7 +4695,7 @@ function visitTick(dt,people,keep){
     let leg=v.legs[0]; for(const l of v.legs){ if(l.t>t) break; leg=l; }
     const k=Math.min(Math.max((t-leg.t)/leg.takes,0),1), x=leg.a[0]+(leg.b[0]-leg.a[0])*k, z=leg.a[1]+(leg.b[1]-leg.a[1])*k;
     keep.add(key);
-    if(!c){ const rnd=seeded(key); c={mesh:npcMesh(Math.floor(rnd()*3), Math.floor(rnd()*NPC_PAINT.length)), lag:0, h:leg.h, y:ground(x,z)+0.2}; traffic.live.set(key,c); }
+    if(!c){ const rnd=seeded(key); c={mesh:npcMesh(carKind(rnd()), Math.floor(rnd()*NPC_PAINT.length)), lag:0, h:leg.h, y:ground(x,z)+0.2}; traffic.live.set(key,c); }
     c.h+=Math.atan2(Math.sin(leg.h-c.h), Math.cos(leg.h-c.h))*Math.min(dt*5,1);
     c.y=surface(x,z,c.y).h;
     c.mesh.position.set(x, c.y+0.05, z); c.mesh.rotation.set(0, c.h, 0);
