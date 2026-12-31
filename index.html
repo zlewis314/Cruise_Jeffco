@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.0</title>
+<title>Cruise JeffCo V4.1</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -61,6 +61,15 @@
 #update{display:none;position:fixed;inset:0;z-index:20;background:#000d;align-items:center;justify-content:center;text-align:center}
 #update.open{display:flex}
 #updateBtn{background:#e8760c;font-weight:800;padding:14px 26px;font-size:17px}
+#gas{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:13px}
+#gas i{display:block;width:92px;height:9px;border:1px solid #fff9;border-radius:5px;overflow:hidden}
+#gas b{display:block;height:100%;width:100%;background:#35e06a}
+#gas.low b{background:#ff4d4d}
+#gas em{font-style:normal;font-weight:800;color:#ff7b7b}
+#fillBtn{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:282px;background:#35e06a;color:#0b2414;font-weight:800;padding:13px 22px;white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none}
+#outGas{display:none;position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:4;background:#101820f2;color:#fff;border-radius:16px;padding:18px 26px;text-align:center;font-weight:800;font-size:20px;white-space:nowrap}
+#outGas small{font-size:14px;font-weight:600}
+body.flying #gas,body.real #gas,body.flying #fillBtn,body.real #fillBtn,body.garage #fillBtn,body.photo #fillBtn{display:none!important}
 #towBtn{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:222px;background:#ffd23f;color:#111;font-weight:800;padding:13px 22px;white-space:nowrap}
 #towHud{display:none;position:fixed;right:10px;top:180px;width:120px;text-align:right;white-space:pre-line;font-size:13px;line-height:17px;font-weight:700;color:#ffd23f;text-shadow:0 0 2px #000,0 0 3px #000;pointer-events:none}
 #chat{display:none;position:fixed;left:12px;top:112px;width:min(300px,calc(100vw - 150px));max-height:126px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;font-size:13px;line-height:18px;overflow-wrap:anywhere;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000;scrollbar-width:none}
@@ -110,7 +119,7 @@ body.real #gcredit{display:block}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer/three":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.three.js","3d-tiles-renderer/core/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.core-plugins.js"}}</script>
 </head>
 <body>
-<div class="box" id="hud"><div id="speed">0 mph</div><div id="road">&nbsp;</div><button id="players"></button></div>
+<div class="box" id="hud"><div id="speed">0 mph</div><div id="road">&nbsp;</div><div id="gas"><span>⛽</span><i><b></b></i><em></em></div><button id="players"></button></div>
 <div id="photoBar"><button id="photoBack" aria-label="Back to driving">✕</button><button id="shutter">📸 Capture</button></div>
 <div class="panel" id="shotPanel"><div class="card">
   <button class="close">✕</button><img id="shotImg" alt="Your photo">
@@ -162,11 +171,12 @@ body.real #gcredit{display:block}
 <div id="toast"></div>
 <button id="shopBtn">🔧 Customize car</button>
 <button id="towBtn"></button><div id="towHud"></div>
+<button id="fillBtn">⛽ Hold to fill up</button><div id="outGas">⛽ Out of gas<br><small>Zach's Tow is on the way...</small></div>
 <div id="garage"><div id="garageRows"></div><button id="garageDone">Done</button></div>
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.0</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.1</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -184,10 +194,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.0</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.1</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.0.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.1.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -5258,6 +5268,41 @@ function towTick(){
   $('dropTrailer').style.display=tow.stage==='off'?'none':'block';
 }
 
+// ---------- gas ----------
+// A tank lasts about 18 minutes of driving, half that on boost. Kept on this phone for each driver.
+const TANK=18*60, gas={level:1, who:null, hold:false, out:0, saved:1, shown:''};
+const gasKey=()=>'drive-gas-'+gas.who.toLowerCase();
+function stations(){
+  const list=[];
+  if(main) for(const t of [main.sites.mobil, main.sites.circle]) if(t){ const [x,z]=main.at(t.e,t.n); list.push({x,z,r:15}); }
+  if(plaza){ const [x,z]=plaza.at(744,1479); list.push({x,z,r:20}); }
+  return list;
+}
+const nearestStation=()=>stations().sort((a,b)=>Math.hypot(a.x-S.x,a.z-S.z)-Math.hypot(b.x-S.x,b.z-S.z))[0];
+function gasTick(dt){
+  if(gas.who!==myName){ gas.who=myName; let kept=NaN; try{ kept=parseFloat(localStorage.getItem(gasKey())); }catch{} gas.level=gas.saved=kept>0 ? Math.min(kept,1) : 1; gas.out=0; }
+  const st=nearestStation(), at=st && Math.hypot(S.x-st.x,S.z-st.z)<st.r;
+  const canFill=started && !fly.on && !real.on && at && Math.abs(S.v)<3 && gas.level<0.999;
+  if(!canFill) gas.hold=false;
+  if(gas.hold) gas.level=Math.min(gas.level+dt/4,1);          // four seconds from empty to full
+  // nothing is burnt while parked or flying; tow jobs use gas like any other driving
+  else if(started && st && shop && !fly.on && !real.on && Math.abs(S.v)>1) gas.level=Math.max(gas.level-dt*(keys.boost?2:1)/TANK, 0);
+  if(gas.level<=0 && !gas.out && !fly.on) gas.out=3.5;
+  if(gas.out){
+    S.v=0; gas.out-=dt;
+    if(gas.out<=0){ gas.out=0; gas.level=0.25; teleport('johns'); }
+  }
+  if(Math.abs(gas.level-gas.saved)>0.01 || (gas.level<=0) !== (gas.saved<=0)){ gas.saved=gas.level; try{ localStorage.setItem(gasKey(), Math.max(gas.level,0.001)); }catch{} }
+  const pct=Math.ceil(gas.level*100), low=gas.level<=0.25, show=pct+'|'+canFill+'|'+!!gas.out;
+  if(show===gas.shown) return;
+  gas.shown=show;
+  const bar=$('gas'); bar.classList.toggle('low',low); bar.querySelector('b').style.width=pct+'%'; bar.querySelector('em').textContent=low?'LOW':'';
+  $('fillBtn').style.display=canFill?'block':'none'; $('outGas').style.display=gas.out?'block':'none';
+}
+{ const b=document.getElementById('fillBtn');
+  b.onpointerdown=e=>{ b.setPointerCapture(e.pointerId); gas.hold=true; };
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{ gas.hold=false; b.blur(); }; }
+
 // ---------- garage ----------
 const garage={open:false, turn:0};
 let myPin='';
@@ -5594,6 +5639,7 @@ function update(dt){
   else if(wall) slide(wall,h,dt);
   else { S.x=x; S.z=z; S.h=h; }
   if(!real.on) bumpCars();
+  gasTick(dt);
   const s = surface(S.x,S.z,S.y);
   S.y += (s.h-S.y)*Math.min(1,dt*15);
 
@@ -5667,6 +5713,7 @@ function drawMap(){
   };
   if(tow.stage!=='off') for(const w of tow.wrecks) mark(w.x,w.z,'#ff7a18',13);
   if(tow.stage==='loaded') mark(tow.home.x,tow.home.z,'#ffd23f',17);
+  if(gas.level<=0.25){ const st=nearestStation(); if(st) mark(st.x,st.z,'#35e06a',15); }
   mc.setTransform(1,0,0,1,0,0);
 }
 
