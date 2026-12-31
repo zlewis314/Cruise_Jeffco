@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.3</title>
+<title>Cruise JeffCo V4.4</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -176,7 +176,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.3</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.4</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -194,10 +194,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.3</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.4</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.3.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.4.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -2816,7 +2816,7 @@ async function addTrees(){
         const j=((x*31+y*17+px*7+py*13)%11-5)*0.35, k=((x*13+y*29+px*11+py*5)%11-5)*0.35;
         const lon=(x+(px+j)/256)/n*360-180, lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+(py+k)/256)/n)))*180/Math.PI;
         const [wx,wz]=toXZ(lat,lon);
-        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||(nearShop(wx,wz) || main?.view(wx,wz) || kimm?.claimed(wx,wz) || plaza?.onLot(wx,wz) || plaza?.onDrive(wx,wz) || onDrive(wx,wz))||!clear(wx,wz)) continue;
+        if(wx<minX||wx>maxX||wz<minZ||wz>maxZ||(nearShop(wx,wz) || main?.view(wx,wz) || kimm?.claimed(wx,wz) || plaza?.onLot(wx,wz) || plaza?.onDrive(wx,wz) || onDrive(wx,wz) || windsor?.claimed(wx,wz))||!clear(wx,wz)) continue;
         const key=Math.floor(wx/500)+','+Math.floor(wz/500);
         (spots.get(key)||spots.set(key,[]).get(key)).push([wx,wz,0.75+((px*3+py*7)%10)/18, new THREE.Color(r/1100+0.03, g/900+0.07, b/1400+0.02)]);
       }
@@ -3131,6 +3131,7 @@ async function buildWorld(){
   HOME=await findHome();
   placeHome();
   placeBowl(outlines);
+  placeWindsor();
   placeMain(outlines, places);
   placeKimm(outlines);
   placePlaza(places, outlines);
@@ -3162,12 +3163,13 @@ async function buildWorld(){
   // roads are all in place by now, so each house can face its street
   for(const b of houses){
     const c=b.ring.reduce((a,[lat,lon])=>{ const [px,pz]=toXZ(lat,lon); return [a[0]+px/b.ring.length, a[1]+pz/b.ring.length]; },[0,0]);
-    if(!nearShop(...c) && !main?.taken.has(b.ring) && !plaza?.taken.has(b.ring) && !kimm?.taken.has(b.ring)) addBuilding(b.ring, b.height, b.roof);
+    if(!nearShop(...c) && !main?.taken.has(b.ring) && !plaza?.taken.has(b.ring) && !kimm?.taken.has(b.ring) && !windsor?.claimed(...c)) addBuilding(b.ring, b.height, b.roof);
   }
   layYards();
   buildShop();
   buildHome();
   buildBowl();
+  buildWindsor();
   placeTow();
   placeCones();
   buildMain();
@@ -3183,6 +3185,240 @@ async function buildWorld(){
   flush(scene);
   buildGlows();
   buildLamps();
+}
+
+// ---------- Windsor schools ----------
+// Traced from aerial photos. S() turns a point on the reference photo into metres in the world.
+const S_=(u,v)=>[1724.2-0.306*v-0.0514*u, 458.4+0.306*u-0.0514*v];
+let windsor=null;
+const inArea=(p,x,z)=>{ let hit=false; for(let i=0,j=p.length-1;i<p.length;j=i++) if((p[i][1]>z)!==(p[j][1]>z) && x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0]) hit=!hit; return hit; };
+// a flat oriented patch: s runs along it, t across
+const frame=(a,b)=>{ const dx=b[0]-a[0], dz=b[1]-a[1], L=Math.hypot(dx,dz), sx=dx/L, sz=dz/L, cx=(a[0]+b[0])/2, cz=(a[1]+b[1])/2;
+  return {cx,cz,L,sx,sz, at:(s,t)=>[cx+sx*s-sz*t, cz+sz*s+sx*t], side:(x,z)=>Math.sign((z-cz)*sx-(x-cx)*sz)||1}; };
+const rectOf=(f,hs,ht)=>[f.at(-hs,-ht),f.at(hs,-ht),f.at(hs,ht),f.at(-hs,ht)];
+function placeWindsor(){
+  const school=new Map();
+  for(const e of rawMap.elements){
+    const t=e.tags||{};
+    if(t.building && /^Windsor (High|Middle|Intermediate)/.test(t.name||'') && e.geometry){
+      const p=e.geometry.map(q=>toXZ(q.lat,q.lon)); p.pop(); school.set(t.name.split(' ')[1], p);
+    }
+  }
+  if(!school.size) return;
+  const field=frame(S_(190,1505), S_(155,2070));
+  const diamond=[[690,1375],[895,1378],[915,1670],[880,1700],[575,1675],[580,1470]].map(q=>S_(...q));
+  const courts=[frame(S_(418,1360),S_(418,1474)), frame(S_(420,1820),S_(420,1935))];
+  const lots=[
+    ...[[[385,915],[455,900],[500,1300],[505,1490],[455,1500],[300,1505],[215,1500],[270,1420],[320,1160]],
+      [[500,440],[660,430],[690,520],[500,540]],
+      [[665,520],[775,520],[800,690],[830,760],[715,765],[675,640]],
+      [[415,1615],[520,1615],[565,1720],[415,1720]],
+      [[625,1165],[855,1120],[830,1190],[640,1200]]].map(p=>({p:p.map(q=>S_(...q)), dir:[-0.986,-0.168]})),
+    {p:[[1044,642],[1090,646],[1088,692],[1042,684]], dir:[0.16,0.99]},
+    {p:[[872,552],[928,562],[889,765],[838,752]], dir:[-0.2,0.98]},
+  ];
+  const sheriff=frame([1127,545],[1151,545]);
+  const pads=[rectOf(field,field.L/2+2,48), diamond, ...courts.map(c=>rectOf(c,c.L/2,19))];
+  // level ground under the playing surfaces, eased back into the hills round the edges
+  for(const p of pads){
+    const xs=p.map(q=>q[0]), zs=p.map(q=>q[1]), inside_=[];
+    const i0=Math.max(0,Math.floor((Math.min(...xs)-16-minX)/STEP)), i1=Math.min(NX-1,Math.ceil((Math.max(...xs)+16-minX)/STEP));
+    const j0=Math.max(0,Math.floor((Math.min(...zs)-16-minZ)/STEP)), j1=Math.min(NZ-1,Math.ceil((Math.max(...zs)+16-minZ)/STEP));
+    for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++) if(inArea(p,minX+i*STEP,minZ+j*STEP)) inside_.push(H[j*NX+i]);
+    if(!inside_.length) continue;
+    inside_.sort((a,b)=>a-b); const level=inside_[inside_.length>>1];
+    for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){
+      const x=minX+i*STEP, z=minZ+j*STEP; let d=inArea(p,x,z)?0:Infinity;
+      if(d) p.forEach((a,n)=>{ const b=p[(n+1)%p.length], dx=b[0]-a[0], dz=b[1]-a[1], k=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz))); d=Math.min(d,Math.hypot(x-a[0]-dx*k,z-a[1]-dz*k)); });
+      const w=d<STEP ? 1 : Math.max(0,1-(d-STEP)/16); if(w) H[j*NX+i]+=(level-H[j*NX+i])*w;
+    }
+  }
+  const press=S_(905,1695);
+  const claims=[...school.values(), ...pads, ...lots.map(l=>l.p), rectOf(sheriff,14,13), rectOf(frame([press[0]-14,press[1]],[press[0]+14,press[1]]),14,14)];
+  windsor={school, field, diamond, courts, lots, sheriff, claimed:(x,z)=>claims.some(p=>inArea(p,x,z))};
+}
+function buildWindsor(){
+  if(!windsor) return;
+  const {school,field,diamond,courts,lots,sheriff}=windsor;
+  const brick=col(0x8a4434), brick2=col(0x7a3b2e), glass=col(0x1e2630), trim=col(0xd8d2c4), white=col(0xeeeeea), black=col(0x2a2a2c), tar=col(0x6f7173), tan=col(0x8d8068),
+    asphalt=col(0x55575b), paint=col(0xdadad2), turf=col(0x2f7a3a), turf2=col(0x35853f), deep=col(0x1d5232), clay=col(0x9b6a45), red=col(0xa8433a), green=col(0x2f6b4f), metal=col(0xb9bec4), post=col(0x23262a), gold=col(0xf0c020), maroon=col(0x2b2420);
+  const quad=(a,b,c,d,color)=>{ tri(a,b,c,color); tri(a,c,d,color); };
+  const P=(x,z,h=0)=>[x,ground(x,z)+h,z];
+  // lay a shape over the ground, cut into small pieces so it follows every rise
+  const drape=(a,b,c,color,h,depth=0)=>{
+    const e=[[a,b],[b,c],[c,a]].map(([p,q])=>Math.hypot(p[0]-q[0],p[1]-q[1]));
+    if(Math.max(...e)<5 || depth>9){ tri(P(...a,h),P(...b,h),P(...c,h),color); return; }
+    const n=e.indexOf(Math.max(...e)), [p,q,r]=[[a,b,c],[b,c,a],[c,a,b]][n], m=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+    drape(p,m,r,color,h,depth+1); drape(m,q,r,color,h,depth+1);
+  };
+  const fill=(ring,color,h)=>{ for(const f of THREE.ShapeUtils.triangulateShape(ring.map(([x,z])=>new THREE.Vector2(x,z)),[])) drape(...f.map(i=>ring[i]),color,h); };
+  const stripe=(a,b,w,color,h=0.11)=>{ const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1, ox=(b[1]-a[1])/L*w/2, oz=-(b[0]-a[0])/L*w/2;
+    fill([[a[0]+ox,a[1]+oz],[b[0]+ox,b[1]+oz],[b[0]-ox,b[1]-oz],[a[0]-ox,a[1]-oz]],color,h); };
+  const disc=(x,z,r,color,h)=>fill(Array.from({length:18},(_,i)=>[x+Math.cos(i*Math.PI/9)*r, z+Math.sin(i*Math.PI/9)*r]),color,h);
+  const slab=(x,z,h,ang,w,tall,len,color)=>box(x,ground(x,z)+h,z,ang,w,tall,len,color);
+  const nearRoad=(x,z,pad)=>roadHash.at(x,z).some(s=>{ const [ax,az]=s.a,[bx,bz]=s.b, dx=bx-ax, dz=bz-az, k=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))); return Math.hypot(x-ax-dx*k,z-az-dz*k)<s.w/2+pad; });
+  const fence=(a,b,tall,solid_=true)=>{ const L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(1,Math.round(L/4));
+    let prev=null;
+    for(let i=0;i<=n;i++){ const x=a[0]+(b[0]-a[0])*i/n, z=a[1]+(b[1]-a[1])*i/n, p=P(x,z);
+      box(x,p[1]-0.3,z,0,0.14,tall+0.3,0.14,post);
+      if(prev){ for(const h of [tall,tall*0.55,0.25]) quad([prev[0],prev[1]+h-0.05,prev[2]],[x,p[1]+h-0.05,z],[x,p[1]+h+0.05,z],[prev[0],prev[1]+h+0.05,prev[2]],post);
+        if(solid_ && !nearRoad((x+prev[0])/2,(z+prev[2])/2,1)) solid(prev,p,p[1]); }
+      prev=p; } };
+  const lamp=(x,z,tall)=>{ slab(x,z,-0.3,0,0.35,tall,0.35,metal); slab(x,z,tall-0.4,0,2.6,0.8,0.5,white); solid(P(x-0.4,z),P(x+0.4,z),ground(x,z)); };
+  const sign=(text,x,y,z,face,w,h,bg,fg,size=0.55)=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), lettering(1024,Math.max(64,Math.round(1024*h/w)),(g)=>{
+      const W_=g.canvas.width, H_=g.canvas.height; if(bg){ g.fillStyle=bg; g.fillRect(0,0,W_,H_); }
+      g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=fg; const lines=text.split('\n');
+      g.font='900 '+Math.round(H_*size/Math.max(1,lines.length*0.8))+'px Georgia,serif';
+      lines.forEach((l,i)=>g.fillText(l,W_/2,H_*(i+0.5)/lines.length+H_*0.03,W_*0.94)); }));
+    m.position.set(x,y,z); m.rotation.y=face; scene.add(m); return m; };
+  // a simple owl of our own: two big eyes, ear tufts and a beak
+  const owl=(size)=>lettering(256,256,g=>{ g.fillStyle='#1c1a17'; g.beginPath(); g.arc(128,128,124,0,7); g.fill(); g.fillStyle='#c9a85c';
+    g.beginPath(); g.moveTo(40,45); g.lineTo(105,75); g.lineTo(128,95); g.lineTo(151,75); g.lineTo(216,45); g.lineTo(200,160); g.quadraticCurveTo(128,245,56,160); g.closePath(); g.fill();
+    for(const x of [92,164]){ g.fillStyle='#fff'; g.beginPath(); g.arc(x,122,30,0,7); g.fill(); g.fillStyle='#111'; g.beginPath(); g.arc(x,124,13,0,7); g.fill(); }
+    g.fillStyle='#e58a1f'; g.beginPath(); g.moveTo(108,150); g.lineTo(148,150); g.lineTo(128,188); g.closePath(); g.fill(); });
+  const plaque=(x,y,z,face,size)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),owl()); m.position.set(x,y,z); m.rotation.y=face; scene.add(m); };
+
+  // ----- the three schools: brick, tall window slots, flat roofs -----
+  const HIGH={High:9.5,Middle:7.5,Intermediate:6.5};
+  for(const [name,p] of school){
+    const ys=p.map(([x,z])=>ground(x,z)), y0=Math.min(...ys)-0.5, floor=Math.max(...ys), top=floor+HIGH[name];
+    let area=0; p.forEach((a,i)=>{ const b=p[(i+1)%p.length]; area+=a[0]*b[1]-b[0]*a[1]; });
+    p.forEach((a,i)=>{
+      const b=p[(i+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<0.3) return;
+      const dx=(b[0]-a[0])/L, dz=(b[1]-a[1])/L, k=area>0?1:-1, ox=dz*k, oz=-dx*k;
+      const at=(s,h,o=0)=>[a[0]+dx*s+ox*o, h, a[1]+dz*s+oz*o];
+      quad(at(0,y0),at(L,y0),at(L,top),at(0,top),i%2?brick:brick2);
+      quad(at(0,top,0.12),at(L,top,0.12),at(L,top+0.5,0.12),at(0,top+0.5,0.12),trim);
+      for(let s=3;s+1.5<L;s+=7) quad(at(s,floor+0.4,0.06),at(s+1.5,floor+0.4,0.06),at(s+1.5,top-1.2,0.06),at(s,top-1.2,0.06),glass);
+      solid([a[0],0,a[1]],[b[0],0,b[1]],floor);
+    });
+    for(const f of THREE.ShapeUtils.triangulateShape(p.map(([x,z])=>new THREE.Vector2(x,z)),[])) tri(...f.map(i=>[p[i][0],top,p[i][1]]),name==='Intermediate'?tan:tar);
+    // the light and dark roof sections that show from the air
+    const patch=(u0,v0,u1,v1,color)=>{ for(let u=u0;u<u1;u+=10) for(let v=v0;v<v1;v+=10){ const c=S_(u+5,v+5); if(!inArea(p,...c)) continue; const q=[[u,v],[Math.min(u+10,u1),v],[Math.min(u+10,u1),Math.min(v+10,v1)],[u,Math.min(v+10,v1)]].map(n=>{ const [x,z]=S_(...n); return [x,top+0.08,z]; }); quad(...q,color); } };
+    if(name==='High'){ patch(520,610,635,845,white); patch(505,1010,640,1195,black); patch(690,805,800,975,black); patch(635,990,745,1110,white); }
+    for(let n=0;n<14;n++){ const xs=p.map(q=>q[0]), zs=p.map(q=>q[1]), x=Math.min(...xs)+((n*37)%97)/97*(Math.max(...xs)-Math.min(...xs)), z=Math.min(...zs)+((n*61)%89)/89*(Math.max(...zs)-Math.min(...zs)); if(inArea(p,x,z)&&inArea(p,x+2,z+2)) box(x,top,z,0,2.6,1,1.8,metal); }
+  }
+  // names over the doors, each on the outside wall facing the way you arrive
+  const onWall=(p,dirx,dirz,text,w)=>{
+    let best=null, score=-Infinity, area=0; p.forEach((a,i)=>{ const b=p[(i+1)%p.length]; area+=a[0]*b[1]-b[0]*a[1]; });
+    p.forEach((a,i)=>{ const b=p[(i+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<w*0.9) return; const k=area>0?1:-1, ox=(b[1]-a[1])/L*k, oz=-(b[0]-a[0])/L*k, mx=(a[0]+b[0])/2, mz=(a[1]+b[1])/2, s=(mx*dirx+mz*dirz)+(ox*dirx+oz*dirz)*60; if(s>score){ score=s; best={mx,mz,ox,oz}; } });
+    if(!best) return;
+    const {mx,mz,ox,oz}=best, floor=Math.max(...p.map(([x,z])=>ground(x,z))), face=Math.atan2(ox,oz);
+    sign(text,mx+ox*0.35,floor+4.6,mz+oz*0.35,face,w,w*0.17,'#e9e3d3','#3a1c14');
+    plaque(mx+ox*0.35-oz*(w/2+2),floor+4.6,mz+oz*0.35+ox*(w/2+2),face,3);
+  };
+  if(school.has('High')) onWall(school.get('High'),-1,0,'WINDSOR HIGH SCHOOL',15);
+  if(school.has('Middle')) onWall(school.get('Middle'),0,1,'WINDSOR MIDDLE SCHOOL',13);
+  if(school.has('Intermediate')) onWall(school.get('Intermediate'),-1,0,'WINDSOR\nINTERMEDIATE SCHOOL',13);
+
+  // ----- parking: blacktop, painted stalls, a few cars left behind -----
+  let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const PAINTS=[0xe8e8e8,0x20242a,0x9ea4ab,0x1f4ea0,0xa62b25,0x55595f].map(col);
+  // no stalls or lamps on the courts, fields or through a building
+  const keep=[...courts.map(c=>rectOf(c,c.L/2+2,20)), diamond, rectOf(field,field.L/2+2,48), ...school.values()];
+  const taken=(x,z)=>keep.some(k=>inArea(k,x,z));
+  lots.forEach(({p,dir},n)=>{
+    fill(p,asphalt,0.05+n*0.002);
+    const [dx,dz]=dir, L=Math.hypot(dx,dz), ax=dx/L, az=dz/L, along=q=>q[0]*ax+q[1]*az, across=q=>-q[0]*az+q[1]*ax;
+    const s0=Math.min(...p.map(along)), s1=Math.max(...p.map(along)), t0=Math.min(...p.map(across)), t1=Math.max(...p.map(across));
+    const W_=(s,t)=>[ax*s-az*t, az*s+ax*t];
+    const ok=(s,t)=>{ const q=W_(s,t); return inArea(p,...q) && !taken(...q) && !nearRoad(q[0],q[1],0.6); };
+    for(let t=t0+6;t+1<t1;t+=17) for(const [from,to] of [[-5.2,0],[0.3,5.5]]){
+      for(let s=s0+2;s+2.9<s1;s+=2.9){
+        if(!(ok(s,t+from)&&ok(s,t+to)&&ok(s+2.9,t+from)&&ok(s+2.9,t+to))) continue;
+        stripe(W_(s,t+from),W_(s,t+to),0.14,paint); stripe(W_(s+2.9,t+from),W_(s+2.9,t+to),0.14,paint);
+        if(rnd()<0.22){ const c=W_(s+1.45,t+(from+to)/2), ang=Math.atan2(-az,ax), color=PAINTS[Math.floor(rnd()*PAINTS.length)];
+          slab(c[0],c[1],0.35,ang,1.9,0.75,4.3,color); slab(c[0],c[1],1.1,ang,1.75,0.6,2.3,glass); slab(c[0],c[1],1.7,ang,1.7,0.08,2.1,color);
+          slab(c[0],c[1],0.05,ang,2,0.4,2.9,black); const a=W_(s+1.45,t+from+0.6), b=W_(s+1.45,t+to-0.6); solid(P(...a),P(...b),ground(...c)); }
+      }
+    }
+    for(const t of [t0+14,t1-14]) for(let s=s0+14;s<s1-8;s+=38){ const q=W_(s,t); if(inArea(p,...q) && !taken(...q) && !nearRoad(q[0],q[1],1)){ slab(q[0],q[1],0,0,1,0.8,1,col(0xc9b23a)); lamp(q[0],q[1],9); } }
+  });
+  // shrubs along the highway side of the front lot
+  for(let k=0.05;k<0.98;k+=0.055){ const x=869+(835-869)*k, z=552+(752-552)*k; if(nearRoad(x,z,1)) continue; slab(x,z,0,k*9,1.5,1.1,1.5,col(k*20%2<1?0x5d8a3d:0x8a6b3d)); slab(x,z,0.9,k*9+0.7,1,0.6,1,col(0x6a9446)); }
+
+  // ----- football stadium -----
+  const R=46, r=37, half=field.L/2-R, F=(s,t)=>field.at(s,t), Y=ground(field.cx,field.cz);
+  const oval=(rad)=>{ const q=[]; for(let i=0;i<=20;i++){ const a=-Math.PI/2+i*Math.PI/20; q.push(F(half+Math.cos(a)*rad, Math.sin(a)*rad)); } for(let i=0;i<=20;i++){ const a=Math.PI/2+i*Math.PI/20; q.push(F(-half+Math.cos(a)*rad, Math.sin(a)*rad)); } return q; };
+  fill(oval(R),red,0.06); fill(oval(r),turf,0.09);
+  for(const rad of [r+0.4,r+3,r+5.6,R-0.5]){ const q=oval(rad); q.forEach((a,i)=>stripe(a,q[(i+1)%q.length],0.18,white,0.11)); }
+  for(let i=0;i<10;i++) if(i%2) fill(rectOf(frame(F(-45.7+i*9.14,0),F(-45.7+(i+1)*9.14,0)),4.57,24.4),turf2,0.11);
+  for(let i=0;i<=10;i++) stripe(F(-45.7+i*9.14,-24.4),F(-45.7+i*9.14,24.4),0.25,white,0.13);
+  for(const t of [-24.4,24.4]) stripe(F(-54.8,t),F(54.8,t),0.3,white,0.13);
+  // the S_(u,1505) end is the OWLS end
+  for(const [end,word] of [[-1,'OWLS'],[1,'WINDSOR']]){
+    fill(rectOf(frame(F(end*45.9,0),F(end*54.8,0)),4.45,24.3),maroon,0.11); stripe(F(end*54.8,-24.4),F(end*54.8,24.4),0.3,white,0.13);
+    const m=sign(word,...P(...F(end*50.3,0),0.16),0,34,6.5,null,'#d9bd73',0.9); m.rotation.set(-Math.PI/2,0,Math.atan2(field.sx*end,field.sz*end));
+    const g=F(end*55.5,0), ang=Math.atan2(field.sx,field.sz);
+    slab(g[0],g[1],0,ang,0.3,3.2,0.3,gold); slab(g[0],g[1],3,ang,5.8,0.25,0.25,gold);
+    for(const t of [-2.8,2.8]){ const q=F(end*55.5,t); slab(q[0],q[1],3,ang,0.2,7,0.2,gold); }
+    solid(P(...F(end*55.5,-0.4)),P(...F(end*55.5,0.4)),Y);
+  }
+  { const [x,z]=F(0,0), m=new THREE.Mesh(new THREE.CircleGeometry(5.5,32),owl()); m.position.set(x,ground(x,z)+0.18,z); m.rotation.set(-Math.PI/2,0,Math.atan2(field.sx,field.sz)); scene.add(m); }
+  const home=field.side(...S_(318,1745)), along=Math.atan2(field.sx,field.sz);
+  const stands=(side,len,rows,press)=>{
+    for(let i=0;i<rows;i++){ const c=F(0,side*(R+1.5+i*0.9)); box(c[0],Y,c[1],along,0.9,0.5+i*0.5,len,i%2?metal:col(0x8d939a)); }
+    solid(P(...F(-len/2,side*(R+1))),P(...F(len/2,side*(R+1))),Y); solid(P(...F(-len/2,side*(R+1+rows*0.9))),P(...F(len/2,side*(R+1+rows*0.9))),Y);
+    if(press){ const c=F(0,side*(R+3+rows*0.9)); box(c[0],Y,c[1],along,3.2,rows*0.5+4,16,trim); box(c[0],Y+rows*0.5+1.6,c[1],along,3.4,1.4,15,glass); box(c[0],Y+rows*0.5+4,c[1],along,4,0.3,17,maroon);
+      sign('HOME OF THE OWLS',...[F(0,side*(R+1.1+rows*0.9))].map(q=>[q[0],Y+rows*0.5+3.5,q[1]])[0],Math.atan2(field.sz*side,-field.sx*side),14,1.2,'#2b2420','#d9bd73',0.75); }
+  };
+  stands(home,64,9,true); stands(-home,36,5,false);
+  for(const s of [-half,half]) for(const t of [-R-9,R+9]){ const q=F(s,t); if(!nearRoad(q[0],q[1],1)) lamp(q[0],q[1],24); }
+  { const q=F(-field.L/2-5,14), ang=Math.atan2(field.sx,field.sz); for(const t of [-3,3]){ const l=F(-field.L/2-5,14+t); slab(l[0],l[1],0,ang,0.4,6,0.4,post); } slab(q[0],q[1],5,ang,9,3.6,0.5,black);
+    sign('OWLS',q[0]+field.sx*0.35,ground(...q)+6.8,q[1]+field.sz*0.35,ang,8,2,'#111','#f0c020',0.75); }
+  // fence round the track, open at both ends so you can drive on
+  { const q=oval(R+1); q.forEach((a,i)=>{ const b=q[(i+1)%q.length], mx=(a[0]+b[0])/2-field.cx, mz=(a[1]+b[1])/2-field.cz, t=Math.abs(-mx*field.sz+mz*field.sx); if(t<14) return; fence(a,b,1.3); }); }
+
+  // ----- tennis -----
+  for(const c of courts){
+    fill(rectOf(c,c.L/2,18),red,0.06);
+    for(const off of [-9,9]){
+      const C=(s,t)=>c.at(s+0,t); 
+      const g=frame(c.at(off,-13),c.at(off,13)), G=(s,t)=>g.at(s,t);
+      fill(rectOf(g,11.9,5.5),green,0.08);
+      for(const t of [-5.5,-4.1,4.1,5.5]) stripe(G(-11.9,t),G(11.9,t),0.12,white);
+      for(const s of [-11.9,-6.4,6.4,11.9]) stripe(G(s,-5.5),G(s,5.5),0.12,white);
+      stripe(G(-6.4,0),G(6.4,0),0.12,white);
+      const a=P(...G(0,-6.3)), b=P(...G(0,6.3)); quad(a,b,[b[0],b[1]+1,b[2]],[a[0],a[1]+1,a[2]],black); solid(a,b,a[1]);
+    }
+    const q=rectOf(c,c.L/2,18.5); q.forEach((a,i)=>{ const b=q[(i+1)%4], at=k=>[a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k]; fence(a,at(0.38),3); fence(at(0.62),b,3); });
+  }
+
+  // ----- baseball field: home plate by the road, the owl on the press box behind it -----
+  fill(diamond,deep,0.07);
+  const home_=S_(878,1663), one=S_(878,1581), two=S_(796,1581), three=S_(796,1663), mound=[(home_[0]+two[0])/2,(home_[1]+two[1])/2];
+  for(const [x,z] of [home_,one,two,three]){ disc(x,z,x===home_[0]?4:2.4,clay,0.1); slab(x,z,0.1,0,0.6,0.12,0.6,white); }
+  disc(...mound,2.8,clay,0.1); slab(...mound,0.12,0,0.7,0.12,0.25,white);
+  for(const b of [one,two,three]) stripe(home_,b,0.12,paint,0.12);
+  stripe(one,two,0.9,clay,0.095); stripe(two,three,0.9,clay,0.095);
+  stripe(one,[home_[0]+(one[0]-home_[0])*3,home_[1]+(one[1]-home_[1])*3],0.18,white,0.13);
+  stripe(three,[home_[0]+(three[0]-home_[0])*2.9,home_[1]+(three[1]-home_[1])*2.9],0.18,white,0.13);
+  diamond.forEach((a,i)=>{ const b=diamond[(i+1)%diamond.length], tall=Math.hypot((a[0]+b[0])/2-home_[0],(a[1]+b[1])/2-home_[1])<30?5:2;
+    const at=k=>[a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k]; if(i===0){ fence(a,at(0.42),tall); fence(at(0.6),b,tall); } else fence(a,b,tall); });
+  { const [x,z]=S_(905,1695), face=Math.atan2(x-mound[0],z-mound[1]), back=face+Math.PI, y=ground(x,z);
+    box(x,y-0.5,z,face,5,10,4.4,col(0x8c6a4c)); box(x,y+9.5,z,face,6,0.5,5.4,maroon);
+    for(const a of [face,back]) plaque(x+Math.sin(a)*2.3,y+7,z+Math.cos(a)*2.3,a,3.4);
+    box(x+Math.sin(face)*2.22,y,z+Math.cos(face)*2.22,face,1.2,2.2,0.1,post);
+    solid([x-2.4,0,z],[x+2.4,0,z],y); solid([x,0,z-2.4],[x,0,z+2.4],y);
+    for(const off of [-10,10]) for(let i=0;i<4;i++){ const bx=x+Math.cos(face)*off-Math.sin(face)*(i*0.8-2), bz=z-Math.sin(face)*off-Math.cos(face)*(i*0.8-2); slab(bx,bz,0,face,10,0.35+(3-i)*0.0+i*0.4,0.7,metal); } }
+  for(const [u,v] of [[905,1600],[815,1700]]){ const [x,z]=S_(u,v), ang=u>880?Math.atan2(one[0]-home_[0],one[1]-home_[1]):Math.atan2(three[0]-home_[0],three[1]-home_[1]); slab(x,z,0,ang,3,2,10,col(0x4a4742)); slab(x,z,2,ang,3.6,0.25,10.6,maroon); }
+  for(const q of diamond) if(!nearRoad(q[0],q[1],1.5)) lamp(q[0]+2,q[1]+2,22);
+
+  // ----- sheriff substation -----
+  { const {cx,cz}=sheriff, y=ground(cx,cz), L=23, D=15;
+    box(cx,y-0.5,cz,0,L,4.3,D,brick);
+    const e=(x,z,h)=>[cx+x,y+h,cz+z];
+    for(const k of [-1,1]){ quad(e(-L/2-0.5,k*(D/2+0.6),3.7),e(L/2+0.5,k*(D/2+0.6),3.7),e(L/2+0.5,0,6),e(-L/2-0.5,0,6),tan); tri(e(k*L/2,-D/2,3.8),e(k*L/2,D/2,3.8),e(k*L/2,0,6),white); }
+    const f=D/2; quad(e(-5,f+2.6,3.3),e(5,f+2.6,3.3),e(5,f,3.6),e(-5,f,3.6),tan); tri(e(-5,f+2.6,3.3),e(5,f+2.6,3.3),e(0,f+2.6,5),white);
+    for(const k of [-4.6,-1.6,1.6,4.6]) box(cx+k,y,cz+f+2.4,0,0.28,3.4,0.28,white);
+    box(cx,y,cz+f+0.04,0,2.2,2.6,0.1,white); for(const k of [-8.5,-5.5,5.5,8.5]) box(cx+k,y+1,cz+f+0.04,0,1.2,1.7,0.1,white);
+    for(const [a,b] of [[[-L/2,-D/2],[L/2,-D/2]],[[L/2,-D/2],[L/2,D/2]],[[L/2,D/2],[-L/2,D/2]],[[-L/2,D/2],[-L/2,-D/2]]]) solid(e(...a,0),e(...b,0),y);
+    sign("SHERIFF\nWindsor Substation",cx+8.5,y+2.2,cz+f+3.2,0,5,1.8,'#14213f','#f0c020',0.5); }
+  // marquee at the highway corner
+  { const x=866, z=545, y=ground(x,z); slab(x,z,0,0,0.6,2,4.6,brick); slab(x,z,2,0,0.5,2.4,4.6,black);
+    for(const k of [-1,1]) sign('WINDSOR C-1 SCHOOLS\nHOME OF THE OWLS',x+k*0.3,y+3.2,z,k*Math.PI/2,4.4,2.1,'#3a0d0d','#ffb02e',0.45);
+    solid(P(x,z-2.3),P(x,z+2.3),y); }
 }
 
 // ---------- rail ----------
