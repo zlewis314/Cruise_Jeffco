@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.9</title>
+<title>Cruise JeffCo V4.10</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -191,7 +191,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.9</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.10</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -209,10 +209,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.9</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.10</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.9.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.10.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -3405,6 +3405,10 @@ function buildWindsor(){
   // no stalls or lamps on the courts, fields or through a building
   const keep=[apron, ...courts.map(c=>rectOf(c,c.L/2+2,20)), diamond, rectOf(field,field.L/2+2,48), ...school.values()];
   const taken=(x,z)=>keep.some(k=>inArea(k,x,z));
+  // every building near the campus, not only the three schools: no painted space may reach one
+  const walls=[...school.values(), ...rawMap.elements.filter(e=>e.tags?.building && e.geometry).map(e=>e.geometry.map(q=>toXZ(q.lat,q.lon)))]
+    .filter(p=>p.some(([x,z])=>x>750 && x<1650 && z>300 && z<850));
+  const byWall=(x,z,pad)=>walls.some(p=>inArea(p,x,z) || p.some((b,i)=>{ const a=p[(i||p.length)-1], dx=b[0]-a[0], dz=b[1]-a[1], k=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1))); return Math.hypot(x-a[0]-dx*k,z-a[1]-dz*k)<pad; }));
   fill(apron,col(0xb9b6ac),0.08);
   lots.forEach(({p,dir,plain},n)=>{
     fill(p,asphalt,0.05);
@@ -3416,6 +3420,7 @@ function buildWindsor(){
     for(let t=t0+6;t+1<t1;t+=17) for(const [from,to] of [[-5.2,0],[0.3,5.5]]){
       for(let s=s0+2;s+2.9<s1;s+=2.9){
         if(!(ok(s,t+from)&&ok(s,t+to)&&ok(s+2.9,t+from)&&ok(s+2.9,t+to))) continue;
+        if([0,0.5,1].some(u=>[0,0.25,0.5,0.75,1].some(v=>byWall(...W_(s+2.9*u, t+from+(to-from)*v), 2.2)))) continue;
         stripe(W_(s,t+from),W_(s,t+to),0.14,paint,0.08); stripe(W_(s+2.9,t+from),W_(s+2.9,t+to),0.14,paint,0.08);
         if(rnd()<0.22){ const c=W_(s+1.45,t+(from+to)/2), course=onCourse(...c);
           if(Math.hypot(c[0]-PK_AREA.x, c[1]-PK_AREA.z)<9) continue;      // the blue circle stays clear
@@ -3423,7 +3428,7 @@ function buildWindsor(){
           const a=W_(s+1.45,t+from+0.6), b=W_(s+1.45,t+to-0.6); solid(P(...a),P(...b),ground(...c),course); }
       }
     }
-    for(const t of [t0+14,t1-14]) for(let s=s0+14;s<s1-8;s+=38){ const q=W_(s,t); if(inArea(p,...q) && !taken(...q) && !onCourse(...q) && !nearRoad(q[0],q[1],1)){ slab(q[0],q[1],0,0,1,0.8,1,col(0xc9b23a)); lamp(q[0],q[1],9); } }
+    for(const t of [t0+14,t1-14]) for(let s=s0+14;s<s1-8;s+=38){ const q=W_(s,t); if(inArea(p,...q) && !taken(...q) && !onCourse(...q) && !byWall(q[0],q[1],2.5) && !nearRoad(q[0],q[1],1)){ slab(q[0],q[1],0,0,1,0.8,1,col(0xc9b23a)); lamp(q[0],q[1],9); } }
   });
   // shrubs along the highway side of the front lot
   for(let k=0.05;k<0.98;k+=0.055){ const x=869+(835-869)*k, z=552+(752-552)*k; if(nearRoad(x,z,1)) continue; slab(x,z,0,k*9,1.5,1.1,1.5,col(k*20%2<1?0x5d8a3d:0x8a6b3d)); slab(x,z,0.9,k*9+0.7,1,0.6,1,col(0x6a9446)); }
