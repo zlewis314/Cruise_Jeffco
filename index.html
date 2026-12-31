@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V3.9.9</title>
+<title>Cruise JeffCo V4.0</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -166,7 +166,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V3.9.9</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.0</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -184,10 +184,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V3.9.9</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.0</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V3.9.9.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.0.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -453,9 +453,12 @@ function clearRoads(){
       const a=pts[Math.max(i-1,0)], b=pts[Math.min(i+1,pts.length-1)], L=Math.hypot(b[0]-a[0],b[1]-a[1])||1, ox=-(b[1]-a[1])/L, oz=(b[0]-a[0])/L;
       for(let k=0;k<=across;k++){
         const d=-half+k*2*half/across, px=x+ox*d, pz=z+oz*d; if(!inside([px,pz])) continue;
-        const over=ground(px,pz)-(y+0.08); if(over<=0) continue;
+        const over=ground(px,pz)-(y+(half>w/2+1 ? 0.08 : 0.22)); if(over<=0) continue;   // pavement sits 0.35 up, so a little rise is hidden
         const fx=(px-minX)/STEP, fz=(pz-minZ)/STEP, gi=Math.min(fx|0,NX-2), gj=Math.min(fz|0,NZ-2), q=gj*NX+gi;
-        for(const c of (fx-gi)+(fz-gj)<=1 ? [q,q+1,q+NX] : [q+NX+1,q+NX,q+1]) H[c]-=over;
+        // the nearest grid points give the most, so ground further off the road is left alone
+        const u=fx-gi, t=fz-gj, part=u+t<=1 ? [[q,1-u-t],[q+1,u],[q+NX,t]] : [[q+NX+1,u+t-1],[q+NX,1-u],[q+1,1-t]];
+        const sq=part.reduce((a,[,f])=>a+f*f,0);
+        for(const [c,f] of part) H[c]-=over*f/sq;
       }
     });
   }
@@ -474,12 +477,23 @@ async function buildTerrain(){
     const px=Math.floor(pix[q*2]), py=Math.floor(pix[q*2+1]), d=need.get(Math.floor(px/256)+','+Math.floor(py/256));
     if(!d){ shade[q]=grass; continue; }
     const o=((py%256)*256+px%256)*4;
-    shade[q]=grass.clone().lerp(new THREE.Color().setRGB(d[o]/255,d[o+1]/255,d[o+2]/255,THREE.SRGBColorSpace), 0.55);
+    shade[q]=grass.clone().lerp(new THREE.Color().setRGB(d[o]/255,d[o+1]/255,d[o+2]/255,THREE.SRGBColorSpace), 0.18);
   }
-  const v=(i,j)=>[minX+i*STEP, H[j*NX+i], minZ+j*STEP];
-  for(let j=0;j<NZ-1;j++) for(let i=0;i<NX-1;i++){
-    tri(v(i,j), v(i,j+1), v(i+1,j), shade[j*NX+i]);
-    tri(v(i+1,j), v(i,j+1), v(i+1,j+1), shade[(j+1)*NX+i+1]);
+  // one smooth surface: colours and light blend from point to point, so no patchwork of triangles
+  const BLOCK=25, mat=new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide});
+  const h=(i,j)=>H[Math.min(Math.max(j,0),NZ-1)*NX+Math.min(Math.max(i,0),NX-1)], up=new THREE.Vector3();
+  for(let bj=0;bj<NZ-1;bj+=BLOCK) for(let bi=0;bi<NX-1;bi+=BLOCK){
+    const w=Math.min(BLOCK,NX-1-bi), d=Math.min(BLOCK,NZ-1-bj), pos=[], nor=[], color=[], index=[];
+    for(let j=bj;j<=bj+d;j++) for(let i=bi;i<=bi+w;i++){
+      pos.push(minX+i*STEP, H[j*NX+i], minZ+j*STEP);
+      up.set(h(i-1,j)-h(i+1,j), 2*STEP, h(i,j-1)-h(i,j+1)).normalize(); nor.push(up.x,up.y,up.z);
+      const c=shade[j*NX+i]; color.push(c.r,c.g,c.b);
+    }
+    for(let j=0;j<d;j++) for(let i=0;i<w;i++){ const q=j*(w+1)+i; index.push(q,q+w+1,q+1, q+1,q+w+1,q+w+2); }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(color,3)); g.setIndex(index);
+    scene.add(new THREE.Mesh(g,mat));
   }
 }
 
@@ -646,7 +660,7 @@ function lowRoadAt(x,z,y){
 let profileHash;
 function drawRoad(tags, w, pts){
   const bridge = tags.bridge && tags.bridge!=='no';
-  const bank=col(0x5f7d45);
+  const bank=col(0x6a8c4b);
   for(let i=1;i<pts.length;i++){
     if(bridge) break;   // bridges are built afterwards, once every road is known
     const [ax,az,ay]=pts[i-1],[bx,bz,by]=pts[i], L=Math.hypot(bx-ax,bz-az)||1, ox=-(bz-az)/L*(w/2), oz=(bx-ax)/L*(w/2);
@@ -2777,14 +2791,14 @@ async function addTrees(){
   const worker=async()=>{
     while(next<jobs.length){
       const [x,y]=jobs[next++], d=await photo(x,y); if(!d) continue;
-      for(let py=6;py<256;py+=7) for(let px=6;px<256;px+=7){
+      for(let py=5;py<256;py+=6) for(let px=5;px<256;px+=6){
         let sum=0, sq=0, r=0, g=0, b=0;
         for(const [ox,oy] of [[0,0],[-2,0],[2,0],[0,-2],[0,2]]){
           const o=((py+oy)*256+px+ox)*4, l=d[o]+d[o+1]+d[o+2];
           r+=d[o]; g+=d[o+1]; b+=d[o+2]; sum+=l; sq+=l*l;
         }
         const rough=Math.sqrt(Math.max(sq/5-(sum/5)**2,0));
-        if(!(g>r*1.04 && g>b*1.02 && sum/15<105 && rough>9)) continue;
+        if(!(g>r*1.025 && g>b*1.01 && sum/15<118 && rough>7)) continue;
         // small fixed jitter so trees do not line up in rows
         const j=((x*31+y*17+px*7+py*13)%11-5)*0.35, k=((x*13+y*29+px*11+py*5)%11-5)*0.35;
         const lon=(x+(px+j)/256)/n*360-180, lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+(py+k)/256)/n)))*180/Math.PI;
@@ -2979,18 +2993,21 @@ function planRoads(){
     next.forEach((y,i)=>V[i].y=y);
   }
 
-  // 4. shape the ground to meet the roads
-  const sum=new Float32Array(H.length), weight=new Float32Array(H.length);
+  // 4. shape the ground to meet the roads: level beside them, then easing back into the hill with no step
+  const sum=new Float32Array(H.length), weight=new Float32Array(H.length), near=new Float32Array(H.length).fill(1e9);
+  const FLAT=26, REACH=75;
   for(const v of V){
     if(v.bridge || !inside([v.x,v.z])) continue;
-    const reach=30;
-    for(let j=Math.max(Math.ceil((v.z-reach-minZ)/STEP),0); j<NZ && minZ+j*STEP<=v.z+reach; j++)
-      for(let i=Math.max(Math.ceil((v.x-reach-minX)/STEP),0); i<NX && minX+i*STEP<=v.x+reach; i++){
-        const d=Math.hypot(minX+i*STEP-v.x, minZ+j*STEP-v.z); if(d>reach) continue;
-        const k=(1-d/reach)**4+1e-6, q=j*NX+i; sum[q]+=v.y*k; weight[q]+=k;
+    for(let j=Math.max(Math.ceil((v.z-REACH-minZ)/STEP),0); j<NZ && minZ+j*STEP<=v.z+REACH; j++)
+      for(let i=Math.max(Math.ceil((v.x-REACH-minX)/STEP),0); i<NX && minX+i*STEP<=v.x+REACH; i++){
+        const d=Math.hypot(minX+i*STEP-v.x, minZ+j*STEP-v.z); if(d>REACH) continue;
+        const k=1/(d*d*d*d+400), q=j*NX+i; sum[q]+=v.y*k; weight[q]+=k; if(d<near[q]) near[q]=d;    // the closest road has the say
       }
   }
-  for(let q=0;q<H.length;q++) if(weight[q]) H[q]=sum[q]/weight[q]-0.05;
+  for(let q=0;q<H.length;q++) if(weight[q]){
+    const t=Math.min(Math.max((REACH-near[q])/(REACH-FLAT),0),1), ease=t*t*(3-2*t);
+    H[q]+=(sum[q]/weight[q]-0.05-H[q])*ease;
+  }
 
   // 5. lift every bridge clear of whatever road passes beneath it
   const segs=hash();
