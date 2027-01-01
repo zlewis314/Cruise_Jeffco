@@ -55,6 +55,12 @@ export class Room {
       return reply({ ok: true, users: [...keys].map((k) => ({ name: seen.get(k)?.name || k.charAt(0).toUpperCase() + k.slice(1), seen: seen.get(k)?.at || 0,
         tows: tows.get(k) || 0, park: (park.get(k) || []).filter(Boolean).length })) });
     }
+    // the owner can empty the chat for everyone
+    if (path === '/clearchat') {
+      if (key !== 'zach') return reply({ error: 'Only the owner can do that.' });
+      this.wipeChat();
+      return reply({ ok: true });
+    }
     // the same checked name and PIN can also save that driver's car
     if (path === '/car') {
       if (CAR.test(m.car)) await this.state.storage.put('car:' + key, m.car);
@@ -138,8 +144,13 @@ export class Room {
   freshDay() {
     const day = chatDay();
     if (day === this.day) return;
-    this.day = day; this.chat = [];
+    this.day = day;
     this.state.storage.put('chatDay', day);
+    this.wipeChat();
+  }
+
+  wipeChat() {
+    this.chat = [];
     this.state.storage.put('chat', this.chat);
     const message = JSON.stringify({ chat: [] });
     for (const p of this.players.values()) { try { p.socket.send(message); } catch {} }
@@ -185,7 +196,7 @@ export class Room {
 
 export default {
   fetch(request, env) {
-    const login = request.method === 'POST' && ['/login', '/car', '/users'].includes(new URL(request.url).pathname);
+    const login = request.method === 'POST' && ['/login', '/car', '/users', '/clearchat'].includes(new URL(request.url).pathname);
     if (!login && request.headers.get('Upgrade') !== 'websocket') return new Response('Cruise JeffCo server is running.');
     return env.ROOM.get(env.ROOM.idFromName('main')).fetch(request);
   },
