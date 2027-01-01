@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.19</title>
+<title>Cruise JeffCo V4.20</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -195,7 +195,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.19</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.20</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -217,10 +217,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.19</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.20</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.19.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.20.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -6032,8 +6032,9 @@ function loadPk(fromServer){
   let kept=[]; try{ kept=JSON.parse(localStorage.getItem(pkKey()))||[]; }catch{}
   pk.best=Array.from({length:15},(_,i)=>{ const t=[kept[i],fromServer?.[i]].filter(v=>Number.isInteger(v) && v>=1000); return t.length ? Math.min(...t) : 0; });
 }
+const PARKING_ON=false;   // switched off for now: set true to bring the challenges back
 function placeParking(){
-  if(!windsor) return;
+  if(!windsor || !PARKING_ON) return;
   const [x,z]=pkAt(0,0);
   pk.ring=new THREE.Mesh(new THREE.RingGeometry(3.2,4,40), new THREE.MeshBasicMaterial({color:0x2f8cff,side:THREE.DoubleSide}));
   pk.ring.rotation.x=-Math.PI/2; pk.ring.position.set(x,ground(x,z)+0.12,z); scene.add(pk.ring);
