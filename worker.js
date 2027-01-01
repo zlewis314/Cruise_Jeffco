@@ -85,6 +85,12 @@ export class Room {
     // the same checked name and PIN can also save that driver's car
     if (path === '/car') {
       if (CAR.test(m.car)) await this.state.storage.put('car:' + key, m.car);
+      // the owner's three cars and where each is parked
+      if (key === 'zach' && typeof m.fleet === 'string' && m.fleet.length < 2000) {
+        let f = null;
+        try { f = JSON.parse(m.fleet); } catch {}
+        if (f && Array.isArray(f.cars) && f.cars.length >= 1 && f.cars.length <= 3 && f.cars[f.on] && f.cars.every((c) => CAR.test(c.car))) await this.state.storage.put('fleet:' + key, m.fleet);
+      }
       // wrecks delivered for the tow service; the count only ever goes up
       if (Number.isInteger(m.tows) && m.tows > 0 && m.tows < 100000) {
         const had = (await this.state.storage.get('tows:' + key)) || 0;
@@ -98,7 +104,7 @@ export class Room {
       return reply({ ok: true });
     }
     await this.state.storage.put('seen:' + key, { at: now, name });
-    return reply({ ok: true, bank: await this.bank(key), created: !saved, car: await this.state.storage.get('car:' + key), tows: await this.state.storage.get('tows:' + key), park: await this.state.storage.get('park:' + key) });
+    return reply({ ok: true, bank: await this.bank(key), created: !saved, car: await this.state.storage.get('car:' + key), fleet: await this.state.storage.get('fleet:' + key), tows: await this.state.storage.get('tows:' + key), park: await this.state.storage.get('park:' + key) });
   }
 
   async bank(key) { return (await this.state.storage.get('bank:' + key)) || { bal: START, log: [] }; }
