@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.31</title>
+<title>Cruise JeffCo V4.32</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -245,7 +245,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.31</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.32</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -290,10 +290,10 @@ body.real #gcredit{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.31</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.32</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.31.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.32.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -7392,7 +7392,7 @@ function teleport(to){
   const place=to==='home'?home:shop; if(!place) return;
   if(fly.on){ toggleHeli(); chop.in=false; showChop(); saveChop(); }
   // at home: backed into the driveway, seen from the street. At John's: on the lot facing the shop.
-  const own=to==='home' && homeSpot(fleet?.on||0);
+  const own=to==='home' && openSpot(fleet?.on||0);
   const p = own ? [toXZ(own[0],own[1])[0], 0, toXZ(own[0],own[1])[1]] : place.at(place.local(place.pad[0],place.pad[2])[0], Math.max(place.front+3, place.local(place.pad[0],place.pad[2])[1]-7));
   const backed=to==='home';
   view.yaw=backed ? Math.PI : 0; S.x=p[0]; S.z=p[2]; S.y=place.y; S.h=place.heading+(backed ? Math.PI : 0); S.v=0; S.steer=0;
@@ -7411,6 +7411,12 @@ function homeSpot(i){
   if(!home) return null;
   const p=home.at(...[[2.1,home.front+3.5],[7.3,home.front+3.4],[7.3,home.front+9.4]][i]);
   return asSpot(p[0],p[2],home.heading+Math.PI,home.y);
+}
+// going home: your own spot, unless another of your cars is standing in it
+function openSpot(i){
+  const taken=(fleet?.cars||[]).map((c,j)=>j===fleet.on ? null : c.spot || homeSpot(j)).filter(Boolean);
+  for(const k of [i,0,1,2]){ const p=homeSpot(k); if(p && taken.every(t=>apart(t,...toXZ(p[0],p[1])))) return p; }
+  return homeSpot(i);
 }
 const apart=(spot,x,z)=>{ const [sx,sz]=toXZ(spot[0],spot[1]); return Math.hypot(sx-x,sz-z)>4; };
 // a driveway spot with nothing in it: not where you are (x,z), and not under another parked car
@@ -7431,7 +7437,12 @@ function loadFleet(server){
   // the slot says which car is being driven, whatever was saved on its own before
   if(kept) applyCar(earned(carFrom(fleet.cars[fleet.on].car)));
   // two cars saved on top of each other are moved apart
-  fleet.cars.forEach((c,i)=>{ const p=i!==fleet.on && (c.spot || homeSpot(i)); if(p && !apart(p,S.x,S.z)) c.spot=freeSpot(i,S.x,S.z); });
+  const used=[[S.x,S.z]];
+  fleet.cars.forEach((c,i)=>{
+    let p=i!==fleet.on && (c.spot || homeSpot(i)); if(!p) return;
+    if(!used.every(([x,z])=>apart(p,x,z))) p=c.spot=freeSpot(i,S.x,S.z);
+    used.push(toXZ(p[0],p[1]));
+  });
   drawFleet();
 }
 function saveFleet(){
