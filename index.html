@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.32</title>
+<title>Cruise JeffCo V4.33</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -44,6 +44,9 @@
 #players{display:block;padding:4px 8px;margin-top:4px;font-size:13px}
 #players:empty{display:none}
 #who div{display:flex;justify-content:space-between;gap:28px;padding:7px 0;border-bottom:1px solid #fff2}
+#carsBtn{display:none;position:fixed;left:16px;bottom:164px;width:52px;height:48px;padding:0;font-size:24px}
+#carsPick{display:none;position:fixed;left:76px;bottom:164px;z-index:3;flex-direction:column;gap:6px;background:rgba(15,20,28,.92);padding:10px;border-radius:12px}
+#carsPick b{color:#ffd23f;font-size:13px}
 #heliBtn{display:none;position:fixed;left:16px;bottom:104px;width:52px;height:48px;padding:0;font-size:24px}
   #hornBtn,#hopBtn{display:none;position:fixed;right:16px;bottom:104px;width:52px;height:48px;padding:0;font-size:22px;touch-action:manipulation;user-select:none}
   #hopBtn{bottom:160px}
@@ -104,7 +107,7 @@ body.garage #rideBox,body.garage #cash,body.photo #rideBox,body.photo #zmenu,bod
 #pkLevels button:disabled{opacity:.45}
 #pkHud{display:none;position:fixed;left:12px;top:calc(150px + env(safe-area-inset-top));flex-wrap:wrap;max-width:min(230px,calc(100vw - 150px));gap:6px;align-items:center;background:rgba(20,26,32,.85);color:#fff;border-radius:10px;padding:6px 8px;font-size:13px;white-space:nowrap}
 #pkLine{white-space:pre-line;width:100%}
-body.parking #gas,body.parking #fillBtn,body.parking #boost,body.parking #heliBtn,body.parking #swapBtn,body.parking #shopBtn,body.parking #hopBtn,body.parking #chat,body.parking #chatForm{display:none!important}
+body.parking #carsBtn,body.parking #carsPick,body.parking #gas,body.parking #fillBtn,body.parking #boost,body.parking #heliBtn,body.parking #swapBtn,body.parking #shopBtn,body.parking #hopBtn,body.parking #chat,body.parking #chatForm{display:none!important}
 /* chat: bare letters under the driver count */
 /* an old copy of the game covers itself until it is restarted */
 #update{display:none;position:fixed;inset:0;z-index:20;background:#000d;align-items:center;justify-content:center;text-align:center}
@@ -152,7 +155,7 @@ body.flying #gas,body.real #gas,body.flying #fillBtn,body.real #fillBtn,body.gar
   body.real #camBtn{display:none}
   #garageDone{background:#e8760c;font-weight:800;margin-top:8px;padding:12px}
 body.garage #garage{display:flex}
-body.garage .box,body.garage #map,body.garage #touch,body.garage #boost,body.garage #infoBtn,body.garage #heliBtn,body.garage #swapBtn,body.photo #swapBtn,body.garage #muteBtn,body.garage #stuckBtn,body.garage #menuBtn,body.garage #zmenu,body.garage #chat,body.garage #chatForm,body.garage #shopBtn,body.garage #towBtn,body.garage #towHud,body.garage #signalHud,body.garage #credit{display:none!important}
+body.garage #carsBtn,body.garage #carsPick,body.photo #carsBtn,body.photo #carsPick,body.real #carsBtn,body.real #carsPick,body.garage .box,body.garage #map,body.garage #touch,body.garage #boost,body.garage #infoBtn,body.garage #heliBtn,body.garage #swapBtn,body.photo #swapBtn,body.garage #muteBtn,body.garage #stuckBtn,body.garage #menuBtn,body.garage #zmenu,body.garage #chat,body.garage #chatForm,body.garage #shopBtn,body.garage #towBtn,body.garage #towHud,body.garage #signalHud,body.garage #credit{display:none!important}
 #lift{display:none;position:fixed;right:16px;bottom:100px;flex-direction:column;gap:8px}
 #lift button{width:74px;height:48px;font-weight:700;touch-action:none}
 body.flying #lift{display:flex}
@@ -207,6 +210,8 @@ body.real #gcredit{display:block}
 <canvas id="map" width="360" height="360"></canvas>
 <button id="boost">⚡ BOOST</button>
 <button id="heliBtn" aria-label="Helicopter">🚁</button>
+<button id="carsBtn" aria-label="My cars">🔁</button>
+<div id="carsPick"></div>
 <button id="hornBtn" aria-label="Horn">📣</button>
 <button id="hopBtn" aria-label="Hydraulics">↕️</button>
 <button id="menuBtn">📱 Phone</button>
@@ -245,7 +250,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.32</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.33</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -290,10 +295,10 @@ body.real #gcredit{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.32</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.33</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.32.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.33.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -7195,7 +7200,7 @@ function drawMap(){
   if(tow.stage!=='off') for(const w of tow.wrecks) mark(w.x,w.z,'#ff7a18',13);
   if(tow.stage==='loaded') mark(tow.home.x,tow.home.z,'#ffd23f',17);
   if(pizza) mark(pizza.x,pizza.z,'#ff9f1c',16);
-  else if(dominos){ const [x,y]=onMap(...dominos); if(Math.hypot(x-180,y-180)<150){ mc.setTransform(1,0,0,1,0,0); mc.font='30px system-ui,sans-serif'; mc.fillText('🍕',x,y+10); mc.font='700 20px system-ui,sans-serif'; } }
+  else if(dominos){ mc.setTransform(1,0,0,1,0,0); badge(mc,...onMap(...dominos),21,'pizza'); }
   { const a=myRide();
     if(a) mark(a.got?a.to[1]:a.from[1], a.got?a.to[2]:a.from[2], a.got?'#35e06a':'#ff4fa3', 16);
     else for(const r of riders) if(!r.by){ const [x,y]=onMap(r.from[1],r.from[2]); if(Math.hypot(x-180,y-180)<150) mark(r.from[1],r.from[2],'#ff4fa3',10); } }
@@ -7243,7 +7248,7 @@ const isMain=r=>/imperial main/i.test(r.name||'');
 // GTA-style map badges, shared by both maps: a letter for Zach's Tow and John's, a pump for gas
 function badge(g,x,y,r,kind){
   g.save(); g.translate(x,y); g.scale(r/20,r/20);
-  g.beginPath(); g.arc(0,0,20,0,7); g.fillStyle={Z:'#8b3dff',J:'#ffc61a',gas:'#17a84b',P:'#2f8cff'}[kind]; g.fill();
+  g.beginPath(); g.arc(0,0,20,0,7); g.fillStyle={Z:'#8b3dff',J:'#ffc61a',gas:'#17a84b',P:'#2f8cff',pizza:'#e3263a'}[kind]; g.fill();
   g.lineWidth=5; g.strokeStyle='#000'; g.stroke();
   g.beginPath(); g.arc(0,0,16.5,0,7); g.lineWidth=2.5; g.strokeStyle='#fff'; g.stroke();
   if(kind==='gas'){
@@ -7251,6 +7256,10 @@ function badge(g,x,y,r,kind){
     g.fillStyle='#17a84b'; g.fillRect(-7,-7,8,6);
     g.strokeStyle='#fff'; g.lineWidth=2.5; g.lineJoin=g.lineCap='round';
     g.beginPath(); g.moveTo(3,-2); g.lineTo(7,-2); g.lineTo(7,5); g.quadraticCurveTo(9.5,8,11,5); g.lineTo(11,-5); g.lineTo(6,-10); g.stroke();
+  } else if(kind==='pizza'){
+    g.fillStyle='#ffd45a'; g.beginPath(); g.moveTo(-11,-7); g.lineTo(11,-7); g.lineTo(0,13); g.closePath(); g.fill();
+    g.strokeStyle='#c8792a'; g.lineWidth=5; g.lineCap='round'; g.beginPath(); g.moveTo(-10,-8); g.quadraticCurveTo(0,-13,10,-8); g.stroke();
+    g.fillStyle='#b3121f'; for(const [px,py] of [[-4,-2],[4,-1],[0,5]]){ g.beginPath(); g.arc(px,py,2.6,0,7); g.fill(); }
   } else {
     g.fillStyle=kind==='J'?'#111':'#fff'; g.font='italic 900 25px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(kind,-0.5,1.5);
   }
@@ -7303,6 +7312,7 @@ function bigMap(){
   for(const st of stations()) badge(g,X(st.x),Y(st.z),br,'gas');
   for(const [kind,x,y] of yardBadges((x,z)=>[X(x),Y(z)],br)) badge(g,x,y,br,kind);
   if(windsor){ const [x,z]=pkAt(0,0); badge(g,X(x),Y(z),br,'P'); }
+  if(dominos) badge(g,X(dominos[0]),Y(dominos[1]),br,'pizza');
 }
 function listOnline(){
   const rows=[[myName+' (you)', fly.on]];
@@ -7467,24 +7477,32 @@ function takeCar(i){
 }
 // get out of this one, leaving it here, and into that one where it stands
 function swapCar(i){
-  if(!fleet || i===fleet.on || !fleet.cars[i] || garage.open) return;
+  $('carsPick').style.display='none';
+  if(!fleet || i===fleet.on || !fleet.cars[i]) return;
+  if(myRide() || pizza) return say('Finish your ride or delivery first.');
   if(fly.on) return say('Land first.');
   if(tow.stage!=='off') return say('Finish or quit the tow first.');
   fleet.cars[fleet.on]={car:carCode(myCar), spot:asSpot(S.x,S.z,S.h,S.y)};
   const [lat,lon,h,y]=takeCar(i), [x,z]=toXZ(lat,lon);
-  view.yaw=0; S.x=x; S.z=z; S.h=h; S.y=y; S.v=0; S.steer=0; truck.rotation.y=h;
-  camera.position.set(x-Math.sin(h)*13, y+6, z-Math.cos(h)*13);
+  fleet.cars[i].spot=null;
+  view.yaw=home?.onLot(x,z) ? Math.PI : 0; S.x=x; S.z=z; S.h=h; S.y=y; S.v=0; S.steer=0; truck.rotation.y=h;
+  camera.position.set(x-Math.sin(h+view.yaw)*13, y+6, z-Math.cos(h+view.yaw)*13);
   saveFleet(); savePark(); drawFleet(); sendCar(); say('Switched to your '+STYLES[myCar.b].toLowerCase()+'.');
 }
-// in the garage: pick which car is being worked on; it comes to you and the other goes to an empty spot
+// in the garage: picking another car takes you to where it is parked; a new one is built right here
 function garageCar(i){
   if(i===fleet.on) return;
-  const old=fleet.on, fresh=i===fleet.cars.length;
-  if(fresh) fleet.cars.push({car:carCode({...stock(), c:i}), spot:null});      // a plain new one to build your way
+  if(i<fleet.cars.length){
+    const before=fleet.on; swapCar(i);
+    if(fleet.on!==before){ garage.away=true; parked.visible=false; drawGarage(); }
+    return;
+  }
+  const old=fleet.on;
+  fleet.cars.push({car:carCode({...stock(), c:i}), spot:null});      // a plain new one to build your way
   fleet.cars[old]={car:carCode(myCar), spot:null};
   takeCar(i);
   fleet.cars[old].spot=freeSpot(old,S.x,S.z);
-  fleet.cars[i].spot=null; saveFleet(); sendCar(); drawFleet(); drawGarage();
+  saveFleet(); sendCar(); drawFleet(); drawGarage();
 }
 // get rid of the car being worked on; the first of the others takes its place
 function removeCar(){
@@ -7501,8 +7519,19 @@ function bringHome(){
 const parkedNear=()=>parked.children.find(g=>Math.hypot(g.position.x-S.x,g.position.z-S.z)<6.5 && Math.abs(g.position.y-S.y)<3);
 on('swapBtn',()=>{ if(nearChop()) return boardHeli(); const g=parkedNear(); if(g) swapCar(g.userData.slot); });
 on('bringBtn',bringHome);
+on('carsBtn',()=>{
+  const box=$('carsPick'); if(box.style.display==='flex'){ box.style.display='none'; return; }
+  const title=document.createElement('b'); title.textContent='Switch to';
+  box.replaceChildren(title, ...fleet.cars.map((c,i)=>{
+    const b=document.createElement('button'), style=STYLES[carFrom(i===fleet.on ? carCode(myCar) : c.car).b];
+    b.textContent=(i+1)+' · '+style+(i===fleet.on ? ' (this one)' : ''); b.disabled=i===fleet.on; b.onclick=()=>swapCar(i); return b;
+  }));
+  box.style.display='flex';
+});
 setInterval(()=>{
   const ok=started && !fly.on && !garage.open && Math.abs(S.v)<6, heliHere=ok && nearChop() && document.getElementById('heliBtn').style.display==='block', b=document.getElementById('swapBtn');
+  const many=started && !fly.on && !garage.open && fleet?.cars.length>1;
+  $('carsBtn').style.display=many ? 'block' : 'none'; if(!many) $('carsPick').style.display='none';
   b.style.display=heliHere || (ok && parkedNear()) ? 'block' : 'none'; b.textContent=heliHere ? '🚁 Get in' : '🔑 Drive this car';
 },250);
 // or just tap a parked car
