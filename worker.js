@@ -127,6 +127,13 @@ export class Room {
       const amount = Math.round(8 + 3 * (m.meters / MILE));
       return { ok: true, paid: amount, bank: await this.pay(key, amount, 'Tow job') };
     }
+    if (m.op === 'pizza' && m.meters >= 0 && m.meters <= 5000) {
+      this.pizzaPaid ??= new Map();
+      if (Date.now() - (this.pizzaPaid.get(key) || 0) < 20000) return { ok: true, bank: await this.bank(key) };
+      this.pizzaPaid.set(key, Date.now());
+      const amount = Math.round(4 + 2 * (m.meters / MILE));
+      return { ok: true, paid: amount, bank: await this.pay(key, amount, 'Pizza delivery') };
+    }
     return { ok: true, bank: await this.bank(key) };
   }
 
