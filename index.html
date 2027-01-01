@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.15</title>
+<title>Cruise JeffCo V4.16</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -192,7 +192,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.15</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.16</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -210,10 +210,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.15</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.16</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.15.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.16.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -1594,7 +1594,7 @@ function mural(g,w,h){
 // Buildings are placed by block, not by map coordinate: u=0 is Front St, 1 is 2nd, 2 is 3rd, 3 is 4th.
 // n is metres off the centre of Market, north positive.
 let kimm=null;
-const KIMM_NAMES=/sodie|behold|frenchy|dough ?depot|savannah ?rose|spicery|visitor ?cent/i;
+const KIMM_NAMES=/sodie|behold|frenchy|dough ?depot|savannah ?rose|spicery|visitor ?cent|blue owl rest/i;
 function placeKimm(rings){
   const lines=re=>rawMap.elements.filter(e=>WIDTH[e.tags?.highway] && re.test(e.tags.name||'')).map(e=>({line:profiles.get(e.id ?? e)||[], half:WIDTH[e.tags.highway]/2}));
   const market=lines(/^(west |east |w |e )?market\b/i); if(!market.length) return;
@@ -1626,7 +1626,8 @@ function placeKimm(rings){
   };
   // the public lot and the festival lawn run further back than the rest of the street
   const inLot=w=>w.u>1.07 && w.u<1.57 && w.n<-8 && w.n>-48, onLawn=w=>w.u>2.06 && w.u<2.72 && w.n>8 && w.n<46;
-  const claimed=(x,z)=>{ const w=where(x,z); return (w.u>-0.3 && w.u<3.45 && w.d<23) || inLot(w) || onLawn(w); };
+  const inOwl=w=>w.u>0.52 && w.u<0.975 && w.n<-2 && w.n>-72;      // the Blue Owl's side of 2nd Street, built by hand
+  const claimed=(x,z)=>{ const w=where(x,z); return (w.u>-0.3 && w.u<3.45 && w.d<23) || inLot(w) || onLawn(w) || inOwl(w); };
   const taken=new Set();
   for(const r of rings){
     const c=r.reduce((a,[lat,lon])=>{ const [px,pz]=toXZ(lat,lon); return [a[0]+px/r.length, a[1]+pz/r.length]; },[0,0]);
@@ -1828,6 +1829,68 @@ function buildKimm(){
     for(const a of [-4.4,-2.4,-0.4,1.6,3.4]) bunting(g,a,5,3.85);
     for(const [a,k] of [[4.6,0],[5.5,1],[1,2],[-3.6,3]]) planter(g,a,5.7,k); bench(g,-5,7.2,GREY); g.slab(-2,-7,-0.6,6,3.6,4,WHITE_); can(g,-7,5.6); }
 
+  // ----- the Blue Owl, its garden and the shops up to Market, east of 2nd -----
+  {
+    const BLUE=C(0x5f86ad), BLUEDK=C(0x52779c), TIN=C(0xaeb4b8), TRIM=C(0xf4f4ee), STONE=C(0x9d968a), BULB=C(0xffe6a8), LEAF=C(0x4a7a3c), CHAIR=C(0x2a2c30);
+    const per=1/Math.hypot(kimm.P[1].x-kimm.P[0].x, kimm.P[1].z-kimm.P[0].z);
+    const here=(e,n)=>spot(0.815+e*per,n);      // e: metres toward 2nd Street (west) of the restaurant's middle
+    const west=(g,a,b,h,w,tall,paint)=>{ const [x,y,z]=g.pt(a,b,h), f=frame(0.815,-55); sign(x,y,z,Math.atan2(f.tx,f.tz),w,tall,paint); };
+    // the long porch side
+    { const g=here(-1,-48); g.slab(0,0,-1.6,11,5,14,BLUE); g.solid(11,14,3.4); for(let v=0.5;v<3.2;v+=0.42) g.slab(5.52,0,v,0.02,0.035,14,BLUEDK);
+      g.quad(g.pt(-5.9,-7.3,3.4),g.pt(0,-7.3,5.6),g.pt(0,7.3,5.6),g.pt(-5.9,7.3,3.4),TIN); g.quad(g.pt(5.9,-7.3,3.4),g.pt(0,-7.3,5.6),g.pt(0,7.3,5.6),g.pt(5.9,7.3,3.4),TIN);
+      for(const b of [-7,7]) g.quad(g.pt(-5.5,b,3.4),g.pt(5.5,b,3.4),g.pt(0,b,5.55),g.pt(0,b,5.55),BLUE);
+      g.slab(7.4,0,-1.2,3.8,1.6,14,C(0x8f4f3c)); g.slab(7.4,0,0.4,3.8,0.08,14,C(0xb8b2a6));
+      g.quad(g.pt(5.5,-7.3,3.75),g.pt(9.7,-7.3,3.05),g.pt(9.7,7.3,3.05),g.pt(5.5,7.3,3.75),TIN); g.slab(9.25,0,2.8,0.14,0.28,14,TRIM);
+      for(let b=-6.9;b<=7;b+=2.3){ g.slab(9.2,b,0.45,0.18,2.4,0.18,TRIM); g.slab(9.2,b,2.55,0.1,0.2,0.7,TRIM); }
+      g.slab(9.2,0,1.35,0.1,0.1,13.8,TRIM); g.slab(9.2,0,0.62,0.08,0.08,13.8,TRIM); for(let b=-6.8;b<=6.9;b+=0.32) g.slab(9.2,b,0.48,0.06,0.9,0.06,TRIM);
+      for(const b of [-5,-1.7,1.7,5]){ g.slab(5.56,b,0.9,0.08,1.6,1.5,TRIM); g.slab(5.6,b,1,0.06,1.4,1.3,GLASS); }
+      g.solid(4,14,1.4,7.4,0);
+      g.slab(10,0,-0.5,4.6,0.52,16,GRAVEL);
+      for(const b of [-6,-2.6,0.8,4.2]){ table(g,11,b,CHAIR); }
+      west(g,9.85,0,3.5,5.2,0.75,words('THE BLUE OWL','#f4f4ee','#23466b','italic 800')); }
+    // the south house: tall gable, upper deck on lattice, stairs down
+    { const g=here(-0.5,-62); g.slab(0,0,-1.6,12,6.4,13,BLUE); g.solid(12,13,4.8); for(let v=0.5;v<4.6;v+=0.42){ g.slab(0,-6.52,v,12,0.035,0.02,BLUEDK); g.slab(6.02,0,v,0.02,0.035,13,BLUEDK); }
+      roofFront(g,12,13,4.8,3.2,TIN,BLUE,0.5);
+      for(const a of [-1,2.4]){ g.slab(a,-6.54,0.9,1.2,1.7,0.08,TRIM); g.slab(a,-6.6,1,1,1.5,0.06,GLASS); g.slab(a,-6.65,1.72,1,0.06,0.03,TRIM); }
+      g.slab(-1,-6.55,4.9,1.1,2.2,0.08,TRIM); g.slab(-1,-6.6,5,0.85,2,0.06,GLASS);
+      for(const b of [-3,2]){ g.slab(6.06,b,1,0.08,1.6,1.1,TRIM); g.slab(6.11,b,1.1,0.06,1.4,0.9,GLASS); }
+      // deck
+      g.slab(-2.2,-8.1,3.1,5.6,0.2,3,WOOD); for(const a of [-4.9,-2.2,0.5]) for(const b of [-9.5,-6.9]) g.slab(a,b,-0.4,0.18,3.6,0.18,TRIM);
+      for(let d=0.15;d<=5.5;d+=0.3){ g.slab(-4.9+d,-9.58,0,0.05,2.7,0.04,TRIM); g.slab(-4.9+d,-9.58,3.3,0.06,0.95,0.06,WOOD); }
+      for(const v of [0.5,1.4,2.3]) g.slab(-2.2,-9.6,v,5.6,0.06,0.04,TRIM); g.slab(-2.2,-9.58,4.25,5.6,0.1,0.12,WOOD);
+      for(let k=0;k<11;k++){ const a=-5.2-k*0.34, v=3.1-k*0.29; g.slab(a,-8.9,v-0.12,0.36,0.12,1.3,WOOD); if(k%2===0) g.slab(a,-9.55,v,0.09,1,0.09,WOOD); }
+      g.quad(g.pt(-5,-9.55,4.2),g.pt(-8.6,-9.55,1.1),g.pt(-8.6,-9.55,1),g.pt(-5,-9.55,4.1),WOOD);
+      g.solid(6,3.4,3.2,-2.2,-8.1);
+      g.slab(4.4,-7.4,0,1,1.1,1,C(0x8d8f8c)); g.slab(0,-8.5,-0.45,14,0.48,5,GRAVEL);
+      // the front door, under its own little gable
+      g.slab(6.9,4.5,3,2,0.14,3,TIN); for(const b of [3.2,5.8]) g.slab(7.7,b,0,0.15,3,0.15,TRIM); door(spot(0.815+5.6*per,-57.5),0,0.2,TRIM); }
+    // the long wing running east
+    { const g=here(-15.5,-60); g.slab(0,0,-1.6,18,4.8,11,BLUE); g.solid(18,11,3.2); roofAlong(g,18,11,3.2,1.9,TIN,BLUE);
+      for(const a of [-6,-2,2,6]){ g.slab(a,-5.54,0.9,1.2,1.4,0.08,TRIM); g.slab(a,-5.6,1,1,1.2,0.06,GLASS); }
+      for(const a of [-5,1]){ g.slab(a,0,4.6,1,1.2,1,C(0x9aa0a4)); g.slab(a,0,5.8,1.2,0.15,1.2,DARK); } }
+    // the garden: the big tree, benches, red chairs, the arbor and the white fence
+    tree(0.915,-35,13,5.2);
+    { const g=here(9,-36); g.slab(0,0,-0.5,9,0.52,10,GRAVEL);
+      for(const b of [-2.4,0,2.4]){ g.slab(3,b,0.45,0.5,0.08,1.7,CHAIR); g.slab(2.75,b,0.5,0.07,0.55,1.7,CHAIR); for(const d of [-0.75,0.75]) g.slab(3,b+d,0,0.45,0.48,0.08,CHAIR); }
+      for(let b=-4;b<=4.6;b+=0.3) g.slab(4.6,b,0,0.06,0.9,0.1,TRIM); g.slab(4.6,0.3,0.75,0.08,0.08,8.8,TRIM);
+      for(const b of [-1.2,1.6]){ g.slab(-0.6,b,0.4,0.7,0.1,0.7,RED); g.slab(-0.98,b,0.4,0.1,0.75,0.7,RED); g.slab(-0.6,b,0,0.6,0.4,0.6,RED); }
+      for(const a of [-1,1]) for(const b of [-6.6,-4.6]) g.slab(a,b,0,0.18,2.7,0.18,C(0x4a3526));
+      for(const b of [-6.6,-4.6]) g.slab(0,b,2.7,2.8,0.16,0.2,C(0x4a3526)); for(let a=-1.2;a<=1.3;a+=0.4) g.slab(a,-5.6,2.88,0.1,0.1,2.8,C(0x4a3526));
+      for(const [a,b,k] of [[-1.6,-4,0],[1.5,-7,1],[-2,3.4,2],[1.8,4.6,3],[0.2,-2.6,1]]) planter(g,a,b,k);
+      for(let b=-7.5;b<=5;b+=0.9) g.slab(3.8,b,0,0.5,0.28,0.85,STONE);
+      for(const b of [-1,2]) g.slab(-2.6,b,0,1,0.9,1.2,LEAF); g.solid(0.6,0.6,2,0,0); }
+    // the white garden shop under its string lights, then the brick building on the Market corner
+    { const g=here(5.5,-23); g.slab(0,0,-1.6,11,5,13,WHITE_); g.solid(11,13,3.4); g.slab(0,0,3.4,11.4,0.25,13.4,GREY);
+      for(let v=0.5;v<3.2;v+=0.42) g.slab(5.52,0,v,0.02,0.035,13,C(0xd9d6cd));
+      for(const b of [-4,2.5]){ g.slab(5.55,b,0.5,0.08,2,2.6,TRIM); g.slab(5.6,b,0.6,0.06,1.8,2.4,GLASS); for(const d of [-0.6,0,0.6]) g.slab(5.65,b+d,0.6,0.03,1.8,0.05,TRIM); }
+      for(let k=0;k<=22;k++){ const b=-6.4+k*0.58; g.slab(6.3,b,2.95-Math.sin(k*Math.PI/5.5)**2*0.25,0.12,0.14,0.12,BULB); }
+      west(g,5.62,-0.8,3,2.6,0.5,words('GARDEN SHOP','#f4f0e8','#3f6152')); }
+    { const g=here(5.5,-10.5); g.slab(0,0,-1.6,11,5.9,11,BRICK); g.solid(11,11,4.3); g.slab(0,0,4.3,11.3,0.3,11.3,C(0x7d3a30));
+      for(const b of [-2.5,2.5]){ g.slab(5.53,b,1,0.08,1.7,1.2,WHITE_); g.slab(5.58,b,1.1,0.06,1.5,1,GLASS); }
+      g.slab(6.5,-3.6,0,1.4,0.9,1.4,C(0x8a9296)); g.slab(6.5,-3.6,0.9,1,0.06,1,DARK);
+      for(let b=-1.5;b<=4.5;b+=0.9){ g.slab(6.6,b,0,0.55,0.35,0.85,STONE); g.slab(6.6,b,0.35,0.4,0.3,0.7,LEAF); }
+      g.slab(8,-6,-0.5,3.6,0.52,23,GRAVEL); }
+  }
   // ----- south side, 2nd to 4th -----
   // the public lot, with its two trees and bumper blocks
   { const half=frame(1.3,0).half; gravel(1.09,1.55,-(half+9),-46,C(0x4a4c50),-0.01);
@@ -5764,9 +5827,9 @@ function showBuild(){
   const face=(ry,arrow)=>{
     const c=document.createElement('canvas'); c.width=512; c.height=288; const g=c.getContext('2d');
     g.fillStyle='#101a3a'; g.fillRect(0,0,512,288); g.strokeStyle='#ffc61a'; g.lineWidth=12; g.strokeRect(6,6,500,276);
-    words('FIREWORKS','', '#ffc61a','900')(g,512,88);
-    g.fillStyle='#fff'; g.beginPath(); const p=[[70,122],[330,122],[330,92],[448,152],[330,212],[330,182],[70,182]]; p.forEach(([px,py],i)=>{ const q=arrow>0?px:512-px; i?g.lineTo(q,py):g.moveTo(q,py); }); g.fill();
-    g.fillStyle='#fff'; g.font='800 30px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('TONIGHT AT 10PM CST',256,250);
+    words('FIREWORKS','', '#ffc61a','900')(g,512,84);
+    g.fillStyle='#fff'; g.beginPath(); const p=[[90,104],[320,104],[320,80],[430,130],[320,180],[320,156],[90,156]]; p.forEach(([px,py],i)=>{ const q=arrow>0?px:512-px; i?g.lineTo(q,py):g.moveTo(q,py); }); g.fill();
+    g.fillStyle='#fff'; g.font='800 30px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('TONIGHT AT 10PM CST',256,206); g.fillStyle='#ffc61a'; g.font='900 44px system-ui,sans-serif'; g.fillText('PARK IN LOT',256,252);
     const map=new THREE.CanvasTexture(c); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=4;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(9,5.06),new THREE.MeshBasicMaterial({map})); m.position.set(at.x,y+4.1,at.z+(ry?-0.06:0.06)); m.rotation.y=ry; group.add(m);
   };
