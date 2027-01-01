@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.34</title>
+<title>Cruise JeffCo V4.35</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -155,7 +155,7 @@ body.flying #gas,body.real #gas,body.flying #fillBtn,body.real #fillBtn,body.gar
   body.real #camBtn{display:none}
   #garageDone{background:#e8760c;font-weight:800;margin-top:8px;padding:12px}
 body.garage #garage{display:flex}
-body.garage #carsBtn,body.garage #carsPick,body.photo #carsBtn,body.photo #carsPick,body.real #carsBtn,body.real #carsPick,body.garage .box,body.garage #map,body.garage #touch,body.garage #boost,body.garage #infoBtn,body.garage #heliBtn,body.garage #swapBtn,body.photo #swapBtn,body.garage #muteBtn,body.garage #stuckBtn,body.garage #menuBtn,body.garage #zmenu,body.garage #chat,body.garage #chatForm,body.garage #shopBtn,body.garage #towBtn,body.garage #towHud,body.garage #signalHud,body.garage #credit{display:none!important}
+body.garage #dirtBtn,body.photo #dirtBtn,body.real #dirtBtn,body.parking #dirtBtn,body.garage #carsBtn,body.garage #carsPick,body.photo #carsBtn,body.photo #carsPick,body.real #carsBtn,body.real #carsPick,body.garage .box,body.garage #map,body.garage #touch,body.garage #boost,body.garage #infoBtn,body.garage #heliBtn,body.garage #swapBtn,body.photo #swapBtn,body.garage #muteBtn,body.garage #stuckBtn,body.garage #menuBtn,body.garage #zmenu,body.garage #chat,body.garage #chatForm,body.garage #shopBtn,body.garage #towBtn,body.garage #towHud,body.garage #signalHud,body.garage #credit{display:none!important}
 #lift{display:none;position:fixed;right:16px;bottom:100px;flex-direction:column;gap:8px}
 #lift button{width:74px;height:48px;font-weight:700;touch-action:none}
 body.flying #lift{display:flex}
@@ -211,6 +211,7 @@ body.real #gcredit{display:block}
 <button id="boost">⚡ BOOST</button>
 <button id="heliBtn" aria-label="Helicopter">🚁</button>
 <button id="carsBtn" aria-label="My cars">🔁</button>
+<button id="dirtBtn" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(170px + env(safe-area-inset-bottom));z-index:2;background:#c62828;color:#fff;font-weight:800;border:0;border-radius:10px;padding:12px 22px;white-space:nowrap">🏍️ Ride</button>
 <div id="carsPick"></div>
 <button id="hornBtn" aria-label="Horn">📣</button>
 <button id="hopBtn" aria-label="Hydraulics">↕️</button>
@@ -250,7 +251,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.34</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.35</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -295,10 +296,10 @@ body.real #gcredit{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.34</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.35</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.34.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.35.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -436,7 +437,7 @@ async function loadMap(){
 const Z = 14, STEP = 20;
 const [minX, minZ] = toXZ(BBOX.n, BBOX.w), [maxX, maxZ] = toXZ(BBOX.s, BBOX.e);
 // the part you can drive in (metres from the middle of the world): traffic cones mark it and nothing gets past them
-const PLAY={x0:-1450, x1:2556, z0:-3373, z1:3262};
+const PLAY={x0:-1450, x1:2556, z0:-3700, z1:3262};
 const inPlay=(x,z,pad=0)=> x>PLAY.x0+pad && x<PLAY.x1-pad && z>PLAY.z0+pad && z<PLAY.z1-pad;
 const NX = Math.ceil((maxX-minX)/STEP)+1, NZ = Math.ceil((maxZ-minZ)/STEP)+1;
 const H = new Float32Array(NX*NZ);
@@ -750,7 +751,7 @@ function addRoad(tags, geom, e){
   }
   const all = profiles.get(e.id ?? e) || smooth(geom.map(g=>toXZ(g.lat,g.lon))).map(([x,z])=>[x,z,ground(x,z)]);
   // keep only what lies inside the drivable area
-  const runs=[[]]; for(const q of all) inside(q) && !(tags.highway==='service' && (shop?.onLot(q[0],q[1]) || bowl?.onLot(q[0],q[1]) || onStationLot(q[0],q[1]) || plaza?.onLot(q[0],q[1]) || windsor?.onLot(q[0],q[1]))) ? runs.at(-1).push(q) : runs.at(-1).length && runs.push([]);
+  const runs=[[]]; for(const q of all) inside(q) && !(tags.highway==='service' && (oaks.some(o=>Math.abs(q[0]-o.x)<100 && Math.abs(q[1]-o.z)<100 && inRing(q[0],q[1],o.clear)) || shop?.onLot(q[0],q[1]) || bowl?.onLot(q[0],q[1]) || onStationLot(q[0],q[1]) || plaza?.onLot(q[0],q[1]) || windsor?.onLot(q[0],q[1]))) ? runs.at(-1).push(q) : runs.at(-1).length && runs.push([]);
   const o=overpass(), main=o && MAIN_RE.test(tags.name||'') && tags.oneway!=='yes';
   for(const pts of runs){
     if(pts.length<2) continue;
@@ -2649,7 +2650,8 @@ function buildHome(){
   // yard, front driveway to the garage, and the second driveway up the right side
   flat(-9,11,front,21,grass,0.02);
   flat(0.3,3.9,front,0,drive,0.05);
-  flat(5.2,9.4,front,8,drive,0.05);
+  const gate=Math.max(8.5,front+16.5);      // the back fence stands clear of the last car
+  flat(5.2,9.4,front,gate-0.4,drive,0.05);
 
   // garage side
   const g=wall([0,0],[4.4,0],0,2.9);
@@ -2748,7 +2750,7 @@ function buildHome(){
   slab(4.76,front+0.62,1.22,0.04,0.34,0.06,col(0xc0392b)); slab(4.76,front+0.74,1.5,0.04,0.12,0.18,col(0xc0392b));
 
   // white vinyl fence around the back yard
-  const run=[[-4.4,5],[-8.5,5],[-8.5,20.5],[10.5,20.5],[10.5,8.5],[4.4,8.5]];
+  const run=[[-4.4,5],[-8.5,5],[-8.5,20.5],[10.5,20.5],[10.5,gate],[4.4,gate],...(gate>9 ? [[4.4,9]] : [])];
   for(let i=1;i<run.length;i++){
     const [au,av]=run[i-1],[bu,bv]=run[i], L=Math.hypot(bu-au,bv-av), n=Math.ceil(L/2.3);
     quad(at(au,av,0.08),at(bu,bv,0.08),at(bu,bv,1.75),at(au,av,1.75),fencec);
@@ -2772,7 +2774,7 @@ const OAKS={
   1241:{ clear:[[-37,58],[-22,70],[10,52],[12,28],[19,2],[20,-32],[-1,-33],[-17,-3],[-31,20]],
     lots:[[[-26.5,54.5],[-8.8,63],[-.8,60],[8.8,39.3],[6.4,36],[1.6,35.3],[4.8,27.3],[8.8,21.6],[9.6,16.8],[15.2,4],[15.2,-6],[11.2,0],[-.8,12.8],[-6.4,15.2],[-12,17.6],[-15.2,24.9],[-20,36]]],
     drive:[[13.6,0],[16,-9],[18.5,-20],[21.5,-32],[25.5,-44]] },
-  1239:{ clear:[[-41,26],[-31,48],[-8,42],[6,26],[20,19],[23,-6],[9,-29],[-20,-27],[-31,-2]],
+  1239:{ clear:[[-41,26],[-31,48],[-8,42],[6,26],[20,19],[28,-5],[23,-31],[6,-37],[-20,-29],[-31,-2]],
     lots:[],
     drive:[[-16.8,9],[-20.5,3],[-22.5,-5],[-20,-17],[-16,-28],[-13.8,-39],[-7,-51],[-1,-62],[4,-78]] } };
 function placeOaks(a,b){
@@ -2788,8 +2790,37 @@ function placeOaks(a,b){
       const far=ringDist(o.clear,px,pz);
       if(far<=STEP) H[q]=y-0.4; else if(far<STEP*2.5) H[q]+=(y-0.4-H[q])*(1-(far-STEP)/(STEP*1.5));
     }
+    if(num==='1239') layTrack(o);
     oaks.push(o);
   }
+}
+// an oval with three jumps, and two bikes waiting on stands beside it (u along the front of the house, v out from it)
+let track=null;
+function layTrack(o){
+  const c=Math.cos(23*Math.PI/180), n=Math.sin(23*Math.PI/180);
+  const at=(u,v)=>[o.x-11.4+c*u-n*v, o.z-(-12.3+n*u+c*v)];
+  const oval=(a,b,k)=>{ const t=k/36*Math.PI*2; return [13.5+Math.cos(t)*a, -14+Math.sin(t)*b]; };
+  const ring=(a,b)=>Array.from({length:37},(_,k)=>at(...oval(a,b,k)));
+  track={o, at, line:ring(10.5,6.6), stands:[[-1.5,-11],[-1.5,-15]].map(p=>at(...p)),
+    jumps:[[9,-20.2],[18,-20.2],[13.5,-7.4]].map(p=>at(...p))};
+  o.paved.push(ring(12.6,8.6));
+}
+const jumpAt=(x,z)=>{ if(!track) return 0; let h=0; for(const [jx,jz] of track.jumps){ const d=Math.hypot(x-jx,z-jz); if(d<2.4) h=Math.max(h,0.7*(0.5+0.5*Math.cos(d/2.4*Math.PI))); } return h; };
+function buildTrack(){
+  if(!track) return;
+  const {o,line,jumps,stands}=track, y=o.y, dirt=col(0x9b6b3f), ridge=col(0xb07f4c), tyre=col(0x26282a);
+  const quad=(a,b,c,d,color)=>{ tri(a,b,c,color); tri(a,c,d,color); };
+  for(let i=1;i<line.length;i++){
+    const [ax,az]=line[i-1],[bx,bz]=line[i], L=Math.hypot(bx-ax,bz-az)||1, ox=-(bz-az)/L*1.7, oz=(bx-ax)/L*1.7;
+    quad([ax+ox,y+0.07,az+oz],[ax-ox,y+0.07,az-oz],[bx-ox,y+0.07,bz-oz],[bx+ox,y+0.07,bz+oz],dirt);
+    if(i%3===0) box(ax+ox*1.35,y,az+oz*1.35,0,0.6,0.35,0.6,tyre);
+  }
+  for(const [jx,jz] of jumps) for(let k=0;k<6;k++) for(let m=0;m<14;m++){
+    const p=(r,a)=>{ const x=jx+Math.cos(a)*r, z=jz+Math.sin(a)*r; return [x,y+0.08+jumpAt(x,z),z]; };
+    const r0=k*0.4, r1=(k+1)*0.4, a0=m/14*Math.PI*2, a1=(m+1)/14*Math.PI*2;
+    quad(p(r0,a0),p(r1,a0),p(r1,a1),p(r0,a1),k%2 ? dirt : ridge);
+  }
+  for(const [x,z] of stands) box(x,y,z,0,0.9,0.28,0.9,col(0xc62828));
 }
 function segDist(px,pz,a,b){
   const ex=b[0]-a[0], ez=b[1]-a[1], t=Math.min(Math.max(((px-a[0])*ex+(pz-a[1])*ez)/(ex*ex+ez*ez||1),0),1);
@@ -2800,7 +2831,19 @@ function ringDist(ring,px,pz){ return inRing(px,pz,ring) ? 0 : Math.min(...ring.
 const onOakDrive=(o,px,pz,pad=0)=>o.drive.some((p,i)=>i && segDist(px,pz,o.drive[i-1],p)<2.2+pad);
 const nearOaks=(px,pz)=>oaks.some(o=>Math.abs(px-o.x)<110 && Math.abs(pz-o.z)<110 && (ringDist(o.clear,px,pz)<2 || onOakDrive(o,px,pz,3)));
 const oakPaved=(px,pz)=>oaks.find(o=>Math.abs(px-o.x)<100 && Math.abs(pz-o.z)<100 && (o.paved.some(r=>inRing(px,pz,r)) || onOakDrive(o,px,pz)));
-function buildOaks(){ for(const o of oaks) (o.num==='1241' ? build1241 : build1239)(o); }
+function buildOaks(){ for(const o of oaks) (o.num==='1241' ? build1241 : build1239)(o); buildTrack(); }
+// cut a driveway at the point nearest a road, and carry it across to that road
+function toStreet(o,line){
+  let best=null;
+  line.forEach(([e,n],i)=>{
+    if(!i) return;
+    const x=o.x+e, z=o.z-n;
+    for(const dx of [-CELL,0,CELL]) for(const dz of [-CELL,0,CELL]) for(const r of roadHash.at(x+dx,z+dz)){
+      const q=segment(x,z,r); if(!best || q.d<best.d) best={d:q.d,i,to:[q.px-o.x, o.z-q.pz]};
+    }
+  });
+  return best && best.d<45 ? [...line.slice(0,best.i+1), best.to] : line;
+}
 // drawing helpers in one property's metres
 function oakKit(o){
   const P=(e,n,h=0)=>[o.x+e, o.y+h, o.z-n];
@@ -2840,7 +2883,8 @@ function build1241(o){
   const blacktop=col(0x77746f), walk=col(0xb7a488), gravel=col(0xd9cfba), lawn=col(0x5f8a3e), block=col(0x8a5a48), log=col(0x8a4526), chink=col(0x6b321b), shingle=col(0x59655c),
         green=col(0x1f4f40), stone=col(0x9c7a68), glass=col(0x394b5c), white=col(0xeceae4), tan=col(0xcfc6b4), maroon=col(0x5d4344), red=col(0x8e3b33), blue=col(0x2f5a8f), wood=col(0x6b4a2c), metal=col(0x9aa0a6);
   for(const l of OAKS[1241].lots) area(l,0.05,blacktop);
-  road([[13.6,0],...OAKS[1241].drive.slice(1)],4.4,0.045,blacktop);
+  o.drive=toStreet(o,OAKS[1241].drive).map(([e,n])=>[o.x+e,o.z-n]);
+  road(o.drive.map(([x,z])=>[x-o.x,o.z-z]),4.4,0.045,blacktop);
   // the grass island in the turnaround, with its light pole
   const ring=r=>Array.from({length:16},(_,i)=>[2+Math.cos(i*Math.PI/8)*r, 21.7+Math.sin(i*Math.PI/8)*r]);
   area(ring(5.9),0.07,gravel); area(ring(5.2),0.09,lawn);
@@ -2905,7 +2949,8 @@ function build1239(o){
   const {P,quad,area,road,frame}=oakKit(o);
   const blue=col(0x2f6283), lap=col(0x285571), stone=col(0xa9aaa4), joint=col(0x8d8e89), roofc=col(0x3b3f45), cedar=col(0x9a5a2c), white=col(0xf2f2ee), glass=col(0x2d3c4a), red=col(0xb3262b),
         concrete=col(0xbfbcb4), stamped=col(0x6f6e70), gravel=col(0xb9b3a6), wood=col(0xb4763f), tan=col(0xcbbf9f), metal=col(0x6f8f77), tin=col(0xe4e4df);
-  road(OAKS[1239].drive,4,0.04,gravel);
+  o.drive=toStreet(o,OAKS[1239].drive).map(([e,n])=>[o.x+e,o.z-n]);
+  road(o.drive.map(([x,z])=>[x-o.x,o.z-z]),4,0.04,gravel);
   const h=frame(-11.4,-12.3,23);                     // u runs from the garage end to the far end, v from the front wall back
   area([h.en(-7.5,-1),h.en(0,-1),h.en(0,10.5),h.en(-7.5,10.5)],0.08,concrete);
   const shell=(u0,v0,u1,v1)=>{
@@ -4693,6 +4738,7 @@ function boardHeli(){
 // from the road: into the parked one if it is right there, otherwise a fresh take off above the car
 function heliPress(){
   if(!started) return;
+  getOff();
   if(!fly.on && nearChop()) return boardHeli();
   if(!fly.on){ chop.spot=null; }
   chop.in=false; toggleHeli(); showChop(); saveChop();
@@ -4967,7 +5013,7 @@ function surface(x,z,y){
   }
   if(!on && shop?.onLot(x,z) && Math.abs(y-shop.y)<4) h=shop.y+0.02;
   if(!on && home?.onLot(x,z) && Math.abs(y-home.y)<4) h=home.y+0.06;
-  if(!on && oaks.length){ const o=oakPaved(x,z); if(o && Math.abs(y-o.y)<4) h=o.y+0.06; }
+  if(!on && oaks.length){ const o=oakPaved(x,z); if(o && Math.abs(y-o.y)<4) h=o.y+0.06+(o.num==='1239' ? jumpAt(x,z) : 0); }
   if(!on && bowl?.onLot(x,z) && Math.abs(y-bowl.y)<4){ const [,v]=bowl.local(x,z); if(v>=bowl.lot.v0) h=bowl.y+0.02; else { const r=bowl.roadAt(x,z)?.y ?? bowl.y; h=r+(bowl.y-r)*(v-bowl.front)/(bowl.lot.v0-bowl.front)+0.03; } }
   const paved=!on && main?.inLot(...main.rel(x,z));
   if(paved && Math.abs(y-paved.y)<4) h=(paved.h ? paved.h(...main.rel(x,z)) : paved.y)+0.02;
@@ -6854,6 +6900,7 @@ function drawGarage(){
   box.scrollTop=scrolled;
 }
 function openGarage(away){
+  getOff();
   // at John's, park in the middle of the ring, side-on enough to see the whole car; anywhere else, stay put
   garage.away=away===true;
   if(!garage.away){ S.x=shop.pad[0]; S.z=shop.pad[2]; S.y=shop.y; S.h=shop.heading+2.3; truck.rotation.y=S.h; }
@@ -6932,7 +6979,7 @@ function unstick(){
 // ---------- where you parked ----------
 const parkKey=()=>'drive-park-'+myName.toLowerCase();
 function savePark(){
-  if(!started || fly.on) return;   // flying leaves the car where it was
+  if(!started || fly.on || dirt) return;   // flying or riding leaves the car where it was
   const spot=[LAT0-S.z/KZ, LON0+S.x/KX, S.h, S.y];
   try{ localStorage.setItem(parkKey(), JSON.stringify(spot)); }catch{}
 }
@@ -7414,6 +7461,7 @@ on('pkStop',()=>pkQuit());
 // picking something, or touching anywhere else, puts the menu away
 // ---------- jumping around (Zach's login only) ----------
 function teleport(to){
+  getOff();
   const place=to==='home'?home:shop; if(!place) return;
   if(fly.on){ toggleHeli(); chop.in=false; showChop(); saveChop(); }
   // at home: backed into the driveway, seen from the street. At John's: on the lot facing the shop.
@@ -7424,6 +7472,42 @@ function teleport(to){
   camera.position.set(S.x-Math.sin(S.h+view.yaw)*13, S.y+6, S.z-Math.cos(S.h+view.yaw)*13);
 }
 on('goHome',()=>teleport('home'));
+
+// ---------- the dirt bikes ----------
+let dirt=null;     // while riding: your own car, and where it is waiting
+const dirtBike=k=>({...stock(), b:5, w:4, c:k ? 1 : 2});
+const ownCar=()=>dirt ? dirt.cfg : myCar;
+const standGroup=new THREE.Group(), waitGroup=new THREE.Group(); scene.add(standGroup,waitGroup);
+const nearStand=()=>track ? track.stands.findIndex(([x,z])=>Math.hypot(x-S.x,z-S.z)<4.5 && Math.abs(track.o.y-S.y)<4) : -1;
+function drawStands(){
+  if(!track) return;
+  if(!standGroup.children.length) track.stands.forEach(([x,z],k)=>{ const g=new THREE.Group(); g.add(makeCar(dirtBike(k)).group); g.position.set(x,track.o.y+0.3,z); g.rotation.y=Math.PI/2; standGroup.add(g); });
+  // the one you took is back on its stand as soon as you have pulled away
+  standGroup.children.forEach((g,k)=>g.visible=!(dirt && dirt.k===k && Math.hypot(g.position.x-S.x,g.position.z-S.z)<6));
+}
+function getOn(k){
+  if(dirt || k<0 || fly.on || garage.open) return;
+  if(tow.stage!=='off') return say('Finish or quit the tow first.');
+  savePark();
+  dirt={k, cfg:myCar, x:S.x, z:S.z, h:S.h, y:S.y};
+  const g=new THREE.Group(); g.add(makeCar(myCar).group); g.position.set(S.x,S.y,S.z); g.rotation.y=S.h; waitGroup.add(g);
+  const [x,z]=track.stands[k];
+  applyCar(dirtBike(k)); S.x=x; S.z=z; S.y=track.o.y+0.06; S.h=Math.PI/2; S.v=0; S.steer=0; truck.position.set(x,S.y,z); truck.rotation.y=S.h;
+  view.yaw=0; camera.position.set(x-13, S.y+6, z); sendCar(); say('Ride it! Tap Get off when you are done.');
+}
+function getOff(){
+  if(!dirt) return;
+  const d=dirt; dirt=null; [...waitGroup.children].forEach(dropCar);
+  applyCar(d.cfg); S.x=d.x; S.z=d.z; S.h=d.h; S.y=d.y; S.v=0; S.steer=0; truck.position.set(S.x,S.y,S.z); truck.rotation.y=S.h;
+  view.yaw=0; camera.position.set(S.x-Math.sin(S.h)*13, S.y+6, S.z-Math.cos(S.h)*13); sendCar();
+}
+on('dirtBtn',()=>dirt ? getOff() : getOn(nearStand()));
+setInterval(()=>{
+  if(!started) return;
+  drawStands();
+  const b=$('dirtBtn'), can=!fly.on && !garage.open && (dirt || (nearStand()>=0 && Math.abs(S.v)<6));
+  b.style.display=can ? 'block' : 'none'; b.textContent=dirt ? '🚗 Get off' : '🏍️ Ride';
+},150);
 
 // ---------- up to three cars (the owner's) ----------
 // fleet.on is the one being driven; the others sit parked where they were left.
@@ -7455,7 +7539,7 @@ function carsOut(){
 // the driveway at home: one on the short side, two nose to tail on the long one, all backed in
 function homeSpot(i){
   if(!home) return null;
-  const p=home.at(...[[2.1,home.front+3.5],[7.3,home.front+2.6],[7.3,home.front+7.6],[7.3,home.front+12.6]][i]);
+  const p=home.at(...[[2.1,home.front+3.5],[7.3,home.front+2.2],[7.3,home.front+8],[7.3,home.front+13.8]][i]);
   return asSpot(p[0],p[2],home.heading+Math.PI,home.y);
 }
 // going home: your own spot, unless another of your cars is standing in it
@@ -7485,7 +7569,7 @@ function loadFleet(server){
   // two cars saved on top of each other are moved apart
   if(home) for(const c of fleet.cars) if(c.spot){
     const [x,z]=toXZ(c.spot[0],c.spot[1]), [u,v]=home.local(x,z);
-    if(Math.abs(u-7.3)<1 && [3.4,9.4].some(d=>Math.abs(v-home.front-d)<0.6)) c.spot=null;
+    if(Math.abs(u-7.3)<1 && [2.6,3.4,7.6,9.4,12.6].some(d=>Math.abs(v-home.front-d)<0.3)) c.spot=null;
   }
   const used=[[S.x,S.z]];
   fleet.cars.forEach((c,i)=>{
@@ -7497,7 +7581,7 @@ function loadFleet(server){
 }
 function saveFleet(){
   if(!fleet) return;
-  fleet.t=Date.now(); fleet.cars[fleet.on].car=carCode(myCar);
+  fleet.t=Date.now(); fleet.cars[fleet.on].car=carCode(ownCar());
   const text=JSON.stringify(fleet), car=fleet.cars[fleet.on].car;
   try{ localStorage.setItem(fleetKey(), text); localStorage.setItem(carKey(), car); }catch{}
   if(SERVER) fetch(SERVER+'/car', {method:'POST', body:JSON.stringify({name:myName,pin:myPin,car,fleet:text})}).catch(()=>{});
@@ -7517,6 +7601,7 @@ function takeCar(i){
 }
 // get out of this one, leaving it here, and into that one where it stands
 function swapCar(i){
+  getOff();
   $('carsPick').style.display='none';
   if(!fleet || i===fleet.on || !fleet.cars[i]) return;
   if(myRide() || pizza) return say('Finish your ride or delivery first.');
@@ -7571,10 +7656,10 @@ on('carsBtn',()=>{
 });
 setInterval(()=>{
   const ok=started && !fly.on && !garage.open && Math.abs(S.v)<6, heliHere=ok && nearChop() && document.getElementById('heliBtn').style.display==='block', b=document.getElementById('swapBtn');
-  const many=started && !fly.on && !garage.open && fleet?.cars.length>1;
+  const many=started && !fly.on && !garage.open && !dirt && fleet?.cars.length>1;
   $('carsBtn').style.display=many ? 'block' : 'none'; if(!many) $('carsPick').style.display='none';
   if(started) drawGuest();
-  b.style.display=heliHere || (ok && parkedNear()) ? 'block' : 'none'; b.textContent=heliHere ? '🚁 Get in' : '🔑 Drive this car';
+  b.style.display=heliHere || (ok && !dirt && nearStand()<0 && parkedNear()) ? 'block' : 'none'; b.textContent=heliHere ? '🚁 Get in' : '🔑 Drive this car';
 },250);
 // or just tap a parked car
 { const cv=renderer.domElement; let down=null;
