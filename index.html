@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.33</title>
+<title>Cruise JeffCo V4.34</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -250,7 +250,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.33</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.34</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -295,10 +295,10 @@ body.real #gcredit{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.33</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.34</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.33.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.34.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -4604,10 +4604,20 @@ function makeHeli(color){
 }
 let heli=makeHeli(PAINT); heli.visible=false; truck.add(heli);
 const fly={on:false, alt:80};
+// the owner's cars stay where they are left, so the one you take off from waits there
+let leftCar=null;
+const leftGroup=new THREE.Group(); scene.add(leftGroup);
 function toggleHeli(){
   fly.on=!fly.on; resetView(); fly.landed=false;
-  if(fly.on){ fly.alt=80; lightSeen=null; S.v=0; }
-  else spawn(S.x,S.z);   // land on the nearest road
+  if(fly.on){
+    fly.alt=80; lightSeen=null; S.v=0;
+    if(fleet){ leftCar={x:S.x,z:S.z,h:S.h,y:S.y}; const g=new THREE.Group(); g.add(makeCar(myCar).group); g.position.set(S.x,S.y,S.z); g.rotation.y=S.h; leftGroup.add(g); }
+  } else if(leftCar){   // back to the car, wherever it was left
+    S.x=leftCar.x; S.z=leftCar.z; S.h=leftCar.h; S.y=leftCar.y; S.v=0; S.steer=0; truck.position.set(S.x,S.y,S.z); truck.rotation.y=S.h;
+    view.yaw=home?.onLot(S.x,S.z) ? Math.PI : 0;
+    camera.position.set(S.x-Math.sin(S.h+view.yaw)*13, S.y+6, S.z-Math.cos(S.h+view.yaw)*13);
+    leftCar=null; [...leftGroup.children].forEach(dropCar);
+  } else spawn(S.x,S.z);   // land on the nearest road
   heli.visible=fly.on; body.visible=!fly.on;
   document.body.classList.toggle('flying',fly.on);
   $('heliBtn').textContent=fly.on?'🚗':'🚁'; $('heliBtn').ariaLabel=fly.on?'Land in car':'Helicopter';
@@ -7201,6 +7211,7 @@ function drawMap(){
   if(tow.stage==='loaded') mark(tow.home.x,tow.home.z,'#ffd23f',17);
   if(pizza) mark(pizza.x,pizza.z,'#ff9f1c',16);
   else if(dominos){ mc.setTransform(1,0,0,1,0,0); badge(mc,...onMap(...dominos),21,'pizza'); }
+  mc.setTransform(1,0,0,1,0,0); for(const p of carsOut()) badge(mc,...onMap(...p),19,'car');
   { const a=myRide();
     if(a) mark(a.got?a.to[1]:a.from[1], a.got?a.to[2]:a.from[2], a.got?'#35e06a':'#ff4fa3', 16);
     else for(const r of riders) if(!r.by){ const [x,y]=onMap(r.from[1],r.from[2]); if(Math.hypot(x-180,y-180)<150) mark(r.from[1],r.from[2],'#ff4fa3',10); } }
@@ -7248,7 +7259,7 @@ const isMain=r=>/imperial main/i.test(r.name||'');
 // GTA-style map badges, shared by both maps: a letter for Zach's Tow and John's, a pump for gas
 function badge(g,x,y,r,kind){
   g.save(); g.translate(x,y); g.scale(r/20,r/20);
-  g.beginPath(); g.arc(0,0,20,0,7); g.fillStyle={Z:'#8b3dff',J:'#ffc61a',gas:'#17a84b',P:'#2f8cff',pizza:'#e3263a'}[kind]; g.fill();
+  g.beginPath(); g.arc(0,0,20,0,7); g.fillStyle={Z:'#8b3dff',J:'#ffc61a',gas:'#17a84b',P:'#2f8cff',pizza:'#e3263a',car:'#0fb5ba'}[kind]; g.fill();
   g.lineWidth=5; g.strokeStyle='#000'; g.stroke();
   g.beginPath(); g.arc(0,0,16.5,0,7); g.lineWidth=2.5; g.strokeStyle='#fff'; g.stroke();
   if(kind==='gas'){
@@ -7256,6 +7267,9 @@ function badge(g,x,y,r,kind){
     g.fillStyle='#17a84b'; g.fillRect(-7,-7,8,6);
     g.strokeStyle='#fff'; g.lineWidth=2.5; g.lineJoin=g.lineCap='round';
     g.beginPath(); g.moveTo(3,-2); g.lineTo(7,-2); g.lineTo(7,5); g.quadraticCurveTo(9.5,8,11,5); g.lineTo(11,-5); g.lineTo(6,-10); g.stroke();
+  } else if(kind==='car'){
+    g.fillStyle='#fff'; g.beginPath(); g.moveTo(-11,4); g.lineTo(-10,-1); g.lineTo(-6,-2); g.lineTo(-3,-8); g.lineTo(5,-8); g.lineTo(8,-2); g.lineTo(11,0); g.lineTo(11,4); g.closePath(); g.fill();
+    g.fillStyle='#000'; for(const px of [-6,6]){ g.beginPath(); g.arc(px,5,3.2,0,7); g.fill(); }
   } else if(kind==='pizza'){
     g.fillStyle='#ffd45a'; g.beginPath(); g.moveTo(-11,-7); g.lineTo(11,-7); g.lineTo(0,13); g.closePath(); g.fill();
     g.strokeStyle='#c8792a'; g.lineWidth=5; g.lineCap='round'; g.beginPath(); g.moveTo(-10,-8); g.quadraticCurveTo(0,-13,10,-8); g.stroke();
@@ -7313,6 +7327,7 @@ function bigMap(){
   for(const [kind,x,y] of yardBadges((x,z)=>[X(x),Y(z)],br)) badge(g,x,y,br,kind);
   if(windsor){ const [x,z]=pkAt(0,0); badge(g,X(x),Y(z),br,'P'); }
   if(dominos) badge(g,X(dominos[0]),Y(dominos[1]),br,'pizza');
+  for(const [x,z] of carsOut()) badge(g,X(x),Y(z),br,'car');
 }
 function listOnline(){
   const rows=[[myName+' (you)', fly.on]];
@@ -7402,7 +7417,7 @@ function teleport(to){
   const place=to==='home'?home:shop; if(!place) return;
   if(fly.on){ toggleHeli(); chop.in=false; showChop(); saveChop(); }
   // at home: backed into the driveway, seen from the street. At John's: on the lot facing the shop.
-  const own=to==='home' && openSpot(fleet?.on||0);
+  const own=to==='home' && (isGuest() ? homeSpot(3) : openSpot(fleet?.on||0));
   const p = own ? [toXZ(own[0],own[1])[0], 0, toXZ(own[0],own[1])[1]] : place.at(place.local(place.pad[0],place.pad[2])[0], Math.max(place.front+3, place.local(place.pad[0],place.pad[2])[1]-7));
   const backed=to==='home';
   view.yaw=backed ? Math.PI : 0; S.x=p[0]; S.z=p[2]; S.y=place.y; S.h=place.heading+(backed ? Math.PI : 0); S.v=0; S.steer=0;
@@ -7416,10 +7431,31 @@ let fleet=null;
 const parked=new THREE.Group(); scene.add(parked);
 const fleetKey=()=>'drive-fleet-'+myName.toLowerCase();
 const asSpot=(x,z,h,y)=>[LAT0-z/KZ, LON0+x/KX, h, y];
+// Meg's car waits in the last spot of the long driveway while she is not playing
+const GUEST='meg', isGuest=()=>myName.toLowerCase()===GUEST;
+let guestCode=null, guestShown='';
+const guestGroup=new THREE.Group(); scene.add(guestGroup);
+function drawGuest(){
+  const on=[...others.values()].find(o=>o.name?.toLowerCase()===GUEST);
+  if(on?.car.userData.code && !isGuest() && guestCode) guestCode=on.car.userData.code;   // remember what she is driving now
+  const cfg=!on && guestCode && home ? carFrom(guestCode) : null, want=cfg ? guestCode : '';
+  if(want===guestShown) return;
+  guestShown=want; [...guestGroup.children].forEach(dropCar);
+  if(!cfg) return;
+  const p=homeSpot(3), [x,z]=toXZ(p[0],p[1]), g=new THREE.Group();
+  g.add(makeCar(cfg).group); g.position.set(x,p[3],z); g.rotation.y=p[2]; guestGroup.add(g);
+}
+// the owner's cars that are somewhere other than the driveway, for the maps
+function carsOut(){
+  if(!fleet) return [];
+  const out=parked.children.map(g=>[g.position.x,g.position.z]);
+  if(leftCar) out.push([leftCar.x,leftCar.z]);
+  return out.filter(([x,z])=>!home?.onLot(x,z));
+}
 // the driveway at home: one on the short side, two nose to tail on the long one, all backed in
 function homeSpot(i){
   if(!home) return null;
-  const p=home.at(...[[2.1,home.front+3.5],[7.3,home.front+3.4],[7.3,home.front+9.4]][i]);
+  const p=home.at(...[[2.1,home.front+3.5],[7.3,home.front+2.6],[7.3,home.front+7.6],[7.3,home.front+12.6]][i]);
   return asSpot(p[0],p[2],home.heading+Math.PI,home.y);
 }
 // going home: your own spot, unless another of your cars is standing in it
@@ -7447,6 +7483,10 @@ function loadFleet(server){
   // the slot says which car is being driven, whatever was saved on its own before
   if(kept) applyCar(earned(carFrom(fleet.cars[fleet.on].car)));
   // two cars saved on top of each other are moved apart
+  if(home) for(const c of fleet.cars) if(c.spot){
+    const [x,z]=toXZ(c.spot[0],c.spot[1]), [u,v]=home.local(x,z);
+    if(Math.abs(u-7.3)<1 && [3.4,9.4].some(d=>Math.abs(v-home.front-d)<0.6)) c.spot=null;
+  }
   const used=[[S.x,S.z]];
   fleet.cars.forEach((c,i)=>{
     let p=i!==fleet.on && (c.spot || homeSpot(i)); if(!p) return;
@@ -7511,6 +7551,7 @@ function removeCar(){
   takeCar(0); fleet.cars[0].spot=null; saveFleet(); sendCar(); drawFleet(); drawGarage();
 }
 function bringHome(){
+  if(isGuest()){ if(tow.stage!=='off') return say('Finish or quit the tow first.'); teleport('home'); return say('Your car is in the driveway.'); }
   if(!fleet || !home) return;
   if(tow.stage!=='off') return say('Finish or quit the tow first.');
   fleet.cars.forEach((c,i)=>c.spot=homeSpot(i));
@@ -7532,6 +7573,7 @@ setInterval(()=>{
   const ok=started && !fly.on && !garage.open && Math.abs(S.v)<6, heliHere=ok && nearChop() && document.getElementById('heliBtn').style.display==='block', b=document.getElementById('swapBtn');
   const many=started && !fly.on && !garage.open && fleet?.cars.length>1;
   $('carsBtn').style.display=many ? 'block' : 'none'; if(!many) $('carsPick').style.display='none';
+  if(started) drawGuest();
   b.style.display=heliHere || (ok && parkedNear()) ? 'block' : 'none'; b.textContent=heliHere ? '🚁 Get in' : '🔑 Drive this car';
 },250);
 // or just tap a parked car
@@ -7635,7 +7677,8 @@ on('start',async b=>{
   if(owner && kimm) $('showBtn').style.display='block';
   if(owner){ if(home) $('goHome').style.display='block'; if(shop) $('goJohns').style.display='block'; }
   gotBank(res.bank||null); spotsSent=false;
-  loadWrecks(); loadPark(); if(owner){ loadFleet(res.fleet); if(home) $('bringBtn').style.display='block'; } started=true; loadChop(); connect(); $('title').remove();
+  loadWrecks(); loadPark(); if(owner){ loadFleet(res.fleet); if(home) $('bringBtn').style.display='block'; guestCode=res.guest||null; }
+  if(isGuest() && home){ $('bringBtn').style.display='block'; teleport('home'); } started=true; loadChop(); connect(); $('title').remove();
   try{ if(!localStorage.getItem('drive-howto')){ localStorage.setItem('drive-howto','1'); openPanel('howPanel'); } }catch{}
 }); on('addStop',()=>place('stop')); on('addLight',()=>place('light')); on('addSignal',()=>place('signal')); on('undo',undo);
 on('lamps',b=>{ lampGroups.filled.visible=!lampGroups.filled.visible; b.textContent='Filled-in lights: '+(lampGroups.filled.visible?'on':'off'); });

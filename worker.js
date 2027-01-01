@@ -104,7 +104,9 @@ export class Room {
       return reply({ ok: true });
     }
     await this.state.storage.put('seen:' + key, { at: now, name });
-    return reply({ ok: true, bank: await this.bank(key), created: !saved, car: await this.state.storage.get('car:' + key), fleet: await this.state.storage.get('fleet:' + key), tows: await this.state.storage.get('tows:' + key), park: await this.state.storage.get('park:' + key) });
+    // the owner also gets the car that waits in his driveway while its driver is away
+    const guest = key === 'zach' && (await this.state.storage.get('user:meg')) ? (await this.state.storage.get('car:meg')) || '0.0.0.1.0.0.0.0' : null;
+    return reply({ ok: true, guest, bank: await this.bank(key), created: !saved, car: await this.state.storage.get('car:' + key), fleet: await this.state.storage.get('fleet:' + key), tows: await this.state.storage.get('tows:' + key), park: await this.state.storage.get('park:' + key) });
   }
 
   async bank(key) { return (await this.state.storage.get('bank:' + key)) || { bal: START, log: [] }; }
