@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.29</title>
+<title>Cruise JeffCo V4.30</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -104,7 +104,7 @@ body.garage #rideBox,body.garage #cash,body.photo #rideBox,body.photo #zmenu,bod
 #pkLevels button:disabled{opacity:.45}
 #pkHud{display:none;position:fixed;left:12px;top:calc(150px + env(safe-area-inset-top));flex-wrap:wrap;max-width:min(230px,calc(100vw - 150px));gap:6px;align-items:center;background:rgba(20,26,32,.85);color:#fff;border-radius:10px;padding:6px 8px;font-size:13px;white-space:nowrap}
 #pkLine{white-space:pre-line;width:100%}
-body.parking #gas,body.parking #fillBtn,body.parking #boost,body.parking #heliBtn,body.parking #landBtn,body.parking #swapBtn,body.parking #shopBtn,body.parking #hopBtn,body.parking #chat,body.parking #chatForm{display:none!important}
+body.parking #gas,body.parking #fillBtn,body.parking #boost,body.parking #heliBtn,body.parking #swapBtn,body.parking #shopBtn,body.parking #hopBtn,body.parking #chat,body.parking #chatForm{display:none!important}
 /* chat: bare letters under the driver count */
 /* an old copy of the game covers itself until it is restarted */
 #update{display:none;position:fixed;inset:0;z-index:20;background:#000d;align-items:center;justify-content:center;text-align:center}
@@ -152,7 +152,7 @@ body.flying #gas,body.real #gas,body.flying #fillBtn,body.real #fillBtn,body.gar
   body.real #camBtn{display:none}
   #garageDone{background:#e8760c;font-weight:800;margin-top:8px;padding:12px}
 body.garage #garage{display:flex}
-body.garage .box,body.garage #map,body.garage #touch,body.garage #boost,body.garage #infoBtn,body.garage #heliBtn,body.garage #landBtn,body.garage #swapBtn,body.photo #landBtn,body.photo #swapBtn,body.garage #muteBtn,body.garage #stuckBtn,body.garage #menuBtn,body.garage #zmenu,body.garage #chat,body.garage #chatForm,body.garage #shopBtn,body.garage #towBtn,body.garage #towHud,body.garage #signalHud,body.garage #credit{display:none!important}
+body.garage .box,body.garage #map,body.garage #touch,body.garage #boost,body.garage #infoBtn,body.garage #heliBtn,body.garage #swapBtn,body.photo #swapBtn,body.garage #muteBtn,body.garage #stuckBtn,body.garage #menuBtn,body.garage #zmenu,body.garage #chat,body.garage #chatForm,body.garage #shopBtn,body.garage #towBtn,body.garage #towHud,body.garage #signalHud,body.garage #credit{display:none!important}
 #lift{display:none;position:fixed;right:16px;bottom:100px;flex-direction:column;gap:8px}
 #lift button{width:74px;height:48px;font-weight:700;touch-action:none}
 body.flying #lift{display:flex}
@@ -162,7 +162,7 @@ body.flying #signalHud{display:none!important}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:270px;width:max-content;max-width:86vw;text-align:center;font:800 20px system-ui,sans-serif;text-shadow:0 2px 4px #000;pointer-events:none}
 #gcredit{position:fixed;left:8px;bottom:4px;display:none;z-index:3;color:#fff;font:11px sans-serif;text-shadow:0 0 3px #000;max-width:96vw;pointer-events:none}
 #gcredit b{font-size:14px;margin-right:6px}
-body.real #towBtn,body.real #towHud,body.real #chat,body.real #chatForm,body.real #stuckBtn,body.flying #stuckBtn,body.real #map,body.real #heliBtn,body.real #landBtn,body.real #swapBtn,body.real #signalHud,body.real #road,body.real #credit,body.real #mapPanel{display:none!important}
+body.real #towBtn,body.real #towHud,body.real #chat,body.real #chatForm,body.real #stuckBtn,body.flying #stuckBtn,body.real #map,body.real #heliBtn,body.real #swapBtn,body.real #signalHud,body.real #road,body.real #credit,body.real #mapPanel{display:none!important}
 body.real #gcredit{display:block}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer/three":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.three.js","3d-tiles-renderer/core/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.core-plugins.js"}}</script>
@@ -241,12 +241,11 @@ body.real #gcredit{display:block}
 <button id="towBtn"></button><div id="towHud"></div><div id="rideBox"><div id="rideHud"></div><button id="rideCancel">✕ Cancel ride</button></div><button id="rideNear"></button><button id="pizzaBtn">🍕 Deliver a pizza</button>
 <button id="fillBtn">⛽ Hold to fill up</button><div id="outGas">⛽ Out of gas<br><small>Zach's Tow is on the way...</small></div>
 <button id="swapBtn" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));z-index:2;background:#e8760c;color:#fff;font-weight:800;border:0;border-radius:10px;padding:12px 18px">🔑 Drive this car</button>
-<button id="landBtn" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:2;background:#101820e6;color:#fff;font-weight:800;border:0;border-radius:10px;padding:12px 18px">🛬 Land</button>
 <div id="garage"><div id="garageRows"></div><button id="garageDone">Done</button></div>
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.29</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.30</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -291,10 +290,10 @@ body.real #gcredit{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.29</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.30</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.29.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.30.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -4601,7 +4600,7 @@ function makeHeli(color){
 let heli=makeHeli(PAINT); heli.visible=false; truck.add(heli);
 const fly={on:false, alt:80};
 function toggleHeli(){
-  fly.on=!fly.on; resetView(); fly.landed=fly.landing=false;
+  fly.on=!fly.on; resetView(); fly.landed=false;
   if(fly.on){ fly.alt=80; lightSeen=null; S.v=0; }
   else spawn(S.x,S.z);   // land on the nearest road
   heli.visible=fly.on; body.visible=!fly.on;
@@ -4611,19 +4610,22 @@ function toggleHeli(){
 }
 function flyUpdate(dt){
   if(fly.landed && keys.rise) takeOff();
-  if(fly.landing || fly.landed){ setDown(dt); return; }
-  const fast=keys.boost?170:70;
+  const fast=keys.boost?170:70, sink=keys.sink||keys.brake;
   if(keys.up) S.v+=(fast-S.v)*Math.min(1,dt*1.5);
   else if(keys.down) S.v+=(-30-S.v)*Math.min(1,dt*1.5);
   else S.v*=Math.max(0,1-dt*1.8);
   S.h+=((keys.left?1:0)-(keys.right?1:0))*1.5*dt;
-  fly.alt=Math.max(25,Math.min(500,fly.alt+((keys.rise?1:0)-(keys.sink||keys.brake?1:0))*60*dt));
+  // quick up high, gentle for the last few metres
+  fly.alt=Math.max(0,Math.min(500,fly.alt+((keys.rise?1:0)-(sink?1:0))*Math.max(7,Math.min(60,fly.alt*1.3))*dt));
+  if(fly.landed) S.v=0;      // on the ground it stays put until you lift off
   S.x=Math.max(PLAY.x0+5,Math.min(PLAY.x1-5,S.x+Math.sin(S.h)*S.v*dt));
   S.z=Math.max(PLAY.z0+5,Math.min(PLAY.z1-5,S.z+Math.cos(S.h)*S.v*dt));
-  S.y+=(ground(S.x,S.z)+fly.alt-S.y)*Math.min(1,dt*3);
+  const floor=(fly.alt<30 ? padHeight(S.x,S.z) : ground(S.x,S.z))+0.15;
+  S.y=Math.max(floor, S.y+(floor+fly.alt-S.y)*Math.min(1,dt*3));
+  if(!fly.landed && sink && fly.alt<=0 && S.y-floor<0.4) touchDown(floor);
   const fx=Math.sin(S.h), fz=Math.cos(S.h);
   truck.position.set(S.x,S.y,S.z); truck.rotation.y=S.h;
-  heli.rotation.x=S.v/170*0.3; heli.userData.rotor.rotation.y+=dt*22;
+  heli.rotation.x=S.v/170*0.3; if(!fly.landed) heli.userData.rotor.rotation.y+=dt*22;
   for(const c of treeChunks){ const d=Math.hypot(c.x-S.x,c.z-S.z); c.a.visible=d<1500; c.t.visible=d<400; }
   for(const b of boards) b.obj.visible=Math.abs(b.x-S.x)<b.range*1.6 && Math.abs(b.z-S.z)<b.range*1.6;
   // drag to swing round and tilt, pinch to zoom; speeding up swings the view forward again
@@ -4633,7 +4635,7 @@ function flyUpdate(dt){
   camera.position.x+=(S.x-vx*back-camera.position.x)*k; camera.position.y+=(S.y+up-camera.position.y)*k; camera.position.z+=(S.z-vz*back-camera.position.z)*k;
   camera.lookAt(S.x+fx*ahead, S.y-fly.alt*0.25+Math.tan(view.pitch)*(back+ahead), S.z+fz*ahead);
   $('speed').textContent=Math.round(Math.abs(S.v)*2.237)+' mph';
-  $('road').textContent=Math.round(fly.alt*3.28)+' ft up';
+  $('road').textContent=fly.landed ? 'Landed' : Math.round(fly.alt*3.28)+' ft up';
 }
 
 // ---------- your helicopter: its colour, and where it is set down ----------
@@ -4668,37 +4670,22 @@ const nearChop=()=>chopParked.visible && Math.hypot(chopParked.position.x-S.x, c
 // back into the one sitting on the ground, right where it is
 function boardHeli(){
   const [x,z]=toXZ(chop.spot[0],chop.spot[1]);
-  toggleHeli(); S.x=x; S.z=z; S.h=chop.spot[2]; S.y=chop.spot[3]; fly.alt=0.4; fly.landed=true; chop.in=true;
+  toggleHeli(); S.x=x; S.z=z; S.h=chop.spot[2]; S.y=chop.spot[3]; fly.alt=0; fly.landed=true; chop.in=true;
   truck.position.set(x,S.y,z); truck.rotation.y=S.h; heli.rotation.x=0;
   camera.position.set(x-Math.sin(S.h)*16, S.y+7, z-Math.cos(S.h)*16);
-  showChop(); saveChop(); landLabel();
+  showChop(); saveChop(); say('Hold Up to take off.');
 }
 // from the road: into the parked one if it is right there, otherwise a fresh take off above the car
 function heliPress(){
   if(!started) return;
   if(!fly.on && nearChop()) return boardHeli();
-  if(!fly.on){ chop.spot=null; chop.in=false; toggleHeli(); }
-  else { chop.in=false; toggleHeli(); }
-  showChop(); saveChop(); landLabel();
+  if(!fly.on){ chop.spot=null; }
+  chop.in=false; toggleHeli(); showChop(); saveChop();
 }
-function landLabel(){ const b=document.getElementById('landBtn'); b.style.display=fly.on ? 'block' : 'none'; b.textContent=fly.landed ? '🛫 Take off' : fly.landing ? 'Landing…' : '🛬 Land'; }
-function takeOff(){ fly.landed=fly.landing=false; fly.alt=40; chop.in=false; chop.spot=null; S.v=0; saveChop(); landLabel(); }
-function setDown(dt){
-  const floor=padHeight(S.x,S.z)+0.15; S.v=0;
-  if(fly.landing){
-    S.y=Math.max(floor, S.y-Math.max(6,(S.y-floor)*1.2)*dt); fly.alt=Math.max(0.4,S.y-floor);
-    if(S.y<=floor+0.05){
-      fly.landing=false; fly.landed=true;
-      chop.spot=[LAT0-S.z/KZ, LON0+S.x/KX, S.h, S.y]; chop.in=true; saveChop(); showChop(); landLabel(); say('Landed. It stays here.');
-    }
-  }
-  truck.position.set(S.x,S.y,S.z); truck.rotation.y=S.h; heli.rotation.x=0;
-  if(!fly.landed) heli.userData.rotor.rotation.y+=dt*22;
-  const back=16*view.zoom, up=(7-Math.min(0,view.pitch)*16)*view.zoom, k=1-Math.exp(-dt*(view.fingers.size?14:5));
-  const vx=Math.sin(S.h+view.yaw), vz=Math.cos(S.h+view.yaw);
-  camera.position.x+=(S.x-vx*back-camera.position.x)*k; camera.position.y+=(S.y+up-camera.position.y)*k; camera.position.z+=(S.z-vz*back-camera.position.z)*k;
-  camera.lookAt(S.x, S.y+1.5+Math.tan(view.pitch)*back, S.z);
-  $('speed').textContent='0 mph'; $('road').textContent=fly.landed ? 'Landed' : Math.round(fly.alt*3.28)+' ft up';
+function takeOff(){ fly.landed=false; chop.in=false; chop.spot=null; saveChop(); }
+function touchDown(floor){
+  fly.landed=true; S.y=floor; S.v=0; heli.rotation.x=0;
+  chop.spot=[LAT0-S.z/KZ, LON0+S.x/KX, S.h, S.y]; chop.in=true; saveChop(); say('Landed. It stays here.');
 }
 
 const others = new Map();
@@ -7401,7 +7388,7 @@ on('pkStop',()=>pkQuit());
 // ---------- jumping around (Zach's login only) ----------
 function teleport(to){
   const place=to==='home'?home:shop; if(!place) return;
-  if(fly.on){ toggleHeli(); chop.in=false; showChop(); saveChop(); landLabel(); }
+  if(fly.on){ toggleHeli(); chop.in=false; showChop(); saveChop(); }
   // at home: backed into the driveway, seen from the street. At John's: on the lot facing the shop.
   const own=to==='home' && homeSpot(fleet?.on||0);
   const p = own ? [toXZ(own[0],own[1])[0], 0, toXZ(own[0],own[1])[1]] : place.at(place.local(place.pad[0],place.pad[2])[0], Math.max(place.front+3, place.local(place.pad[0],place.pad[2])[1]-7));
@@ -7480,7 +7467,6 @@ function bringHome(){
 }
 const parkedNear=()=>parked.children.find(g=>Math.hypot(g.position.x-S.x,g.position.z-S.z)<6.5 && Math.abs(g.position.y-S.y)<3);
 on('swapBtn',()=>{ if(nearChop()) return boardHeli(); const g=parkedNear(); if(g) swapCar(g.userData.slot); });
-on('landBtn',()=>{ if(fly.landed) takeOff(); else { fly.landing=true; landLabel(); } });
 on('bringBtn',bringHome);
 setInterval(()=>{
   const ok=started && !fly.on && !garage.open && Math.abs(S.v)<6, heliHere=ok && nearChop() && document.getElementById('heliBtn').style.display==='block', b=document.getElementById('swapBtn');
