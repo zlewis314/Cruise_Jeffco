@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.22</title>
+<title>Cruise JeffCo V4.23</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -196,7 +196,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.22</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.23</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -218,10 +218,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.22</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.23</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.22.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.23.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -4416,6 +4416,7 @@ function connect(){
     if(m.replaced){ socket.onclose=null; socket.close(); for(const o of others.values()) scene.remove(o.car); others.clear(); online=0; say('Signed in on another screen. Reload to drive here.'); return; }
     if(m.chat) showChat(m.chat);
     if(m.say) addChat(...m.say);
+    if(m.show!==undefined){ showTest(m.show>=0, Math.max(0,m.show)); return; }
     if(m.fx){      // another driver's horn or hydraulics
       const [id,kind]=m.fx, o=others.get(id), d=o?.car.userData; if(!d) return;
       if(kind==='hop'){ if(d.made) hop(d.made); }
@@ -5830,19 +5831,6 @@ function showBuild(){
     const c=[[a.x+fx+wx,a.z+fz+wz],[a.x+fx-wx,a.z+fz-wz],[a.x-fx-wx,a.z-fz-wz],[a.x-fx+wx,a.z-fz+wz]];
     c.forEach((p,k)=>{ const q=c[(k+1)%4], wall=[p[0],p[1],q[0],q[1],y-1,y+2.5]; wall.show=true; wallHash.add(wall, Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1])); });
   });
-  // the sign: one face each way, each with the arrow pointing at the launch site
-  const at=frame(1.235,-11), y=surface(at.x,at.z,ground(at.x,at.z)+0.2).h;
-  const face=(ry,arrow)=>{
-    const c=document.createElement('canvas'); c.width=512; c.height=288; const g=c.getContext('2d');
-    g.fillStyle='#101a3a'; g.fillRect(0,0,512,288); g.strokeStyle='#ffc61a'; g.lineWidth=12; g.strokeRect(6,6,500,276);
-    words('FIREWORKS','', '#ffc61a','900')(g,512,84);
-    g.fillStyle='#fff'; g.beginPath(); const p=[[90,104],[320,104],[320,80],[430,130],[320,180],[320,156],[90,156]]; p.forEach(([px,py],i)=>{ const q=arrow>0?px:512-px; i?g.lineTo(q,py):g.moveTo(q,py); }); g.fill();
-    g.fillStyle='#fff'; g.font='800 30px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('TONIGHT AT 10PM CST',256,206); g.fillStyle='#ffc61a'; g.font='900 44px system-ui,sans-serif'; g.fillText('PARK IN LOT',256,252);
-    const map=new THREE.CanvasTexture(c); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=4;
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(9,5.06),new THREE.MeshBasicMaterial({map})); m.position.set(at.x,y+4.1,at.z+(ry?-0.06:0.06)); m.rotation.y=ry; group.add(m);
-  };
-  face(0,1); face(Math.PI,-1);      // seen from the south east is on your right, from the north on your left
-  for(const k of [-3.6,3.6]){ const p=new THREE.Mesh(new THREE.BoxGeometry(0.3,1.8,0.1),new THREE.MeshPhongMaterial({color:0x33363b})); p.position.set(at.x+k,y+0.8,at.z); group.add(p); }
   const dot=document.createElement('canvas'); dot.width=dot.height=64; const g=dot.getContext('2d'), grad=g.createRadialGradient(32,32,0,32,32,32);
   grad.addColorStop(0,'rgba(255,255,255,1)'); grad.addColorStop(0.35,'rgba(255,255,255,.85)'); grad.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=grad; g.fillRect(0,0,64,64);
   const MAX=30000, geo=new THREE.BufferGeometry();
@@ -5850,9 +5838,9 @@ function showBuild(){
   show.points=new THREE.Points(geo,new THREE.PointsMaterial({size:3.1, map:new THREE.CanvasTexture(dot), vertexColors:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false}));
   show.points.frustumCulled=false; group.add(show.points);
 }
-// a practice run only the person who pressed the button sees
-function showTest(on){
-  show.test=on ? Date.now() : 0; show.which=-1;
+// a run the owner starts for everyone; age is how far into it we already are
+function showTest(on,age=0){
+  show.test=on ? Date.now()-age : 0; show.which=-1;
   $('showBtn').textContent=on ? '⏹ Stop show' : '🎆 Start show';
 }
 function showTick(){
@@ -6747,7 +6735,12 @@ function teleport(to){
   camera.position.set(S.x-Math.sin(S.h+view.yaw)*13, S.y+6, S.z-Math.cos(S.h+view.yaw)*13);
 }
 on('goHome',()=>teleport('home'));
-on('showBtn',()=>{ showTest(!show.test); $('zmenu').classList.remove('open'); });
+on('showBtn',async()=>{
+  $('zmenu').classList.remove('open');
+  let res=null;
+  try{ res=await (await fetch(SERVER+'/show', {method:'POST', body:JSON.stringify({name:myName,pin:myPin,on:!show.test}), signal:AbortSignal.timeout(8000)})).json(); }catch{}
+  if(!res?.ok) say(res?.error || 'Could not reach the server.');
+});
 on('goJohns',()=>teleport('johns'));
 on('menuBtn',()=>$('zmenu').classList.toggle('open'));
 $('zmenu').addEventListener('click',()=>$('zmenu').classList.remove('open'));

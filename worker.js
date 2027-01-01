@@ -9,6 +9,7 @@ function cleanName(n) {
 // a car is a string of small numbers, such as 0.2.4.3.0.6.0.0~2.0.1.5.0~ZACH
 // chat: the last few lines are kept so people who join can read back
 const CHAT_KEEP = 30;
+const SHOW_MS = 183000;  // how long a fireworks show runs
 const CHAT_LONG = 200;   // only there so one giant paste cannot clog the server
 const cleanChat = (t) => t.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, CHAT_LONG);
 
@@ -61,6 +62,14 @@ export class Room {
       this.wipeChat();
       return reply({ ok: true });
     }
+    // the owner starts or stops the fireworks for everyone
+    if (path === '/show') {
+      if (key !== 'zach') return reply({ error: 'Only the owner can do that.' });
+      this.showAt = m.on === true ? Date.now() : 0;
+      const message = JSON.stringify({ show: this.showAt ? 0 : -1 });
+      for (const p of this.players.values()) { try { p.socket.send(message); } catch {} }
+      return reply({ ok: true });
+    }
     // the same checked name and PIN can also save that driver's car
     if (path === '/car') {
       if (CAR.test(m.car)) await this.state.storage.put('car:' + key, m.car);
@@ -109,6 +118,8 @@ export class Room {
           if (same) for (const [other, q] of this.players) if (other !== id && q.name.toLowerCase() === same) this.drop(other, { replaced: true });
           this.freshDay();
           socket.send(JSON.stringify({ chat: this.chat }));
+          // join partway through a show and it picks up where everyone else is
+          if (this.showAt && now - this.showAt < SHOW_MS) socket.send(JSON.stringify({ show: now - this.showAt }));
         }
         return;
       }
@@ -196,7 +207,7 @@ export class Room {
 
 export default {
   fetch(request, env) {
-    const login = request.method === 'POST' && ['/login', '/car', '/users', '/clearchat'].includes(new URL(request.url).pathname);
+    const login = request.method === 'POST' && ['/login', '/car', '/users', '/clearchat', '/show'].includes(new URL(request.url).pathname);
     if (!login && request.headers.get('Upgrade') !== 'websocket') return new Response('Cruise JeffCo server is running.');
     return env.ROOM.get(env.ROOM.idFromName('main')).fetch(request);
   },
