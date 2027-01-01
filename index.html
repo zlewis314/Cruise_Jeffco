@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.16</title>
+<title>Cruise JeffCo V4.17</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -172,6 +172,7 @@ body.real #gcredit{display:block}
 <button id="menuBtn">☰ Menu</button>
 <div id="zmenu">
   <button id="showBtn" style="display:none">🎆 Start show</button>
+  <button id="usersBtn" style="display:none">👥 Users</button>
   <button id="goHome" style="display:none">🏠 Go home</button>
   <button id="goJohns" style="display:none">🔧 Go to John's</button>
   <button id="dropTrailer" style="display:none">🚫 Quit tow job</button>
@@ -192,7 +193,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.16</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.17</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -205,15 +206,18 @@ body.real #gcredit{display:block}
   <canvas id="bigmap"></canvas>
   <div>White lines are roads you can drive. The red dot is you, blue dots are other drivers. In the helicopter, tap anywhere to jump there.</div>
 </div></div>
+<div class="panel" id="usersPanel"><div class="card" style="width:min(86vw,420px)">
+  <button class="close">✕</button><h2>Users</h2><p id="usersNote"></p><div id="usersList"></div>
+</div></div>
 <div class="panel" id="onlinePanel"><div class="card">
   <button class="close">✕</button><h2>Who's online</h2>
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.16</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.17</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.16.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.17.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -6649,6 +6653,22 @@ function listOnline(){
   }));
 }
 on('players',()=>{ listOnline(); openPanel('onlinePanel'); });
+// every account, for the owner: the server checks the name and PIN before it answers
+on('usersBtn',async()=>{
+  $('zmenu').classList.remove('open'); $('usersList').replaceChildren(); $('usersNote').textContent='Loading...'; openPanel('usersPanel');
+  let res=null;
+  try{ res=await (await fetch(SERVER+'/users', {method:'POST', body:JSON.stringify({name:myName,pin:myPin}), signal:AbortSignal.timeout(8000)})).json(); }catch{}
+  if(!res?.users){ $('usersNote').textContent=res?.error || 'Could not reach the server.'; return; }
+  res.users.sort((a,b)=>b.seen-a.seen || a.name.localeCompare(b.name));
+  $('usersNote').textContent=res.users.length+(res.users.length===1?' account':' accounts');
+  $('usersList').replaceChildren(...res.users.map(u=>{
+    const d=document.createElement('div'); d.style.cssText='border-top:1px solid #fff2;padding:8px 0';
+    const who=document.createElement('b'); who.textContent=u.name;
+    const facts=document.createElement('div'); facts.style.whiteSpace='pre-line';
+    facts.textContent='Last log in: '+(u.seen ? new Date(u.seen).toLocaleDateString() : 'not since this update')+'\nTows done: '+u.tows+'\nParking jobs: '+u.park+' of 15';
+    d.append(who,facts); return d;
+  }));
+});
 setInterval(()=>{ if($('onlinePanel').classList.contains('open')) listOnline(); },1000);
 // keep the open map up to date as people move
 setInterval(()=>{ if(started && document.getElementById('mapPanel').classList.contains('open')) bigMap(); },500);
@@ -6758,6 +6778,7 @@ on('start',async b=>{
   const ride=earned(carFrom(saved)||stock()); if(owner) ride.x|=16;
   applyCar(ride);
   if(tow.count>=20 || owner) $('heliBtn').style.display='block';
+  if(owner) $('usersBtn').style.display='block';
   if(owner && kimm) $('showBtn').style.display='block';
   if(owner){ if(home) $('goHome').style.display='block'; if(shop) $('goJohns').style.display='block'; }
   loadWrecks(); loadPark(); started=true; connect(); $('title').remove();

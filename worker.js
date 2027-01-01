@@ -45,8 +45,18 @@ export class Room {
     }
     if (!saved) await this.state.storage.put('user:' + key, mark);
     this.tries.delete(key);
+    const path = new URL(request.url).pathname;
+    // the list of accounts, for the owner only
+    if (path === '/users') {
+      if (key !== 'zach') return reply({ error: 'Only the owner can see that.' });
+      const all = async (kind) => new Map([...(await this.state.storage.list({ prefix: kind }))].map(([k, v]) => [k.slice(kind.length), v]));
+      const [accounts, seen, tows, park] = await Promise.all(['user:', 'seen:', 'tows:', 'park:'].map(all));
+      const keys = new Set(['zach', ...accounts.keys()]);
+      return reply({ ok: true, users: [...keys].map((k) => ({ name: seen.get(k)?.name || k.charAt(0).toUpperCase() + k.slice(1), seen: seen.get(k)?.at || 0,
+        tows: tows.get(k) || 0, park: (park.get(k) || []).filter(Boolean).length })) });
+    }
     // the same checked name and PIN can also save that driver's car
-    if (new URL(request.url).pathname === '/car') {
+    if (path === '/car') {
       if (CAR.test(m.car)) await this.state.storage.put('car:' + key, m.car);
       // wrecks delivered for the tow service; the count only ever goes up
       if (Number.isInteger(m.tows) && m.tows > 0 && m.tows < 100000) {
@@ -60,6 +70,7 @@ export class Room {
       }
       return reply({ ok: true });
     }
+    await this.state.storage.put('seen:' + key, { at: now, name });
     return reply({ ok: true, created: !saved, car: await this.state.storage.get('car:' + key), tows: await this.state.storage.get('tows:' + key), park: await this.state.storage.get('park:' + key) });
   }
 
@@ -174,7 +185,7 @@ export class Room {
 
 export default {
   fetch(request, env) {
-    const login = request.method === 'POST' && ['/login', '/car'].includes(new URL(request.url).pathname);
+    const login = request.method === 'POST' && ['/login', '/car', '/users'].includes(new URL(request.url).pathname);
     if (!login && request.headers.get('Upgrade') !== 'websocket') return new Response('Cruise JeffCo server is running.');
     return env.ROOM.get(env.ROOM.idFromName('main')).fetch(request);
   },
