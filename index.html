@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.11</title>
+<title>Cruise JeffCo V4.12</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -191,7 +191,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.11</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.12</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -209,10 +209,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.11</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.12</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.11.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.12.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -4545,7 +4545,7 @@ function hitsWall(x,z,h){
     const px=x+fx*f+fz*r, pz=z+fz*f-fx*r;
     for(const wall of wallHash.at(px,pz)){
       const [ax,az,bx,bz,y0,y1]=wall;
-      if(S.y>y1 || S.y<y0-2 || (wall.course && pk.on)) continue;
+      if(S.y>y1 || S.y<y0-2 || (wall.course && pk.on) || (wall.show && !showUp())) continue;
       const dx=bx-ax,dz=bz-az, t=Math.min(Math.max(((px-ax)*dx+(pz-az)*dz)/(dx*dx+dz*dz||1),0),1);
       if(Math.hypot(px-ax-dx*t, pz-az-dz*t)<0.35) return [ax,az,bx,bz];
     }
@@ -4897,6 +4897,7 @@ function parkedTick(keep){
   const bucket=Math.floor(Date.now()/420000), near=[];
   spaces.forEach((p,i)=>{
     const far=Math.hypot(p.x-S.x,p.z-S.z), have=traffic.live.has('p'+i);
+    if(inShowLot(p.x,p.z)) return;      // cleared out for the car show
     if(far>PARKED_RANGE+(have?40:0)) return;
     if(far<60 && have){ near.push({p,i,far}); return; }          // never vanish or appear beside you
     if(far<12 || seeded('p'+i+'#'+bucket)()>0.3) return;
@@ -5264,6 +5265,7 @@ function visitTick(dt,people,keep){
   if(!visits) buildVisits();
   const now=Date.now()/1000;
   visits.forEach((v,i)=>{
+    if(inShowLot(v.x,v.z)) return;
     const clock=now+v.offset, n=Math.floor(clock/v.period), key='v'+i+'#'+n;
     let c=traffic.live.get(key); const t=clock-n*v.period-(c?.lag||0);
     if(Math.hypot(v.x-S.x,v.z-S.z)>TRAFFIC_RANGE+(c?60:0) || t<0 || t>v.total) return;
@@ -5686,6 +5688,107 @@ function towTick(){
   $('towBtn').textContent=label; $('towBtn').style.display=label?'block':'none';
   $('towHud').textContent=line; $('towHud').style.display=line?'block':'none';
   $('dropTrailer').style.display=tow.stage==='off'?'none':'block';
+}
+
+// ---------- New Year's Eve: car show and fireworks ----------
+// A show on the hour from 8pm to midnight, Dec 31 2026. It runs off the clock and a fixed seed, so everyone sees the same bursts together.
+const SHOW_FIRST=Date.parse('2026-12-31T20:00:00-06:00'), SHOW_COUNT=5, SHOW_LEN=180;
+const show={shift:0, group:null, points:null, site:null, plan:null, which:-1, last:0};
+const showNow=()=>Date.now()+show.shift;
+const showUp=()=>showNow()<SHOW_FIRST+(SHOW_COUNT-1)*3600000+(SHOW_LEN+600)*1000;     // lot comes back just after the midnight show
+const inShowLot=(x,z)=>showUp() && !!kimm?.onLot(x,z);
+function showPlan(n){
+  const rnd=seeded('nye'+n), out=[], pick=a=>a[Math.floor(rnd()*a.length)];
+  const HUES=[[1,.18,.15],[1,.62,.1],[1,.9,.3],[.25,1,.35],[.25,.65,1],[.65,.35,1],[1,.35,.75],[1,1,1]], GOLDEN=[1,.72,.28];
+  const add=(t,type,o={})=>out.push({t, type, x:o.x??(rnd()-0.5)*44, z:o.z??(rnd()-0.5)*30, h:o.h??48+rnd()*30, r:o.r??17+rnd()*9,
+    c:o.c??pick(HUES), c2:o.c2??pick(HUES), seed:Math.floor(rnd()*1e6)});
+  for(let t=2;t<38;t+=2.6+rnd()) add(t,'peony');
+  for(let t=40;t<78;t+=3){ add(t,'peony',{x:-30}); add(t+0.25,'ring',{x:30}); }
+  for(let t=80;t<108;t+=3.4){ add(t,'willow',{c:GOLDEN,h:70+rnd()*15,r:24}); add(t+1.5,'crackle'); }
+  for(let t=112;t<142;t+=7.5) for(let i=0;i<5;i++){ const c=HUES[(i+Math.floor(t))%7]; add(t+i*0.35,'peony',{x:-50+i*25,z:0,h:52+12*Math.sin(i*0.8),c}); add(t+3.6+i*0.35,'ring',{x:50-i*25,z:0,h:66,c}); }
+  // the grand finale
+  for(let t=146;t<172;t+=0.55-(t-146)*0.011) add(t+rnd()*0.2, pick(['peony','peony','ring','crackle','willow']), {h:45+rnd()*50, x:(rnd()-0.5)*90});
+  for(let i=0;i<9;i++) add(172+i*0.07,'willow',{x:-64+i*16,z:0,h:72+(i%2)*14,r:28,c:GOLDEN});
+  add(173.6,'peony',{x:0,z:0,h:105,r:42,c:[1,.18,.15],c2:[1,1,1]}); add(173.9,'ring',{x:-40,z:0,h:96,r:32,c:[1,1,1]}); add(174.2,'ring',{x:40,z:0,h:96,r:32,c:[.25,.65,1]});
+  return out.sort((a,b)=>a.t-b.t);
+}
+const RISE=1.6, LIFE={peony:2.3, ring:2.2, willow:4.2, crackle:2.4};
+// every spark at time t of a show, from nothing but t: put(x,y,z,r,g,b)
+function showSparks(plan,t,site,put){
+  for(const s of plan){
+    const age=t-s.t; if(age<-RISE || age>LIFE[s.type]) continue;
+    const bx=site.x+s.x, by=site.y+s.h, bz=site.z+s.z;
+    if(age<0){ for(let i=0;i<7;i++){ const u=1+(age-i*0.045)/RISE; if(u>0){ const k=u*(2-u), f=1-i/8; put(bx-s.x*0.15*(1-k), site.y+s.h*k, bz, f,0.75*f,0.4*f); } } continue; }
+    const rnd=seeded('s'+s.seed), willow=s.type==='willow', ring=s.type==='ring', N=willow?90:ring?70:150, drag=willow?1.1:2.0, fall=willow?5.5:3.4, tail=willow?9:4, gap=willow?0.16:0.06;
+    const tilt=rnd()*1.2-0.6, life=LIFE[s.type];
+    for(let i=0;i<N;i++){
+      let vx,vy,vz; const a=rnd()*6.2832, v=s.r*drag*(ring?1:0.72+rnd()*0.34), blink=rnd();
+      if(ring){ const p=i/N*6.2832; vx=Math.cos(p)*v; vy=Math.sin(p)*Math.cos(tilt)*v; vz=Math.sin(p)*Math.sin(tilt)*v; }
+      else { const u=rnd()*2-1, q=Math.sqrt(1-u*u); vx=q*Math.cos(a)*v; vy=u*v; vz=q*Math.sin(a)*v; }
+      const col=s.type==='peony' && i%3===0 ? s.c2 : s.c;
+      for(let j=0;j<tail;j++){
+        const w=age-j*gap; if(w<0) break;
+        const d=(1-Math.exp(-drag*w))/drag, fade=Math.max(0,1-Math.pow(age/life,2.2))*(1-j/(tail+0.5));
+        let f=fade; if(s.type==='crackle' && age>0.9) f*=Math.sin(age*31+blink*40)>0.4?1.6:0.08;
+        const hot=Math.max(0,1-age*5);
+        put(bx+vx*d, by+vy*d-fall*w*w*0.5, bz+vz*d, Math.min(1,col[0]+hot)*f, Math.min(1,col[1]+hot)*f, Math.min(1,col[2]+hot)*f);
+      }
+    }
+  }
+}
+const SHOW_CARS=[      // five customs along the back of the lot; the first two wear John's and A Pinch of Salt
+  {b:0,c:0,w:2,r:0,s:1,x:12,g:5,u:1,h:1,f:2},
+  {b:1,c:8,w:1,r:1,s:0,x:4,g:6,u:2,h:0,f:2},
+  {b:2,c:7,w:5,r:0,s:3,x:13,g:1,u:0,h:2,f:1},
+  {b:3,c:13,w:3,r:0,s:0,x:12,g:0,u:3,h:1,f:3},
+  {b:4,c:2,w:4,r:3,s:1,x:7,g:3,u:4,h:0,f:2,a:511&~128}];
+function showBuild(){
+  const {frame}=kimm, group=new THREE.Group(); show.group=group; scene.add(group);
+  const mid=frame(1.32,-27);
+  // across the tracks, where he marked it: about 155 m east and a little south of the lot
+  const sx=mid.x+155, sz=mid.z+22; show.site={x:sx, z:sz, y:ground(sx,sz), lot:mid};
+  SHOW_CARS.forEach((cfg,i)=>{
+    const u=1.15+i*0.08, a=frame(u,-40), b=frame(u,-20), car=makeCar({...stock(),...cfg}), h=Math.atan2(b.x-a.x,b.z-a.z), y=surface(a.x,a.z,ground(a.x,a.z)+0.2).h;
+    car.group.position.set(a.x,y+0.05,a.z); car.group.rotation.y=h; group.add(car.group);
+    const fx=Math.sin(h)*2.5, fz=Math.cos(h)*2.5, wx=Math.cos(h)*1.15, wz=-Math.sin(h)*1.15;
+    const c=[[a.x+fx+wx,a.z+fz+wz],[a.x+fx-wx,a.z+fz-wz],[a.x-fx-wx,a.z-fz-wz],[a.x-fx+wx,a.z-fz+wz]];
+    c.forEach((p,k)=>{ const q=c[(k+1)%4], wall=[p[0],p[1],q[0],q[1],y-1,y+2.5]; wall.show=true; wallHash.add(wall, Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1])); });
+  });
+  // the sign: one face each way, each with the arrow pointing at the launch site
+  const at=frame(1.47,-12), y=surface(at.x,at.z,ground(at.x,at.z)+0.2).h;
+  const face=(ry,arrow)=>{
+    const c=document.createElement('canvas'); c.width=512; c.height=288; const g=c.getContext('2d');
+    g.fillStyle='#101a3a'; g.fillRect(0,0,512,288); g.strokeStyle='#ffc61a'; g.lineWidth=12; g.strokeRect(6,6,500,276);
+    words('FIREWORKS','', '#ffc61a','900')(g,512,88);
+    g.fillStyle='#fff'; g.beginPath(); const p=[[70,122],[330,122],[330,92],[448,152],[330,212],[330,182],[70,182]]; p.forEach(([px,py],i)=>{ const q=arrow>0?px:512-px; i?g.lineTo(q,py):g.moveTo(q,py); }); g.fill();
+    g.fillStyle='#fff'; g.font='800 30px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('EVERY HOUR \u00b7 8PM\u2013MIDNIGHT',256,250);
+    const map=new THREE.CanvasTexture(c); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=4;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(4.8,2.7),new THREE.MeshBasicMaterial({map})); m.position.set(at.x,y+2.9,at.z+(ry?-0.06:0.06)); m.rotation.y=ry; group.add(m);
+  };
+  face(0,1); face(Math.PI,-1);      // seen from the south east is on your right, from the north on your left
+  for(const k of [-1.9,1.9]){ const p=new THREE.Mesh(new THREE.BoxGeometry(0.18,1.7,0.1),new THREE.MeshPhongMaterial({color:0x33363b})); p.position.set(at.x+k,y+0.8,at.z); group.add(p); }
+  const dot=document.createElement('canvas'); dot.width=dot.height=64; const g=dot.getContext('2d'), grad=g.createRadialGradient(32,32,0,32,32,32);
+  grad.addColorStop(0,'rgba(255,255,255,1)'); grad.addColorStop(0.35,'rgba(255,255,255,.85)'); grad.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=grad; g.fillRect(0,0,64,64);
+  const MAX=30000, geo=new THREE.BufferGeometry();
+  for(const name of ['position','color']) geo.setAttribute(name,new THREE.BufferAttribute(new Float32Array(MAX*3),3).setUsage(THREE.DynamicDrawUsage));
+  show.points=new THREE.Points(geo,new THREE.PointsMaterial({size:3.1, map:new THREE.CanvasTexture(dot), vertexColors:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false}));
+  show.points.frustumCulled=false; group.add(show.points);
+}
+function showTick(){
+  if(!kimm) return;
+  if(!showUp()){ if(show.group){ show.group.removeFromParent(); show.group=null; } return; }
+  if(!show.group) showBuild();
+  const since=(showNow()-SHOW_FIRST)/1000, n=Math.floor(since/3600), t=since-n*3600;
+  const geo=show.points.geometry, P=geo.attributes.position, C=geo.attributes.color; let count=0;
+  if(n>=0 && n<SHOW_COUNT && t<SHOW_LEN+3){
+    if(show.which!==n){ show.which=n; show.plan=showPlan(n); show.last=t; }
+    showSparks(show.plan,t,show.site,(x,y,z,r,g,b)=>{ if(count<P.count){ P.setXYZ(count,x,y,z); C.setXYZ(count,r,g,b); count++; } });
+    // the bang arrives a little after the flash, quieter the further off you are
+    const far=Math.hypot(show.site.x-S.x,show.site.z-S.z), lag=far/343, vol=Math.min(1,90/Math.max(far,90));
+    for(const s of show.plan){ const heard=s.t+lag; if(heard>show.last && heard<=t && t-show.last<1) sfx.boom(vol*(s.r/26), s.type==='crackle'); }
+    show.last=t;
+  }
+  geo.setDrawRange(0,count); P.needsUpdate=C.needsUpdate=true;
 }
 
 // ---------- parking challenges ----------
@@ -6198,6 +6301,11 @@ const sfx=(()=>{
       tone('sine',130,38,0.35+hard*0.55,0.3); burst('lowpass',1400,0.7,0.2+hard*0.5,0.25);
       if(hard>0.4) burst('highpass',2600,0.8,hard*0.25,0.4,0.03);
     },
+    boom(vol,crackle){
+      if(!live()) return;
+      burst('lowpass',240,0.7,0.5*vol,1.2); tone('sine',95,34,0.45*vol,0.55);
+      if(crackle) for(let i=0;i<10;i++) burst('highpass',2500,0.8,0.12*vol,0.05,0.9+Math.random()*0.8);
+    },
     siren(near){
       if(!live() || ac.currentTime<sirenNext) return;
       sirenNext=ac.currentTime+1.1;
@@ -6232,6 +6340,7 @@ document.addEventListener('visibilitychange',()=>sfx.hidden(document.hidden));
 }
 
 function update(dt){
+  showTick();
   {
     const busy=garage.open || panels.some(p=>p.classList.contains('open'));
     const dirt=!real.on && !surface(S.x,S.z,S.y).on && !paved(S.x,S.z);
