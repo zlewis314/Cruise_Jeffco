@@ -112,7 +112,7 @@ export class Room {
       const last = b.log[0];
       if (last && last.what === what && what === 'Gas' && Date.now() - last.at < 120000) { last.amt = cents(last.amt + moved); last.at = Date.now(); }
       else b.log.unshift({ at: Date.now(), what, amt: moved });
-      b.log.length = Math.min(b.log.length, 20);
+      b.log.length = Math.min(b.log.length, 50);
       await this.state.storage.put('bank:' + key, b);
     }
     return b;

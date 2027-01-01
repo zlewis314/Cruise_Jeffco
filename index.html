@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.24</title>
+<title>Cruise JeffCo V4.25</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -64,7 +64,12 @@
 #apps span{display:block;color:#fff;text-shadow:0 1px 2px #000}
 #cash{font-size:14px;font-weight:800;color:#7dffa8;text-decoration:none;white-space:nowrap}
 #cash:empty{display:none}
-#rideHud{display:none;position:fixed;left:12px;top:calc(190px + env(safe-area-inset-top));white-space:pre-line;font-size:13px;line-height:17px;font-weight:700;color:#ff9ccc;text-shadow:0 0 2px #000,0 0 3px #000;pointer-events:none;max-width:180px}
+#rideBox{display:none;position:fixed;left:12px;bottom:calc(165px + env(safe-area-inset-bottom));z-index:2;max-width:200px}
+#rideHud{white-space:pre-line;font-size:13px;line-height:17px;font-weight:700;color:#ff9ccc;text-shadow:0 0 2px #000,0 0 3px #000;pointer-events:none}
+#rideCancel{margin-top:6px;padding:8px 12px;font-size:13px;font-weight:800}
+#bankSums{display:flex;gap:8px;margin-bottom:8px}
+#bankSums div{flex:1;background:#fff1;border-radius:10px;padding:8px 10px;font-size:12px}
+#bankSums b{display:block;font-size:19px}
 .card.phone{width:min(340px,90vw);box-sizing:border-box}
 .ride{background:#fff1;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;line-height:20px}
 .ride b{font-size:16px}
@@ -81,7 +86,7 @@
 #rideAccept:disabled{opacity:.45}
 #bankBal{font-size:38px;font-weight:900;color:#7dffa8;margin:8px 0}
 #bankLog div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid #fff2;font-size:14px}
-body.garage #rideHud,body.garage #cash,body.photo #rideHud,body.photo #zmenu,body.real #rideHud{display:none!important}
+body.garage #rideBox,body.garage #cash,body.photo #rideBox,body.photo #zmenu,body.real #rideBox{display:none!important}
 @media (pointer:fine){#towHud{top:282px}}
 @media (pointer:coarse){#menuBtn{top:138px}}
 /* parking challenges */
@@ -224,13 +229,13 @@ body.real #gcredit{display:block}
 <div id="signalHud"><i></i><span></span></div>
 <div id="toast"></div>
 <button id="shopBtn">🔧 Customize car</button>
-<button id="towBtn"></button><div id="towHud"></div><div id="rideHud"></div>
+<button id="towBtn"></button><div id="towHud"></div><div id="rideBox"><div id="rideHud"></div><button id="rideCancel">✕ Cancel ride</button></div>
 <button id="fillBtn">⛽ Hold to fill up</button><div id="outGas">⛽ Out of gas<br><small>Zach's Tow is on the way...</small></div>
 <div id="garage"><div id="garageRows"></div><button id="garageDone">Done</button></div>
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.24</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.25</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -246,7 +251,7 @@ body.real #gcredit{display:block}
     <div class="row"><button id="rideBack">Back</button><button id="rideAccept">Accept ride</button></div></div>
 </div></div>
 <div class="panel" id="bankPanel"><div class="card phone">
-  <button class="close">✕</button><h2>🏦 Bank</h2><div id="bankBal"></div><div id="bankLog"></div>
+  <button class="close">✕</button><h2>🏦 Bank</h2><div id="bankBal"></div><div id="bankSums"></div><div id="bankLog"></div>
 </div></div>
 <div class="panel" id="mapPanel"><div class="card">
   <button class="close">✕</button><h2>Where you can drive</h2>
@@ -261,10 +266,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.24</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.25</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.24.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.25.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -6185,6 +6190,7 @@ async function rideDo(op,id){
   if(r.error){ if(op!=='done') say(r.error); }
   else if(op==='accept'){ sfx.shop('w'); say('Ride accepted. Follow the pink line.'); viewing=null; guideAt=0; closePanels(); }
   else if(op==='pickup'){ sfx.shop('w'); guideAt=0; say('Picked up. Drop them at '+myRide()?.to[0]+'.'); }
+  else if(op==='cancel'){ guideAt=0; say('Ride cancelled.'); }
   else if(op==='done'){ sfx.shop('c'); say('Dropped off. '+dollars(r.paid)+' paid to your bank.'); }
   drawRides();
 }
@@ -6282,6 +6288,13 @@ function route(ax,az,bx,bz){
 function drawBank(){
   $('bankBal').textContent=bank ? dollars(bank.bal) : 'Not connected';
   const box=$('bankLog'); box.replaceChildren();
+  const sums=$('bankSums'); sums.replaceChildren();
+  for(const [title,sign,color] of [['Money in',1,'#7dffa8'],['Money out',-1,'#ff8a80']]){
+    const tile=document.createElement('div'), total=document.createElement('b');
+    total.textContent=(sign>0?'+':'-')+dollars(Math.round((bank?.log||[]).reduce((t,e)=>t+Math.max(e.amt*sign,0),0)*100)/100); total.style.color=color;
+    tile.append(title,total); sums.append(tile);
+  }
+  if(!bank?.log?.length) box.textContent='No transactions yet.';
   for(const e of bank?.log||[]){
     const row=document.createElement('div'), what=document.createElement('span'), amt=document.createElement('b');
     what.textContent=e.what+' · '+new Date(e.at).toLocaleDateString([], {month:'short',day:'numeric'});
@@ -6321,7 +6334,7 @@ function rideTick(){
   if(!aim) guide=null;
   else if(Date.now()>guideAt){ guideAt=Date.now()+1500; guide={pts:route(S.x,S.z,aim[1],aim[2]).pts, got:a.got}; }
   const line=a ? 'Lewber '+dollars(a.pay)+'\n'+(a.got ? 'Drop '+a.who+' at '+a.to[0] : 'Pick up '+a.who+' at '+a.from[0])+'\n'+milesTo(aim[1],aim[2])+' mi' : '';
-  if(line!==rideShown){ rideShown=line; $('rideHud').textContent=line; $('rideHud').style.display=line?'block':'none'; }
+  if(line!==rideShown){ rideShown=line; $('rideHud').textContent=line; $('rideBox').style.display=line?'block':'none'; }
 }
 
 // ---------- gas ----------
@@ -7026,6 +7039,12 @@ $('zmenu').addEventListener('click',e=>{ const b=e.target.closest('button'); if(
   const dress=()=>{ for(const b of apps){ if(b.firstElementChild) continue; const m=b.textContent.trim().match(/^(\S+)\s+(.*)$/); if(!m) continue;
     const i=document.createElement('i'), t=document.createElement('span'); i.textContent=m[1]; t.textContent=m[2]; b.replaceChildren(i,t); } };
   new MutationObserver(dress).observe($('apps'),{childList:true,subtree:true,characterData:true}); dress(); }
+let dropAsk=0;
+on('rideCancel',()=>{
+  const b=$('rideCancel'), label='✕ Cancel ride', a=myRide(); if(!a) return;
+  if(Date.now()-dropAsk>3000){ dropAsk=Date.now(); b.textContent='Tap again to cancel'; setTimeout(()=>b.textContent=label,3000); return; }
+  dropAsk=0; b.textContent=label; rideDo('cancel',a.id);
+});
 on('rideBack',()=>{ viewing=null; drawRides(); });
 on('mapApp',()=>{ bigMap(); openPanel('mapPanel'); });
 on('lewberApp',()=>{ viewing=null; openPanel('ridePanel'); drawRides(); });
