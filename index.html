@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.26</title>
+<title>Cruise JeffCo V4.27</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -66,6 +66,8 @@
 #cash:empty{display:none}
 #rideBox{display:none;position:fixed;left:12px;bottom:calc(165px + env(safe-area-inset-bottom));z-index:2;max-width:200px}
 #rideHud{white-space:pre-line;font-size:13px;line-height:17px;font-weight:700;color:#ff9ccc;text-shadow:0 0 2px #000,0 0 3px #000;pointer-events:none}
+#rideNear{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(160px + env(safe-area-inset-bottom));z-index:2;background:#ff4fa3;color:#111;font-weight:800;padding:13px 22px;white-space:nowrap}
+body.garage #rideNear,body.photo #rideNear,body.real #rideNear,body.flying #rideNear{display:none!important}
 #rideCancel{margin-top:6px;padding:8px 12px;font-size:13px;font-weight:800}
 #howText h3{margin:12px 0 2px;font-size:14px;color:#ffd27a;text-transform:uppercase;letter-spacing:1px}
 #howText p{margin:0;font-size:14px;line-height:20px}
@@ -233,13 +235,13 @@ body.real #gcredit{display:block}
 <div id="signalHud"><i></i><span></span></div>
 <div id="toast"></div>
 <button id="shopBtn">🔧 Customize car</button>
-<button id="towBtn"></button><div id="towHud"></div><div id="rideBox"><div id="rideHud"></div><button id="rideCancel">✕ Cancel ride</button></div>
+<button id="towBtn"></button><div id="towHud"></div><div id="rideBox"><div id="rideHud"></div><button id="rideCancel">✕ Cancel ride</button></div><button id="rideNear"></button>
 <button id="fillBtn">⛽ Hold to fill up</button><div id="outGas">⛽ Out of gas<br><small>Zach's Tow is on the way...</small></div>
 <div id="garage"><div id="garageRows"></div><button id="garageDone">Done</button></div>
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.26</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.27</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -284,10 +286,10 @@ body.real #gcredit{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.26</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.27</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.26.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.27.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -6334,7 +6336,7 @@ function makeRider(r){
   const [,x,z]=r.from; g.position.set(x, surface(x,z,ground(x,z)+1).h, z); scene.add(g);
   return g;
 }
-let dropBeam=null, guide=null, guideAt=0;
+let dropBeam=null, guide=null, guideAt=0, nearId=null, offered='', fromStreet=false;
 function rideTick(){
   if(!started) return;
   helloRides();
@@ -6346,6 +6348,12 @@ function rideTick(){
   if(!dropBeam){ dropBeam=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,30,16,1,true), new THREE.MeshBasicMaterial({color:0x35e06a,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false})); scene.add(dropBeam); }
   dropBeam.visible=!!a?.got;
   if(a?.got) dropBeam.position.set(a.to[1], surface(a.to[1],a.to[2],ground(a.to[1],a.to[2])+1).h+15, a.to[2]);
+  // drive up near someone waiting and a button offers their ride
+  let near=null, nd=35;
+  if(!a && !fly.on && !garage.open && !real.on) for(const r of riders){ if(r.by) continue; const d=Math.hypot(S.x-r.from[1],S.z-r.from[2]); if(d<nd){ nd=d; near=r; } }
+  nearId=near?.id??null;
+  const offer=near ? '🚕 '+near.who+' · '+dollars(near.pay)+' · See ride' : '';
+  if(offer!==offered){ offered=offer; $('rideNear').textContent=offer; $('rideNear').style.display=offer?'block':'none'; }
   // stop beside them, or at the destination, and it happens by itself
   const aim=a && (a.got ? a.to : a.from);
   if(aim && !fly.on && !garage.open && !real.on && Math.abs(S.v)<2 && Math.hypot(S.x-aim[1],S.z-aim[2])<12 && Date.now()>rideBusy){ rideBusy=Date.now()+4000; rideDo(a.got?'done':'pickup', a.id); }
@@ -7063,10 +7071,11 @@ on('rideCancel',()=>{
   if(Date.now()-dropAsk>3000){ dropAsk=Date.now(); b.textContent='Tap again to cancel'; setTimeout(()=>b.textContent=label,3000); return; }
   dropAsk=0; b.textContent=label; rideDo('cancel',a.id);
 });
-on('rideBack',()=>{ viewing=null; drawRides(); });
+on('rideBack',()=>{ viewing=null; if(fromStreet) closePanels(); else drawRides(); });
+on('rideNear',()=>{ if(nearId==null) return; fromStreet=true; $('rideBack').textContent='Leave'; viewing=nearId; openPanel('ridePanel'); drawRides(); });
 on('howApp',()=>openPanel('howPanel'));
 on('mapApp',()=>{ bigMap(); openPanel('mapPanel'); });
-on('lewberApp',()=>{ viewing=null; openPanel('ridePanel'); drawRides(); });
+on('lewberApp',()=>{ viewing=null; fromStreet=false; $('rideBack').textContent='Back'; openPanel('ridePanel'); drawRides(); });
 on('bankApp',async()=>{ drawBank(); openPanel('bankPanel'); const r=await api('/bank',{op:'get'}); if(r?.bank){ gotBank(r.bank); drawBank(); } });
 addEventListener('pointerdown',e=>{ if(!e.target.closest('#zmenu,#menuBtn')) $('zmenu').classList.remove('open'); },true);
 on('garageDone',closeGarage);
