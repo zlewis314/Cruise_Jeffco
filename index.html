@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.17</title>
+<title>Cruise JeffCo V4.18</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -173,6 +173,7 @@ body.real #gcredit{display:block}
 <div id="zmenu">
   <button id="showBtn" style="display:none">🎆 Start show</button>
   <button id="usersBtn" style="display:none">👥 Users</button>
+  <button id="signOut">🚪 Sign out</button>
   <button id="goHome" style="display:none">🏠 Go home</button>
   <button id="goJohns" style="display:none">🔧 Go to John's</button>
   <button id="dropTrailer" style="display:none">🚫 Quit tow job</button>
@@ -193,11 +194,12 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.17</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.18</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
   <div class="hint">New name? This creates your account.</div>
+  <label style="display:flex;gap:8px;align-items:center;justify-content:center;margin:10px 0;font-size:15px"><input id="keep" type="checkbox" style="width:18px;height:18px;margin:0;padding:0;flex:none"> Stay signed in on this phone</label>
   <div id="load">Warming up...</div>
   <button id="start">Start driving</button>
 </div>
@@ -214,10 +216,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.17</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.18</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.17.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.18.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -6760,6 +6762,8 @@ async function logIn(name,pin){
   all[key]=mark; try{ localStorage.setItem('drive-accounts',JSON.stringify(all)); }catch{}
   return {ok:true};
 }
+const KEEP='drive-keep';
+on('signOut',()=>{ savePark(); try{ localStorage.removeItem(KEEP); }catch{} location.reload(); });
 on('start',async b=>{
   const name=clean($('name').value), pin=$('pin').value;
   if(!name){ loadEl.textContent='Type a driver name.'; return; }
@@ -6767,8 +6771,10 @@ on('start',async b=>{
   b.disabled=true; loadEl.textContent='Signing in...';
   const res=await logIn(name,pin);
   b.disabled=false;
-  if(!res.ok){ loadEl.textContent=res.error; return; }
+  if(!res.ok){ loadEl.textContent=res.error; try{ localStorage.removeItem(KEEP); }catch{} return; }
   myName=name; myPin=pin; try{ localStorage.setItem('drive-name',name); }catch{}
+  // only if asked for: the name and PIN stay on this phone so the next visit signs itself in
+  try{ $('keep').checked ? localStorage.setItem(KEEP,JSON.stringify({name,pin})) : localStorage.removeItem(KEEP); }catch{}
   let saved=res.car; try{ saved ||= localStorage.getItem(carKey()); }catch{}
   loadTows(res.tows);
   loadPk(res.park);
@@ -6812,6 +6818,8 @@ try {
   document.getElementById('fill').style.width='100%';
   loadEl.textContent='Ready when you are.';
   document.getElementById('start').style.display='inline-block';
+  let kept=null; try{ kept=JSON.parse(localStorage.getItem(KEEP)); }catch{}
+  if(kept?.name && kept?.pin){ $('name').value=kept.name; $('pin').value=kept.pin; $('keep').checked=true; $('start').click(); }
   paintSky(); setInterval(paintSky,30000); document.addEventListener('visibilitychange',paintSky);
   if(GOOGLE_KEY){ const r=document.getElementById('realBtn'); r.style.display='block'; r.onclick=()=>{ r.blur(); toggleReal(); }; }
   // the sign and light tools are for you only: add ?edit to the web address
