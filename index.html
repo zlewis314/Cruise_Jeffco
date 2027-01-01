@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.36</title>
+<title>Cruise JeffCo V4.38</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -229,6 +229,7 @@ body.real #gcredit{display:block}
     <button id="goHome" style="display:none">🏠 Go home</button>
     <button id="bringBtn" style="display:none">🚗 Cars home</button>
     <button id="goJohns" style="display:none">🔧 John's</button>
+    <button id="goTrack" style="display:none">🏁 RC track</button>
     <button id="dropTrailer" style="display:none">🚫 Quit tow</button>
     <button id="viewBtn">🎥 Reset view</button>
     <button id="stuckBtn">🔄 Restart car</button>
@@ -250,7 +251,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.36</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.38</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -295,10 +296,10 @@ body.real #gcredit{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.36</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.38</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.36.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.38.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -2773,7 +2774,7 @@ const OAKS={
   1241:{ clear:[[-37,58],[-22,70],[10,52],[12,28],[19,2],[20,-32],[-1,-33],[-17,-3],[-31,20]],
     lots:[[[-26.5,54.5],[-8.8,63],[-.8,60],[8.8,39.3],[6.4,36],[1.6,35.3],[4.8,27.3],[8.8,21.6],[9.6,16.8],[15.2,4],[15.2,-6],[11.2,0],[-.8,12.8],[-6.4,15.2],[-12,17.6],[-15.2,24.9],[-20,36]]],
     drive:[[13.6,0],[16,-9],[18.5,-20],[21.5,-32],[25.5,-44]] },
-  1239:{ clear:[[-41,26],[-31,48],[-8,42],[6,26],[20,19],[28,-5],[23,-31],[6,-37],[-20,-29],[-31,-2]],
+  1239:{ clear:[[-41,26],[-31,48],[-8,42],[6,26],[20,19],[28,-5],[24,-38],[8,-46],[-20,-31],[-31,-2]],
     lots:[],
     drive:[[-16.8,9],[-20.5,3],[-22.5,-5],[-20,-17],[-16,-28],[-13.8,-39],[-7,-51],[-1,-62],[4,-78]] } };
 function placeOaks(a,b){
@@ -2806,7 +2807,7 @@ function layTrack(o){
     else if(d<S2+arc){ const t=(d-S2)/r-Math.PI/2; u=5+Math.cos(t)*r; v=Math.sin(t)*r; du=-Math.sin(t); dv=Math.cos(t); }
     else if(d<2*S2+arc){ u=5-(d-S2-arc); v=r; du=-1; dv=0; }
     else { const t=(d-2*S2-arc)/r+Math.PI/2; u=-5+Math.cos(t)*r; v=Math.sin(t)*r; du=-Math.sin(t); dv=Math.cos(t); }
-    const [x,z]=at(13.5+u,-14.2+v), [x1,z1]=at(13.5+u+du,-14.2+v+dv);
+    const [x,z]=at(13.5-v,-19+u), [x1,z1]=at(13.5-v-dv,-19+u+du);
     return [x,z,Math.atan2(x1-x,z1-z)];
   };
   const ring=(r,k=64)=>{ const len=20+2*Math.PI*r; return Array.from({length:k+1},(_,i)=>spot(r,len*i/k)); };
@@ -2826,22 +2827,29 @@ function buildTrack(){
   wall(8.15,0.45,i=>Math.floor(i/4)%2 ? red : white); wall(2.9,0.18,black);
   band(8.15,8.4,0.45,white);
   // chequered start line
-  for(let i=0;i<10;i++) for(let j=0;j<2;j++){ const u=13+j*0.45, v=-22.2+i*0.5;
-    quad(...[[u,v],[u+0.45,v],[u+0.45,v+0.5],[u,v+0.5]].map(([a,b])=>{ const [x,z]=at(a,b); return [x,y+0.085,z]; }), (i+j)%2 ? white : black); }
+  for(let i=0;i<10;i++) for(let j=0;j<2;j++){ const u=21.5-i*0.5, v=-19.5+j*0.45;
+    quad(...[[u,v],[u,v+0.45],[u-0.5,v+0.45],[u-0.5,v]].map(([a,b])=>{ const [x,z]=at(a,b); return [x,y+0.085,z]; }), (i+j)%2 ? white : black); }
   const pole=(u,v,tall)=>{ const [x,z]=at(u,v); box(x,y,z,0,0.16,tall,0.16,steel); return [x,z]; };
-  for(const [u,v] of [[1,-5.4],[13.5,-5],[26,-5.4],[1,-23],[13.5,-23.4],[26,-23],[-0.5,-14.2],[27.5,-14.2]]){ const [x,z]=pole(u,v,4); box(x,y+4,z,0,0.7,0.3,0.7,black); box(x,y+3.92,z,0,0.5,0.1,0.5,col(0xfff3c4)); }
+  for(const [u,v] of [[4.7,-6.5],[4.7,-31.5],[22.3,-6.5],[22.3,-31.5],[13.5,-4.9],[13.5,-33.3]]){ const [x,z]=pole(u,v,4); box(x,y+4,z,0,0.7,0.3,0.7,black); box(x,y+3.92,z,0,0.5,0.1,0.5,col(0xfff3c4)); }
   // drivers' stand along the street side
-  { const [x,z]=at(13.5,-24.6), ang=Math.atan2(Math.sin(23*Math.PI/180),Math.cos(23*Math.PI/180));
-    box(x,y+1.1,z,ang,9,0.18,1.8,wood); for(const du of [-4.3,0,4.3]){ const [px,pz]=at(13.5+du,-24.6); box(px,y,pz,ang,0.2,1.1,0.2,wood); } box(x,y+1.9,z,ang,9,0.1,0.1,wood); }
+  { const [x,z]=at(13.5,-35), ang=Math.atan2(Math.sin(23*Math.PI/180),Math.cos(23*Math.PI/180));
+    box(x,y+1.1,z,ang,9,0.18,1.8,wood); for(const du of [-4.3,0,4.3]){ const [px,pz]=at(13.5+du,-35); box(px,y,pz,ang,0.2,1.1,0.2,wood); } box(x,y+1.9,z,ang,9,0.1,0.1,wood); }
   // an infield flag
-  { const [x,z]=pole(13.5,-14.2,5.5); for(let k=0;k<7;k++){ const [x1,z1]=at(15.4,-14.2); quad([x,y+4.1+k*0.18,z],[x1,y+4.1+k*0.18,z1],[x1,y+4.28+k*0.18,z1],[x,y+4.28+k*0.18,z], k%2 ? white : red); }
-    const [x2,z2]=at(14.4,-14.2); quad([x,y+4.82,z],[x2,y+4.82,z2],[x2,y+5.36,z2],[x,y+5.36,z],col(0x1f3a8a)); box(x,y+5.5,z,0,0.3,0.3,0.3,gold); }
+  { const [x,z]=pole(13.5,-13.5,5.5); for(let k=0;k<7;k++){ const [x1,z1]=at(15.4,-13.5); quad([x,y+4.1+k*0.18,z],[x1,y+4.1+k*0.18,z1],[x1,y+4.28+k*0.18,z1],[x,y+4.28+k*0.18,z], k%2 ? white : red); }
+    const [x2,z2]=at(14.4,-13.5); quad([x,y+4.82,z],[x2,y+4.82,z2],[x2,y+5.36,z2],[x,y+5.36,z],col(0x1f3a8a)); box(x,y+5.5,z,0,0.3,0.3,0.3,gold); }
   // sponsor boards behind the far straight
   const board=(text,bg,u,v,h,tall)=>{ const {map,aspect}=textTexture(text,bg);
     const m=new THREE.Mesh(new THREE.PlaneGeometry(tall*aspect,tall), new THREE.MeshBasicMaterial({map, side:THREE.DoubleSide}));
-    const [x,z]=at(u,v), [x1,z1]=at(u,v-1); m.position.set(x,y+h,z); m.rotation.y=Math.atan2(x1-x,z1-z); scene.add(m); };
-  board('CRUISE JEFFCO RC SPEEDWAY','#111111',13.5,-5.2,2.5,1.1);
-  board("John's Auto Body",'#1d4e9e',7,-5.2,1.1,0.8); board('A Pinch of Salt','#7a2f5a',13.5,-5.2,1.1,0.8); board("Domino's",'#c8102e',20,-5.2,1.1,0.8);
+    const [x,z]=at(u,v), [x1,z1]=at(u-1,v); m.position.set(x,y+h,z); m.rotation.y=Math.atan2(x1-x,z1-z); scene.add(m); };
+  board('CRUISE JEFFCO RC SPEEDWAY','#111111',25,-19,4,1.3);
+  const sign=(w,h,map,u,v,up,back)=>{ const [x,z]=at(u,v), [x1,z1]=at(u-1,v), g=new THREE.Group();
+    if(back) g.add(new THREE.Mesh(new THREE.PlaneGeometry(w+0.2,h+0.15), new THREE.MeshBasicMaterial({color:back, side:THREE.DoubleSide})));
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map, transparent:true})); m.position.z=0.02; g.add(m);
+    g.position.set(x,y+up,z); g.rotation.y=Math.atan2(x1-x,z1-z); scene.add(g); };
+  sign(5,1.25,decal(5),25,-12.5,1.3,0xffffff);             // John's, as painted on the cars
+  sign(2.7,2.7,hoodBadge(),25,-19,1.7);                // A Pinch of Salt
+  board("Domino's",'#c8102e',25,-25.5,1.3,0.9);
+  for(const v of [-10.5,-14.5,-19,-24,-27]) pole(25.1,v,v===-19 ? 3.5 : 1.2);
   // the cars: low, wide, a big wing on top
   [0xffd23f,0x2f8cff,0x17a84b,0xff7a18,0x8b3dff,0xf2f2ee].forEach((c,k)=>{
     const g=new THREE.Group();
@@ -7297,6 +7305,7 @@ function drawMap(){
   if(tow.stage==='loaded') mark(tow.home.x,tow.home.z,'#ffd23f',17);
   if(pizza) mark(pizza.x,pizza.z,'#ff9f1c',16);
   else if(dominos){ mc.setTransform(1,0,0,1,0,0); badge(mc,...onMap(...dominos),21,'pizza'); }
+  if(track){ mc.setTransform(1,0,0,1,0,0); badge(mc,...onMap(...track.at(13.5,-19)),21,'rc'); }
   mc.setTransform(1,0,0,1,0,0); for(const p of carsOut()) badge(mc,...onMap(...p),19,'car');
   { const a=myRide();
     if(a) mark(a.got?a.to[1]:a.from[1], a.got?a.to[2]:a.from[2], a.got?'#35e06a':'#ff4fa3', 16);
@@ -7345,7 +7354,7 @@ const isMain=r=>/imperial main/i.test(r.name||'');
 // GTA-style map badges, shared by both maps: a letter for Zach's Tow and John's, a pump for gas
 function badge(g,x,y,r,kind){
   g.save(); g.translate(x,y); g.scale(r/20,r/20);
-  g.beginPath(); g.arc(0,0,20,0,7); g.fillStyle={Z:'#8b3dff',J:'#ffc61a',gas:'#17a84b',P:'#2f8cff',pizza:'#e3263a',car:'#0fb5ba'}[kind]; g.fill();
+  g.beginPath(); g.arc(0,0,20,0,7); g.fillStyle={Z:'#8b3dff',J:'#ffc61a',gas:'#17a84b',P:'#2f8cff',pizza:'#e3263a',car:'#0fb5ba',rc:'#ff7a18'}[kind]; g.fill();
   g.lineWidth=5; g.strokeStyle='#000'; g.stroke();
   g.beginPath(); g.arc(0,0,16.5,0,7); g.lineWidth=2.5; g.strokeStyle='#fff'; g.stroke();
   if(kind==='gas'){
@@ -7353,6 +7362,9 @@ function badge(g,x,y,r,kind){
     g.fillStyle='#17a84b'; g.fillRect(-7,-7,8,6);
     g.strokeStyle='#fff'; g.lineWidth=2.5; g.lineJoin=g.lineCap='round';
     g.beginPath(); g.moveTo(3,-2); g.lineTo(7,-2); g.lineTo(7,5); g.quadraticCurveTo(9.5,8,11,5); g.lineTo(11,-5); g.lineTo(6,-10); g.stroke();
+  } else if(kind==='rc'){
+    g.fillStyle='#fff'; g.fillRect(-10,0,20,5); g.fillRect(-4,-3,8,4); g.fillRect(-9,-10,13,3); g.fillRect(-4,-8,2,6);
+    g.fillStyle='#000'; for(const px of [-7,7]){ g.beginPath(); g.arc(px,6,4,0,7); g.fill(); }
   } else if(kind==='car'){
     g.fillStyle='#fff'; g.beginPath(); g.moveTo(-11,4); g.lineTo(-10,-1); g.lineTo(-6,-2); g.lineTo(-3,-8); g.lineTo(5,-8); g.lineTo(8,-2); g.lineTo(11,0); g.lineTo(11,4); g.closePath(); g.fill();
     g.fillStyle='#000'; for(const px of [-6,6]){ g.beginPath(); g.arc(px,5,3.2,0,7); g.fill(); }
@@ -7413,6 +7425,7 @@ function bigMap(){
   for(const [kind,x,y] of yardBadges((x,z)=>[X(x),Y(z)],br)) badge(g,x,y,br,kind);
   if(windsor){ const [x,z]=pkAt(0,0); badge(g,X(x),Y(z),br,'P'); }
   if(dominos) badge(g,X(dominos[0]),Y(dominos[1]),br,'pizza');
+  if(track){ const [x,z]=track.at(13.5,-19); badge(g,X(x),Y(z),br,'rc'); }
   for(const [x,z] of carsOut()) badge(g,X(x),Y(z),br,'car');
 }
 function listOnline(){
@@ -7680,6 +7693,14 @@ on('showBtn',async()=>{
   if(!res?.ok) say(res?.error || 'Could not reach the server.');
 });
 on('goJohns',()=>teleport('johns'));
+// on the street side of the drivers' stand, looking over the track at the house
+on('goTrack',()=>{
+  if(!track) return; $('zmenu').classList.remove('open');
+  if(fly.on){ toggleHeli(); chop.in=false; showChop(); saveChop(); }
+  const [x,z]=track.at(-1.5,-19), [tx,tz]=track.at(13.5,-19);
+  view.yaw=0; S.x=x; S.z=z; S.y=track.o.y; S.h=Math.atan2(tx-x,tz-z); S.v=0; S.steer=0; truck.position.set(x,S.y,z); truck.rotation.y=S.h;
+  camera.position.set(x-Math.sin(S.h)*13, S.y+6, z-Math.cos(S.h)*13);
+});
 on('menuBtn',()=>{ $('phoneClock').textContent=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); $('zmenu').classList.toggle('open'); });
 // opening an app puts the phone away; Clear chat wants a second tap, so it stays
 $('zmenu').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b && b.id!=='clearChat') $('zmenu').classList.remove('open'); });
@@ -7761,7 +7782,7 @@ on('start',async b=>{
   if(tow.count>=20 || owner) $('heliBtn').style.display='block';
   if(owner) $('customize').style.display=$('usersBtn').style.display=$('clearChat').style.display='block';
   if(owner && kimm) $('showBtn').style.display='block';
-  if(owner){ if(home) $('goHome').style.display='block'; if(shop) $('goJohns').style.display='block'; }
+  if(owner){ if(home) $('goHome').style.display='block'; if(shop) $('goJohns').style.display='block'; if(track) $('goTrack').style.display='block'; }
   gotBank(res.bank||null); spotsSent=false;
   loadWrecks(); loadPark(); if(owner){ loadFleet(res.fleet); if(home) $('bringBtn').style.display='block'; guestCode=res.guest||null; }
   if(isGuest() && home){ $('bringBtn').style.display='block'; teleport('home'); } started=true; loadChop(); connect(); $('title').remove();
