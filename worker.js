@@ -79,6 +79,19 @@ export class Room {
       for (const p of this.players.values()) { try { p.socket.send(message); } catch {} }
       return reply({ ok: true });
     }
+    // RC speedway: each driver's quickest lap
+    if (path === '/rc') {
+      if (Number.isInteger(m.ms) && m.ms >= 2500 && m.ms < 120000) {
+        const laps = (await this.state.storage.get('rcLaps')) || {};
+        if (!laps[key] || m.ms < laps[key].ms) {
+          laps[key] = { name, ms: m.ms };
+          await this.state.storage.put('rcLaps', laps);
+          const message = JSON.stringify({ rc: await this.rcTop() });
+          for (const p of this.players.values()) { try { p.socket.send(message); } catch {} }
+        }
+      }
+      return reply({ ok: true, rc: await this.rcTop() });
+    }
     // balances live here, so a phone cannot simply write itself a richer one
     if (path === '/bank') return reply(await this.banking(key, m));
     if (path === '/ride') return reply(await this.riding(key, name, m));
@@ -107,6 +120,10 @@ export class Room {
     // the owner also gets the car that waits in his driveway while its driver is away
     const guest = key === 'zach' && (await this.state.storage.get('user:meg')) ? (await this.state.storage.get('car:meg')) || '0.0.0.1.0.0.0.0' : null;
     return reply({ ok: true, guest, bank: await this.bank(key), created: !saved, car: await this.state.storage.get('car:' + key), fleet: await this.state.storage.get('fleet:' + key), tows: await this.state.storage.get('tows:' + key), park: await this.state.storage.get('park:' + key) });
+  }
+
+  async rcTop() {
+    return Object.values((await this.state.storage.get('rcLaps')) || {}).sort((a, b) => a.ms - b.ms).slice(0, 5).map((l) => [l.name, l.ms]);
   }
 
   async bank(key) { return (await this.state.storage.get('bank:' + key)) || { bal: START, log: [] }; }
@@ -232,6 +249,7 @@ export class Room {
           this.freshDay();
           socket.send(JSON.stringify({ chat: this.chat }));
           socket.send(JSON.stringify({ riders: this.riderList() }));
+          this.rcTop().then((rc) => { try { socket.send(JSON.stringify({ rc })); } catch {} });
           // join partway through a show and it picks up where everyone else is
           if (this.showAt && now - this.showAt < SHOW_MS) socket.send(JSON.stringify({ show: now - this.showAt }));
         }
@@ -331,7 +349,7 @@ export class Room {
 
 export default {
   fetch(request, env) {
-    const login = request.method === 'POST' && ['/login', '/car', '/users', '/clearchat', '/show', '/bank', '/ride'].includes(new URL(request.url).pathname);
+    const login = request.method === 'POST' && ['/login', '/car', '/users', '/clearchat', '/show', '/bank', '/ride', '/rc'].includes(new URL(request.url).pathname);
     if (!login && request.headers.get('Upgrade') !== 'websocket') return new Response('Cruise JeffCo server is running.');
     return env.ROOM.get(env.ROOM.idFromName('main')).fetch(request);
   },

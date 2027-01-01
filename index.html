@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.40</title>
+<title>Cruise JeffCo V4.41</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -167,6 +167,9 @@ body.flying #signalHud{display:none!important}
 #gcredit b{font-size:14px;margin-right:6px}
 body.real #towBtn,body.real #towHud,body.real #chat,body.real #chatForm,body.real #stuckBtn,body.flying #stuckBtn,body.real #map,body.real #heliBtn,body.real #swapBtn,body.real #signalHud,body.real #road,body.real #credit,body.real #mapPanel{display:none!important}
 body.real #gcredit{display:block}
+#rcBtn{display:none;position:fixed;left:50%;bottom:172px;transform:translateX(-50%);background:#c62828;font-weight:800;padding:11px 20px;white-space:nowrap;z-index:2}
+body.garage #rcBtn,body.photo #rcBtn,body.real #rcBtn,body.flying #rcBtn,body.parking #rcBtn{display:none!important}
+body.rc #heliBtn,body.rc #carsBtn,body.rc #carsPick,body.rc #hornBtn,body.rc #hopBtn,body.rc #menuBtn,body.rc #gas,body.rc #fillBtn,body.rc #stuckBtn,body.rc #shopBtn,body.rc #swapBtn,body.rc #towBtn,body.rc #map,body.rc #rideAccept{display:none!important}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer/three":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.three.js","3d-tiles-renderer/core/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.core-plugins.js"}}</script>
 </head>
@@ -213,6 +216,7 @@ body.real #gcredit{display:block}
 <button id="carsBtn" aria-label="My cars">🔁</button>
 <div id="carsPick"></div>
 <button id="hornBtn" aria-label="Horn">📣</button>
+<button id="rcBtn">🎮 Drive RC</button>
 <button id="hopBtn" aria-label="Hydraulics">↕️</button>
 <button id="menuBtn">📱 Phone</button>
 <div id="zmenu">
@@ -251,7 +255,7 @@ body.real #gcredit{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.40</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.41</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -296,10 +300,10 @@ body.real #gcredit{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.40</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.41</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.40.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.41.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -2819,7 +2823,10 @@ function layTrack(o){
     return [x,z,Math.atan2(x1-x,z1-z)];
   };
   const ring=(r,k=64)=>{ const len=20+2*Math.PI*r; return Array.from({length:k+1},(_,i)=>spot(r,len*i/k)); };
-  track={o, at, spot, ring, cars:[]};
+  // world point back to the track's own measure: along the straights, and across (negative on the start line side)
+  const local=(x,z)=>{ const dx=x-(o.x-11.4), dn=(o.z-z)+12.3, a=c*dx+n*dn, b=-n*dx+c*dn; return [b+19, 13.5-a]; };
+  const stand={spot:at(13.5,-35), h:Math.atan2(c,-n)};
+  track={o, at, spot, ring, local, stand, cars:[]};
   o.paved.push(ring(8.4,40).map(p=>[p[0],p[1]]));
 }
 function buildTrack(){
@@ -2840,7 +2847,7 @@ function buildTrack(){
   for(let i=0;i<10;i++) for(let j=0;j<2;j++){ const u=21.5-i*0.5, v=-19.5+j*0.45;
     quad(...[[u,v],[u,v+0.45],[u-0.5,v+0.45],[u-0.5,v]].map(([a,b])=>{ const [x,z]=at(a,b); return [x,y+0.085,z]; }), (i+j)%2 ? white : black); }
   const pole=(u,v,tall)=>{ const [x,z]=at(u,v); box(x,y,z,0,0.16,tall,0.16,steel); return [x,z]; };
-  for(const [u,v] of [[4.7,-6.5],[4.7,-31.5],[22.3,-6.5],[22.3,-31.5],[13.5,-4.9],[13.5,-33.3]]){ const [x,z]=pole(u,v,4); box(x,y+4,z,0,0.7,0.3,0.7,black); box(x,y+3.92,z,0,0.5,0.1,0.5,col(0xfff3c4)); }
+  for(const [u,v] of [[4.7,-6.5],[4.7,-31.5],[22.3,-2],[22.3,-31.5],[13.5,-4.9],[13.5,-33.3]]){ const [x,z]=pole(u,v,4); box(x,y+4,z,0,0.7,0.3,0.7,black); box(x,y+3.92,z,0,0.5,0.1,0.5,col(0xfff3c4)); }
   // drivers' stand along the street side
   { const [x,z]=at(13.5,-35), ang=Math.atan2(Math.sin(23*Math.PI/180),Math.cos(23*Math.PI/180));
     box(x,y+1.1,z,ang,9,0.18,1.8,wood); for(const du of [-4.3,0,4.3]){ const [px,pz]=at(13.5+du,-35); box(px,y,pz,ang,0.2,1.1,0.2,wood); } box(x,y+1.9,z,ang,9,0.1,0.1,wood); }
@@ -2874,12 +2881,92 @@ function buildTrack(){
     requestAnimationFrame(run);
     const dt=Math.min((now-last)/1000,0.05); last=now;
     for(const car of track.cars){
+      if(car===rc.car) continue;      // someone is holding its controller
       car.d+=car.v*(1+0.12*Math.sin(now/1300+car.k*2))*dt;       // they trade places
       const [x,z,h]=track.spot(car.r,car.d), bend=track.spot(car.r,car.d+0.8)[2];
       car.g.position.set(x,y+0.08,z); car.g.rotation.y=h+Math.atan2(Math.sin(bend-h),Math.cos(bend-h))*2.2;   // sideways through the turns
     }
   };
   requestAnimationFrame(run);
+  // the best-times screen, next to the sponsors
+  { const cv=document.createElement('canvas'); cv.width=512; cv.height=384;
+    const map=new THREE.CanvasTexture(cv); map.colorSpace=THREE.SRGBColorSpace;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(4,3), new THREE.MeshBasicMaterial({map, side:THREE.DoubleSide, fog:false}));
+    const [x,z]=at(25,-5.4), [x1,z1]=at(24,-5.4); m.position.set(x,y+2.7,z); m.rotation.y=Math.atan2(x1-x,z1-z); scene.add(m);
+    for(const v of [-4,-6.8]) pole(25.1,v,1.3);
+    rc.screen={cv,map}; drawRcScreen(); }
+}
+// ---------- driving one of the RC cars ----------
+const rc={on:false, car:null, top:[], screen:null};
+const lapText=ms=>(ms/1000).toFixed(2);
+function drawRcScreen(){
+  if(!rc.screen) return;
+  const {cv,map}=rc.screen, g=cv.getContext('2d');
+  g.fillStyle='#0b1016'; g.fillRect(0,0,512,384); g.strokeStyle='#9aa0a6'; g.lineWidth=12; g.strokeRect(0,0,512,384);
+  g.textBaseline='middle'; g.textAlign='center'; g.fillStyle='#ffd23f'; g.font='800 50px system-ui,sans-serif'; g.fillText('🏁 BEST LAPS',256,52);
+  g.font='700 40px system-ui,sans-serif';
+  if(!rc.top.length){ g.fillStyle='#fff'; g.fillText('No laps yet',256,210); }
+  rc.top.forEach(([name,ms],i)=>{ const py=122+i*54; g.fillStyle=i ? '#fff' : '#35e06a';
+    g.textAlign='left'; g.fillText((i+1)+'. '+String(name).slice(0,12),34,py); g.textAlign='right'; g.fillText(lapText(ms),478,py); });
+  map.needsUpdate=true;
+}
+function rcTop(list){ rc.top=list; drawRcScreen(); }
+function rcStart(){
+  if(rc.on || !track?.cars.length || fly.on || garage.open || real.on) return;
+  if(tow.stage!=='off') return say('Finish your tow first.');
+  for(const k in keys) keys[k]=false;
+  rc.mine={x:S.x, z:S.z, y:S.y, h:S.h};
+  // your real car waits up on the wooden stand
+  const {spot,h}=track.stand;
+  S.x=spot[0]; S.z=spot[1]; S.y=track.o.y+1.2; S.h=h; S.v=0; S.steer=0; truck.position.set(S.x,S.y,S.z); truck.rotation.y=h; body.rotation.x=0; skin.group.rotation.z=0;
+  rc.car=track.cars[0];
+  const [x,z,head]=track.spot(5.5,3.5);
+  Object.assign(rc,{on:true, x, z, h:head, v:0, t:0, start:null, half:false, last:0, best:0, u:track.local(x,z)[0]});
+  document.body.classList.add('rc'); $('rcBtn').textContent='✕ Back to my car';
+  say('Cross the checkered line to start the clock.');
+}
+function rcStop(){
+  if(!rc.on) return;
+  rc.on=false; rc.car=null; for(const k in keys) keys[k]=false;
+  const m=rc.mine; S.x=m.x; S.z=m.z; S.y=m.y; S.h=m.h; S.v=0; S.steer=0; truck.position.set(S.x,S.y,S.z); truck.rotation.y=S.h;
+  document.body.classList.remove('rc'); $('rcBtn').textContent='🎮 Drive RC';
+}
+async function rcLap(ms){
+  const r=await api('/rc',{ms});
+  if(r?.rc) rcTop(r.rc);
+}
+function rcUpdate(dt){
+  if(dt<=0) return;
+  const gas=keys.up||keys.boost, top=keys.boost?13:10;
+  if(gas) rc.v+=(rc.v<0?16:7)*dt;
+  else if(keys.down) rc.v-=(rc.v>0?14:5)*dt;
+  else rc.v-=Math.sign(rc.v)*Math.min(Math.abs(rc.v),4*dt);
+  if(keys.brake) rc.v-=Math.sign(rc.v)*Math.min(Math.abs(rc.v),20*dt);
+  rc.v=Math.max(-3,Math.min(top,rc.v));
+  rc.h+=((keys.left?1:0)-(keys.right?1:0))*2.4*Math.min(Math.abs(rc.v)/3,1)*Math.sign(rc.v)*dt;
+  let x=rc.x+Math.sin(rc.h)*rc.v*dt, z=rc.z+Math.cos(rc.h)*rc.v*dt;
+  // keep it on the clay: off the boards outside and the hose round the infield
+  let [u,v]=track.local(x,z);
+  const cu=Math.max(-5,Math.min(5,u)), d=Math.hypot(u-cu,v)||0.01, to=Math.max(3.4,Math.min(7.6,d));
+  if(to!==d){ const nu=cu+(u-cu)*to/d, nv=v*to/d, [ax,az]=track.at(13.5-nv,-19+nu); x=ax; z=az; u=nu; v=nv; rc.v*=1-Math.min(1,dt*3); }
+  rc.x=x; rc.z=z; rc.t+=dt;
+  // the clock: forwards over the line, after going round the far side
+  if(v>3) rc.half=true;
+  if(v<0 && Math.abs(u)<2){
+    if(rc.u<0 && u>=0){
+      if(rc.start!==null && rc.half){ const ms=Math.round((rc.t-rc.start)*1000); rc.last=ms; if(!rc.best||ms<rc.best) rc.best=ms; say('Lap '+lapText(ms)); rcLap(ms); }
+      rc.start=rc.t; rc.half=false;
+    } else if(rc.u>=0 && u<0){ rc.start=null; rc.half=false; }
+  }
+  rc.u=u;
+  const y=track.o.y, fx=Math.sin(rc.h), fz=Math.cos(rc.h), g=rc.car.g;
+  g.position.set(x,y+0.08,z); g.rotation.y=rc.h;
+  const k=1-Math.exp(-dt*7);
+  camera.position.x+=(x-fx*4.2-camera.position.x)*k; camera.position.y+=(y+2.5-camera.position.y)*k; camera.position.z+=(z-fz*4.2-camera.position.z)*k;
+  camera.lookAt(x+fx*2.5,y+0.4,z+fz*2.5);
+  if(Math.abs(camera.fov-68)>0.1){ camera.fov+=(68-camera.fov)*k; camera.updateProjectionMatrix(); }
+  $('speed').textContent=(rc.start===null ? '0.00' : lapText((rc.t-rc.start)*1000))+' s';
+  $('road').textContent='Last '+(rc.last?lapText(rc.last):'–')+'  ·  Best '+(rc.best?lapText(rc.best):'–');
 }
 function segDist(px,pz,a,b){
   const ex=b[0]-a[0], ez=b[1]-a[1], t=Math.min(Math.max(((px-a[0])*ex+(pz-a[1])*ez)/(ex*ex+ez*ez||1),0),1);
@@ -4999,6 +5086,7 @@ function connect(){
     if(m.say) addChat(...m.say);
     if(m.riders){ riders=m.riders; if($('ridePanel').classList.contains('open')) drawRides(); return; }
     if(m.show!==undefined){ showTest(m.show>=0, Math.max(0,m.show)); return; }
+    if(m.rc){ rcTop(m.rc); return; }
     if(m.fx){      // another driver's horn or hydraulics
       const [id,kind]=m.fx, o=others.get(id), d=o?.car.userData; if(!d) return;
       if(kind==='hop'){ if(d.made) hop(d.made); }
@@ -5055,7 +5143,8 @@ function moveOthers(dt){
     else {
       // wheels on the pavement between updates, nose following the slope
       const road=surface(p.x,p.z,t.y).h;
-      p.y=t.y<road+2.5 ? road : p.y+(t.y-p.y)*k;      // never draw anyone under my ground
+      const parked=track && Math.hypot(t.x-track.stand.spot[0], t.z-track.stand.spot[1])<1 && t.y>track.o.y+0.8;
+      p.y=parked ? t.y : t.y<road+2.5 ? road : p.y+(t.y-p.y)*k;      // never draw anyone under my ground
       const fx=Math.sin(o.car.rotation.y), fz=Math.cos(o.car.rotation.y);
       copy.rotation.x=Math.min(0.3,Math.max(-0.3,-Math.atan2(surface(p.x+fx*1.8,p.z+fz*1.8,p.y).h-surface(p.x-fx*1.8,p.z-fz*1.8,p.y).h, 3.6)));
     }
@@ -5071,7 +5160,7 @@ const S = {x:0, z:0, y:0, h:0, v:0, steer:0};
 const keys = {};
 const KEYMAP = {ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'brake',ShiftLeft:'boost',ShiftRight:'boost',KeyE:'rise',KeyQ:'sink'};
 addEventListener('keydown', e=>{ if(e.target.tagName==='INPUT') return;
-  if(KEYMAP[e.code]){ keys[KEYMAP[e.code]]=true; e.preventDefault(); } if(e.code==='KeyR') unstick();
+  if(KEYMAP[e.code]){ keys[KEYMAP[e.code]]=true; e.preventDefault(); } if(e.code==='KeyR' && !rc.on) unstick();
   const editing=new URLSearchParams(location.search).has('edit');
   const type=editing && {Digit1:'stop',Digit2:'light',Digit3:'signal'}[e.code];
   if(type && !e.repeat) place(type);
@@ -7321,7 +7410,9 @@ function update(dt){
   if(panels.some(p=>p.classList.contains('open'))) dt=0;
   if(garage.open){ orbit(dt); return; }
   if(snap.on){ photoView(); return; }
+  if(rc.on){ rcUpdate(dt); tickToast(dt); return; }
   if(fly.on){ flyUpdate(dt); tickToast(dt); return; }
+  $('rcBtn').style.display=track && Math.abs(S.v)<6 && Math.hypot(S.x-track.at(13.5,-19)[0], S.z-track.at(13.5,-19)[1])<30 ? 'block' : 'none';
   const on = real.on || surface(S.x,S.z,S.y).on || paved(S.x,S.z);
   const boost = keys.boost;
   const [fast,pull,grip]=STATS[myCar.b], rough=myCar.r>1||myCar.w===4;   // lifted and off-road tyres cope off the pavement
@@ -7746,6 +7837,7 @@ function takeCar(i){
 }
 // get out of this one, leaving it here, and into that one where it stands
 function swapCar(i){
+  if(rc.on) return;
   $('carsPick').style.display='none';
   if(!fleet || i===fleet.on || !fleet.cars[i]) return;
   if(myRide() || pizza) return say('Finish your ride or delivery first.');
@@ -7823,6 +7915,8 @@ on('showBtn',async()=>{
   if(!res?.ok) say(res?.error || 'Could not reach the server.');
 });
 on('goJohns',()=>teleport('johns'));
+on('rcBtn',()=>rc.on ? rcStop() : rcStart());
+document.addEventListener('visibilitychange',()=>{ if(rc.on) rc.start=null; });   // no timing while the phone is away
 // on the street side of the drivers' stand, looking over the track at the house
 on('goTrack',()=>{
   if(!track) return; $('zmenu').classList.remove('open');
