@@ -16,6 +16,12 @@ const cleanChat = (t) => t.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, C
 // the chat starts fresh at midnight, local time
 const chatDay = (now = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 
+// money: everyone starts with a little, and earns the rest
+const START = 50, TANK_PRICE = 20, RIDERS = 4, MILE = 1609;
+const cents = (n) => Math.round(n * 100) / 100;
+const RIDER_NAMES = ['Dana', 'Marcus', 'Jenny', 'Earl', 'Tasha', 'Cody', 'Linda', 'Ray', 'Priya', 'Hank', 'Becca', 'Luis', 'Nate', 'Carol', 'Devin', 'Mona'];
+const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+
 const CAR = /^\d{1,2}(\.\d{1,2}){5,8}(~\d{1,2}(\.\d{1,2}){2}\.\d{1,4}\.\d{1,2}(~[A-Z0-9 ]{1,8})?)?$/;
 const OWNER = '24a987dcfb0aa1fd56a73194627daf309d627ab2dc8571742cc8cbf1f00fd611';
 
@@ -24,6 +30,9 @@ export class Room {
     this.chat = [];
     state.blockConcurrencyWhile(async () => { this.chat = (await state.storage.get('chat')) || [];
       this.day = (await state.storage.get('chatDay')) || chatDay();
+      this.places = (await state.storage.get('places')) || [];
+      this.riders = (await state.storage.get('riders')) || [];
+      this.rideId = (await state.storage.get('rideId')) || 1;
     });
   }
 
@@ -31,7 +40,7 @@ export class Room {
   async login(request) {
     const reply = (body) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
     let m;
-    try { m = JSON.parse((await request.text()).slice(0, 400)); } catch { return reply({ error: 'Try again.' }); }
+    try { m = JSON.parse((await request.text()).slice(0, 6000)); } catch { return reply({ error: 'Try again.' }); }
     const name = cleanName(String(m?.name ?? '')), pin = String(m?.pin ?? '');
     if (!name) return reply({ error: 'Pick a different name.' });
     if (!/^\d{4}$/.test(pin)) return reply({ error: 'Type a 4-digit PIN.' });
@@ -70,6 +79,9 @@ export class Room {
       for (const p of this.players.values()) { try { p.socket.send(message); } catch {} }
       return reply({ ok: true });
     }
+    // balances live here, so a phone cannot simply write itself a richer one
+    if (path === '/bank') return reply(await this.banking(key, m));
+    if (path === '/ride') return reply(await this.riding(key, name, m));
     // the same checked name and PIN can also save that driver's car
     if (path === '/car') {
       if (CAR.test(m.car)) await this.state.storage.put('car:' + key, m.car);
@@ -86,7 +98,93 @@ export class Room {
       return reply({ ok: true });
     }
     await this.state.storage.put('seen:' + key, { at: now, name });
-    return reply({ ok: true, created: !saved, car: await this.state.storage.get('car:' + key), tows: await this.state.storage.get('tows:' + key), park: await this.state.storage.get('park:' + key) });
+    return reply({ ok: true, bank: await this.bank(key), created: !saved, car: await this.state.storage.get('car:' + key), tows: await this.state.storage.get('tows:' + key), park: await this.state.storage.get('park:' + key) });
+  }
+
+  async bank(key) { return (await this.state.storage.get('bank:' + key)) || { bal: START, log: [] }; }
+
+  // amount may be negative; a balance never goes below nothing
+  async pay(key, amount, what) {
+    const b = await this.bank(key), bal = cents(Math.max(b.bal + amount, 0)), moved = cents(bal - b.bal);
+    if (moved) {
+      b.bal = bal;
+      // one line for a fill-up, however many times the button was squeezed
+      const last = b.log[0];
+      if (last && last.what === what && what === 'Gas' && Date.now() - last.at < 120000) { last.amt = cents(last.amt + moved); last.at = Date.now(); }
+      else b.log.unshift({ at: Date.now(), what, amt: moved });
+      b.log.length = Math.min(b.log.length, 20);
+      await this.state.storage.put('bank:' + key, b);
+    }
+    return b;
+  }
+
+  async banking(key, m) {
+    if (m.op === 'fuel' && m.cost > 0 && m.cost <= TANK_PRICE) return { ok: true, bank: await this.pay(key, -cents(m.cost), 'Gas') };
+    if (m.op === 'tow' && m.meters >= 0 && m.meters <= 5000) {
+      this.towPaid ??= new Map();
+      if (Date.now() - (this.towPaid.get(key) || 0) < 20000) return { ok: true, bank: await this.bank(key) };
+      this.towPaid.set(key, Date.now());
+      const amount = Math.round(8 + 3 * (m.meters / MILE));
+      return { ok: true, paid: amount, bank: await this.pay(key, amount, 'Tow job') };
+    }
+    return { ok: true, bank: await this.bank(key) };
+  }
+
+  // Lewber: a few people waiting at real places, the same ones for everybody
+  newRider() {
+    const busy = new Set(this.riders.flatMap((r) => [r.from[0]]));
+    for (let n = 0; n < 60; n++) {
+      const from = pickOne(this.places), to = pickOne(this.places);
+      const meters = Math.hypot(from[1] - to[1], from[2] - to[2]);
+      if (meters < 350 || (n < 40 && busy.has(from[0]))) continue;
+      const taken = new Set(this.riders.map((r) => r.who)), miles = Math.round((meters / MILE) * 10) / 10;
+      return { id: this.rideId++, who: pickOne(RIDER_NAMES.filter((w) => !taken.has(w))), from, to, miles, pay: Math.round(3 + 2 * miles), by: null, got: false };
+    }
+  }
+
+  fillRiders() {
+    let added = false;
+    while (this.places.length >= 4 && this.riders.length < RIDERS) { const r = this.newRider(); if (!r) break; this.riders.push(r); added = true; }
+    return added;
+  }
+
+  riderList() { return this.riders.map(({ id, who, from, to, miles, pay, by, byName, got }) => ({ id, who, from, to, miles, pay, by: byName || null, got })); }
+
+  sayRiders() {
+    this.state.storage.put('riders', this.riders);
+    this.state.storage.put('rideId', this.rideId);
+    const message = JSON.stringify({ riders: this.riderList() });
+    for (const p of this.players.values()) { try { p.socket.send(message); } catch {} }
+  }
+
+  async riding(key, name, m) {
+    // the game knows where its places are; it tells us once and we remember
+    if (m.op === 'hello') {
+      const ok = Array.isArray(m.places) && m.places.length >= 4 && m.places.length <= 60 &&
+        m.places.every((p) => Array.isArray(p) && typeof p[0] === 'string' && p[0].length <= 32 && Number.isFinite(p[1]) && Number.isFinite(p[2]) && Math.abs(p[1]) < 20000 && Math.abs(p[2]) < 20000);
+      if (ok && JSON.stringify(m.places) !== JSON.stringify(this.places)) { this.places = m.places; await this.state.storage.put('places', m.places); }
+      if (this.fillRiders()) this.sayRiders();
+      return { ok: true, riders: this.riderList() };
+    }
+    const r = this.riders.find((q) => q.id === m.id);
+    if (!r) return { error: 'That rider is gone.', riders: this.riderList() };
+    if (m.op === 'accept') {
+      if (r.by && r.by !== key) return { error: r.byName + ' got there first.', riders: this.riderList() };
+      if (this.riders.some((q) => q.by === key && q !== r)) return { error: 'Finish your ride first.', riders: this.riderList() };
+      r.by = key; r.byName = name; r.at = Date.now();
+    } else if (r.by !== key) return { error: 'That is not your rider.', riders: this.riderList() };
+    else if (m.op === 'pickup') { r.got = true; r.at = Date.now(); }
+    else if (m.op === 'cancel') { r.by = r.byName = null; r.got = false; }
+    else if (m.op === 'done') {
+      // nobody covers the ground that fast
+      if (!r.got || Date.now() - r.at < (r.miles * MILE) / 120 * 1000) return { error: 'Not there yet.', riders: this.riderList() };
+      this.riders.splice(this.riders.indexOf(r), 1);
+      const bank = await this.pay(key, r.pay, 'Lewber: ' + r.who);
+      this.fillRiders(); this.sayRiders();
+      return { ok: true, paid: r.pay, bank, riders: this.riderList() };
+    }
+    this.sayRiders();
+    return { ok: true, riders: this.riderList() };
   }
 
   fetch(request) {
@@ -118,6 +216,7 @@ export class Room {
           if (same) for (const [other, q] of this.players) if (other !== id && q.name.toLowerCase() === same) this.drop(other, { replaced: true });
           this.freshDay();
           socket.send(JSON.stringify({ chat: this.chat }));
+          socket.send(JSON.stringify({ riders: this.riderList() }));
           // join partway through a show and it picks up where everyone else is
           if (this.showAt && now - this.showAt < SHOW_MS) socket.send(JSON.stringify({ show: now - this.showAt }));
         }
@@ -191,7 +290,17 @@ export class Room {
     // phones that lock or close without saying goodbye go quiet; clear their cars away
     const now = Date.now();
     for (const [id, p] of this.players) if (now - p.seen > 12000) this.drop(id);
-    if (now - (this.dayAt || 0) > 5000) { this.dayAt = now; this.freshDay(); }
+    if (now - (this.dayAt || 0) > 5000) {
+      this.dayAt = now; this.freshDay();
+      const here = new Set([...this.players.values()].map((p) => p.name.toLowerCase()));
+      let freed = false;
+      for (const r of this.riders) {
+        if (!r.by) continue;
+        if (here.has(r.by)) r.seen = now;
+        if (now - (r.seen || r.at) > 60000 || now - r.at > 900000) { r.by = r.byName = null; r.got = false; freed = true; }
+      }
+      if (freed) this.sayRiders();
+    }
     this.send();
   }
 
@@ -207,7 +316,7 @@ export class Room {
 
 export default {
   fetch(request, env) {
-    const login = request.method === 'POST' && ['/login', '/car', '/users', '/clearchat', '/show'].includes(new URL(request.url).pathname);
+    const login = request.method === 'POST' && ['/login', '/car', '/users', '/clearchat', '/show', '/bank', '/ride'].includes(new URL(request.url).pathname);
     if (!login && request.headers.get('Upgrade') !== 'websocket') return new Response('Cruise JeffCo server is running.');
     return env.ROOM.get(env.ROOM.idFromName('main')).fetch(request);
   },

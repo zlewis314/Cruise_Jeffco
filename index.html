@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.23</title>
+<title>Cruise JeffCo V4.24</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -51,11 +51,39 @@
   .pick input{font:700 16px system-ui,sans-serif;width:11ch;padding:8px;text-transform:uppercase;border-radius:8px;border:1px solid #fff6;background:#fff;color:#111;user-select:text;-webkit-user-select:text}
 /* everything you only need now and then sits behind one button under the map */
 #menuBtn{position:fixed;right:10px;top:198px;width:120px}
-#zmenu{display:none;position:fixed;right:10px;top:242px;width:170px;z-index:3;background:#101820f2;border-radius:10px;padding:6px}
-#zmenu.open{display:block}
-#zmenu button{position:static!important;width:100%;text-align:left;background:none;padding:11px 10px;font-weight:600}
+#zmenu{display:none;flex-direction:column;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(330px,92vw);max-height:82vh;z-index:6;box-sizing:border-box;background:linear-gradient(160deg,#1c3550,#4a2f55 55%,#a8643f);border:9px solid #05070a;border-radius:38px;padding:10px 10px 16px;box-shadow:0 14px 40px #000a}
+#zmenu.open{display:flex}
+#phoneTop{display:flex;justify-content:space-between;align-items:center;padding:0 10px 10px;font-size:14px}
+#phoneX{background:none;padding:4px 8px;font-size:16px}
+#apps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;overflow-y:auto;align-content:start}
+#apps button{position:static!important;background:none;padding:0;font-size:11px;font-weight:600;text-align:center;line-height:14px;min-width:0}
+#apps button>*{pointer-events:none}
+#apps i{display:block;width:52px;height:52px;margin:0 auto 5px;border-radius:14px;background:#fff;font-style:normal;font-size:28px;line-height:52px;color:#0b1622}
+#apps #lewberApp i{background:#ff4fa3}
+#apps #bankApp i{background:#35e06a}
+#apps span{display:block;color:#fff;text-shadow:0 1px 2px #000}
+#cash{font-size:14px;font-weight:800;color:#7dffa8;text-decoration:none;white-space:nowrap}
+#cash:empty{display:none}
+#rideHud{display:none;position:fixed;left:12px;top:calc(190px + env(safe-area-inset-top));white-space:pre-line;font-size:13px;line-height:17px;font-weight:700;color:#ff9ccc;text-shadow:0 0 2px #000,0 0 3px #000;pointer-events:none;max-width:180px}
+.card.phone{width:min(340px,90vw);box-sizing:border-box}
+.ride{background:#fff1;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;line-height:20px}
+.ride b{font-size:16px}
+.ride .pay{float:right;color:#7dffa8;font-weight:800;font-size:17px}
+.ride button{margin-top:8px;width:100%;background:#ff4fa3;color:#111;font-weight:800;padding:10px}
+.ride button:disabled{opacity:.45}
+.ride{cursor:pointer}
+#rideInfo{font-size:14px;line-height:20px;margin-bottom:8px;white-space:pre-line}
+#rideMap{display:block;width:100%;aspect-ratio:1;background:#0b1218;border-radius:10px}
+#rideShow .key{display:flex;gap:18px;justify-content:center;font-size:12px;font-weight:700;margin:6px 0}
+#rideShow .row{display:flex;gap:8px}
+#rideShow .row button{flex:1;padding:11px;font-weight:800}
+#rideAccept{background:#ff4fa3;color:#111}
+#rideAccept:disabled{opacity:.45}
+#bankBal{font-size:38px;font-weight:900;color:#7dffa8;margin:8px 0}
+#bankLog div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid #fff2;font-size:14px}
+body.garage #rideHud,body.garage #cash,body.photo #rideHud,body.photo #zmenu,body.real #rideHud{display:none!important}
 @media (pointer:fine){#towHud{top:282px}}
-@media (pointer:coarse){#menuBtn{top:138px}#zmenu{top:182px}}
+@media (pointer:coarse){#menuBtn{top:138px}}
 /* parking challenges */
 #pkTabs{display:flex;gap:6px;margin-bottom:8px}
 #pkTabs button{flex:1;padding:9px 4px;font-size:13px}
@@ -71,7 +99,7 @@ body.parking #gas,body.parking #fillBtn,body.parking #boost,body.parking #heliBt
 #update.open{display:flex}
 #updateBtn{background:#e8760c;font-weight:800;padding:14px 26px;font-size:17px}
 #gas{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:13px}
-#gas i{display:block;width:92px;height:9px;border:1px solid #fff9;border-radius:5px;overflow:hidden}
+#gas i{display:block;width:60px;height:9px;border:1px solid #fff9;border-radius:5px;overflow:hidden}
 #gas b{display:block;height:100%;width:100%;background:#35e06a}
 #gas.low b{background:#ff4d4d}
 #gas em{font-style:normal;font-weight:800;color:#ff7b7b}
@@ -128,7 +156,7 @@ body.real #gcredit{display:block}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer/three":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.three.js","3d-tiles-renderer/core/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.core-plugins.js"}}</script>
 </head>
 <body>
-<div class="box" id="hud"><div id="speed">0 mph</div><div id="road">&nbsp;</div><div id="gas"><span>⛽</span><i><b></b></i><em></em></div><button id="players"></button></div>
+<div class="box" id="hud"><div id="speed">0 mph</div><div id="road">&nbsp;</div><div id="gas"><span>⛽</span><i><b></b></i><em></em><u id="cash"></u></div><button id="players"></button></div>
 <div id="photoBar"><button id="photoBack" aria-label="Back to driving">✕</button><button id="shutter">📸 Capture</button></div>
 <div class="panel" id="shotPanel"><div class="card">
   <button class="close">✕</button><img id="shotImg" alt="Your photo">
@@ -169,34 +197,40 @@ body.real #gcredit{display:block}
 <button id="heliBtn" aria-label="Helicopter">🚁</button>
 <button id="hornBtn" aria-label="Horn">📣</button>
 <button id="hopBtn" aria-label="Hydraulics">↕️</button>
-<button id="menuBtn">☰ Menu</button>
+<button id="menuBtn">📱 Phone</button>
 <div id="zmenu">
-  <button id="showBtn" style="display:none">🎆 Start show</button>
-  <button id="customize" style="display:none">🎨 Customize car</button>
-  <button id="usersBtn" style="display:none">👥 Users</button>
-  <button id="clearChat" style="display:none">🧹 Clear chat</button>
-  <button id="signOut">🚪 Sign out</button>
-  <button id="goHome" style="display:none">🏠 Go home</button>
-  <button id="goJohns" style="display:none">🔧 Go to John's</button>
-  <button id="dropTrailer" style="display:none">🚫 Quit tow job</button>
-  <button id="viewBtn">🎥 Reset view</button>
-  <button id="camBtn">📷 Camera mode</button>
-  <button id="stuckBtn">🔄 Restart car</button>
-  <button id="muteBtn">🔊 Sound on</button>
-  <button id="realBtn">🌎 Real view</button>
-  <button id="infoBtn">ⓘ Info</button>
+  <div id="phoneTop"><b id="phoneClock"></b><button id="phoneX">✕</button></div>
+  <div id="apps">
+    <button id="lewberApp">🚕 Lewber</button>
+    <button id="bankApp">🏦 Bank</button>
+    <button id="mapApp">🗺️ Map</button>
+    <button id="camBtn">📷 Camera</button>
+    <button id="customize" style="display:none">🎨 Garage</button>
+    <button id="usersBtn" style="display:none">👥 Users</button>
+    <button id="showBtn" style="display:none">🎆 Start show</button>
+    <button id="clearChat" style="display:none">🧹 Clear chat</button>
+    <button id="goHome" style="display:none">🏠 Go home</button>
+    <button id="goJohns" style="display:none">🔧 John's</button>
+    <button id="dropTrailer" style="display:none">🚫 Quit tow</button>
+    <button id="viewBtn">🎥 Reset view</button>
+    <button id="stuckBtn">🔄 Restart car</button>
+    <button id="muteBtn">🔊 Sound on</button>
+    <button id="realBtn">🌎 Real view</button>
+    <button id="infoBtn">ⓘ Info</button>
+    <button id="signOut">🚪 Log out</button>
+  </div>
 </div>
 <div id="lift"><button data-k="rise">⤒ Up</button><button data-k="sink">⤓ Down</button></div>
 <div id="signalHud"><i></i><span></span></div>
 <div id="toast"></div>
 <button id="shopBtn">🔧 Customize car</button>
-<button id="towBtn"></button><div id="towHud"></div>
+<button id="towBtn"></button><div id="towHud"></div><div id="rideHud"></div>
 <button id="fillBtn">⛽ Hold to fill up</button><div id="outGas">⛽ Out of gas<br><small>Zach's Tow is on the way...</small></div>
 <div id="garage"><div id="garageRows"></div><button id="garageDone">Done</button></div>
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.23</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.24</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -205,6 +239,15 @@ body.real #gcredit{display:block}
   <div id="load">Warming up...</div>
   <button id="start">Start driving</button>
 </div>
+<div class="panel" id="ridePanel"><div class="card phone">
+  <button class="close">✕</button><h2>🚕 Lewber</h2><div id="rideNote"></div><div id="rideList"></div>
+  <div id="rideShow" style="display:none"><div id="rideInfo"></div><canvas id="rideMap" width="600" height="600"></canvas>
+    <div class="key"><span style="color:#ff4fa3">━ to pick up</span><span style="color:#35e06a">━ the ride</span></div>
+    <div class="row"><button id="rideBack">Back</button><button id="rideAccept">Accept ride</button></div></div>
+</div></div>
+<div class="panel" id="bankPanel"><div class="card phone">
+  <button class="close">✕</button><h2>🏦 Bank</h2><div id="bankBal"></div><div id="bankLog"></div>
+</div></div>
 <div class="panel" id="mapPanel"><div class="card">
   <button class="close">✕</button><h2>Where you can drive</h2>
   <canvas id="bigmap"></canvas>
@@ -218,10 +261,10 @@ body.real #gcredit{display:block}
   <div id="who"></div>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.23</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.24</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.23.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.24.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -2878,6 +2921,15 @@ async function colorRoofs(list){
 // trees go where the aerial photo shows leafy canopy: dark, green and rough-textured
 let treeCount=0;
 const treeChunks=[];
+// solid trunks, kept as bare x,z pairs in 32 m squares: there are far too many trees to make each one a wall
+const trunks=new Map(), TRUNK=0.55;
+const trunkKey=(i,k)=>i*65536+k;
+function trunkAt(px,pz){
+  for(let i=Math.floor((px-TRUNK)/32); i<=Math.floor((px+TRUNK)/32); i++) for(let k=Math.floor((pz-TRUNK)/32); k<=Math.floor((pz+TRUNK)/32); k++){
+    const c=trunks.get(trunkKey(i,k)); if(!c) continue;
+    for(let n=0;n<c.length;n+=2) if(Math.hypot(px-c[n],pz-c[n+1])<TRUNK) return [c[n],c[n+1]];
+  }
+}
 async function addTrees(){
   const n=2**16, spots=new Map();
   const tx=lon=>Math.floor((lon+180)/360*n), ty=lat=>Math.floor((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n);
@@ -2924,6 +2976,8 @@ async function addTrees(){
       m.scale.setScalar(size); m.rotation.y=i;
       m.position.set(x,y+4.4*size,z); m.updateMatrix(); a.setMatrixAt(i,m.matrix); a.setColorAt(i,color);
       m.position.set(x,y+1.5*size,z); m.updateMatrix(); t.setMatrixAt(i,m.matrix);
+      const key=trunkKey(Math.floor(x/32),Math.floor(z/32));
+      (trunks.get(key)||trunks.set(key,[]).get(key)).push(x,z);
     });
     a.computeBoundingSphere(); t.computeBoundingSphere();
     scene.add(a,t); treeCount+=list.length;
@@ -3022,6 +3076,7 @@ function addNames(places){
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map}));
     sp.scale.set(aspect*0.9,0.9,1); sp.position.set(best.x, best.top+1.4, best.z);
     addBoard(sp,best.x,best.z,110);
+    named.push([name,x,z]);
   }
 }
 
@@ -4416,6 +4471,7 @@ function connect(){
     if(m.replaced){ socket.onclose=null; socket.close(); for(const o of others.values()) scene.remove(o.car); others.clear(); online=0; say('Signed in on another screen. Reload to drive here.'); return; }
     if(m.chat) showChat(m.chat);
     if(m.say) addChat(...m.say);
+    if(m.riders){ riders=m.riders; if($('ridePanel').classList.contains('open')) drawRides(); return; }
     if(m.show!==undefined){ showTest(m.show>=0, Math.max(0,m.show)); return; }
     if(m.fx){      // another driver's horn or hydraulics
       const [id,kind]=m.fx, o=others.get(id), d=o?.car.userData; if(!d) return;
@@ -4624,6 +4680,12 @@ function hitsWall(x,z,h){
       if(S.y>y1 || S.y<y0-2 || (wall.course && pk.on) || (wall.show && !showUp())) continue;
       const dx=bx-ax,dz=bz-az, t=Math.min(Math.max(((px-ax)*dx+(pz-az)*dz)/(dx*dx+dz*dz||1),0),1);
       if(Math.hypot(px-ax-dx*t, pz-az-dz*t)<0.35) return [ax,az,bx,bz];
+    }
+    const tree=trunkAt(px,pz);
+    if(tree){
+      const [tx,tz]=tree, base=ground(tx,tz);
+      // not from the air or a bridge; the side of a trunk acts like a short wall, so a brush slides off
+      if(S.y<base+2.5 && S.y>base-2){ const d=Math.hypot(x-tx,z-tz)||1, ex=-(z-tz)/d, ez=(x-tx)/d; return [tx-ex,tz-ez,tx+ex,tz+ez]; }
     }
   }
   return false;
@@ -5709,6 +5771,7 @@ function towCard(done){
   openPanel('towPanel');
 }
 function deliver(){
+  const from=tow.carried, meters=from ? Math.hypot(from.x-tow.home.x, from.z-tow.home.z) : 0;
   tow.count++; tow.stage='off'; tow.carried=null; setRig(null); showWrecks(); sendCar(); saveTows(); saveWrecks();
   const won=REWARDS.some(r=>r[0]===tow.count);
   if(tow.count===20) $('heliBtn').style.display='block';
@@ -5716,6 +5779,7 @@ function deliver(){
   if(tow.count===10) applyCar({...myCar, x:myCar.x|16});
   if(tow.count===10){ keepCar(carCode(myCar)); sendCar(); }
   sfx.shop(won ? 'b' : 'c'); towCard(true);
+  api('/bank',{op:'tow',meters}).then(r=>{ if(r?.bank) gotBank(r.bank); if(r?.paid) $('towScore').textContent='Paid '+dollars(r.paid)+' for the haul.\n'+$('towScore').textContent; });
 }
 function saveTows(){
   try{ localStorage.setItem(towKey(), tow.count); }catch{}
@@ -6065,9 +6129,204 @@ function pkTick(dt){
   if(line!==pk.shown){ pk.shown=line; $('pkLine').textContent=line; $('pkHud').style.display=line?'flex':'none'; }
 }
 
+// ---------- Lewber and the bank ----------
+// Riders and balances live on the server, so everyone sees the same people waiting and the first to accept gets them
+let bank=null, riders=[], spotsSent=false, helloAt=0, rideBusy=0, rideShown='';
+const named=[];      // business signs, as places a rider might want
+const figures=new Map();
+async function api(path,body){
+  if(!SERVER) return null;
+  try{ return await (await fetch(SERVER+path, {method:'POST', body:JSON.stringify({name:myName,pin:myPin,...body}), signal:AbortSignal.timeout(8000)})).json(); }catch{ return null; }
+}
+const dollars=n=>'$'+(Number.isInteger(n) ? n : n.toFixed(2));
+function gotBank(b){ bank=b; gas.shown=''; $('cash').textContent=b ? dollars(b.bal) : ''; }
+// the side of the nearest ordinary road to a place
+function roadside(x,z){
+  let best=null, bd=160;
+  for(const r of roads){
+    if(r.fast) continue;
+    for(let i=1;i<r.pts.length;i++){
+      const [ax,az]=r.pts[i-1], [bx,bz]=r.pts[i], dx=bx-ax, dz=bz-az, L=dx*dx+dz*dz; if(!L) continue;
+      const t=Math.min(Math.max(((x-ax)*dx+(z-az)*dz)/L,0),1), px=ax+dx*t, pz=az+dz*t, d=Math.hypot(x-px,z-pz);
+      if(d<bd){ bd=d; const n=Math.sqrt(L), side=(x-px)*-dz+(z-pz)*dx<0 ? -1 : 1, off=r.w/2+0.7; best=[px-dz/n*off*side, pz+dx/n*off*side]; }
+    }
+  }
+  return best && inPlay(best[0],best[1],10) ? best : null;
+}
+function townSpots(){
+  const out=[], add=(name,p)=>{
+    if(!p) return; const q=roadside(p[0],p[1]); if(!q) return;
+    if(out.some(o=>Math.hypot(o[1]-q[0],o[2]-q[1])<120)) return;
+    out.push([name.slice(0,32), Math.round(q[0]), Math.round(q[1])]);
+  };
+  if(shop) add("John's Auto Body",[shop.pad[0],shop.pad[2]]);
+  add('Imperial Bowl', toXZ(38.36588,-90.38648));
+  if(main) for(const [n,t] of [['Mobil',main.sites.mobil],['Circle K',main.sites.circle]]) if(t){ const [x,z]=main.at(t.e,t.n); add(n,[x,z]); }
+  if(plaza){ const [x,z]=plaza.at(744,1479); add('Petro Mart',[x,z]); }
+  if(kimm){ const a=kimm.frame(0.75,-14), b=kimm.frame(1.32,-16); add('Blue Owl',[a.x,a.z]); add('Kimmswick lot',[b.x,b.z]); }
+  if(windsor) add('Windsor High School', pkAt(0,0));
+  add('Imperial Main Street', toXZ(...PLACES.imperial));
+  for(const [n,x,z] of named){ if(out.length>=40) break; if(!/dispensary|cannabis|vape|tobacco|liquor|funeral|clinic|counsel|therapy|recovery|church|school/i.test(n)) add(n,[x,z]); }
+  return out;
+}
+async function helloRides(){
+  if(spotsSent || Date.now()<helloAt) return; spotsSent=true; helloAt=Date.now()+15000;      // if it fails, try again later, not every frame
+  const r=await api('/ride',{op:'hello',places:townSpots()});
+  if(r?.riders){ riders=r.riders; drawRides(); } else spotsSent=false;
+}
+const mine_=r=>r.by && r.by.toLowerCase()===myName.toLowerCase();
+const myRide=()=>riders.find(mine_);
+const milesTo=(x,z)=>(Math.hypot(S.x-x,S.z-z)/1609).toFixed(1);
+async function rideDo(op,id){
+  const r=await api('/ride',{op,id});
+  if(!r){ say('Could not reach Lewber.'); return; }
+  if(r.riders) riders=r.riders;
+  if(r.bank) gotBank(r.bank);
+  if(r.error){ if(op!=='done') say(r.error); }
+  else if(op==='accept'){ sfx.shop('w'); say('Ride accepted. Follow the pink line.'); viewing=null; guideAt=0; closePanels(); }
+  else if(op==='pickup'){ sfx.shop('w'); guideAt=0; say('Picked up. Drop them at '+myRide()?.to[0]+'.'); }
+  else if(op==='done'){ sfx.shop('c'); say('Dropped off. '+dollars(r.paid)+' paid to your bank.'); }
+  drawRides();
+}
+function drawRides(){
+  const box=$('rideList'); box.replaceChildren();
+  const active=myRide();
+  $('rideNote').textContent=!riders.length ? 'No riders right now.' : active ? 'One ride at a time.' : 'First to accept gets the rider.';
+  for(const r of [...riders].sort((a,b)=>(mine_(b)?1:0)-(mine_(a)?1:0))){
+    const card=document.createElement('div'); card.className='ride';
+    const line=(tag,text,cls)=>{ const e=document.createElement(tag); e.textContent=text; if(cls) e.className=cls; card.append(e); return e; };
+    line('span',dollars(r.pay),'pay'); line('b',r.who);
+    line('div','From: '+r.from[0]+' ('+milesTo(r.from[1],r.from[2])+' mi from you)');
+    line('div','To: '+r.to[0]+' ('+r.miles+' mi trip)');
+    if(mine_(r)){ const b=line('button','Cancel ride'); b.onclick=e=>{ e.stopPropagation(); b.disabled=true; rideDo('cancel', r.id); }; }
+    else line('div', r.by ? 'Taken by '+r.by : 'Tap to see the route ›');
+    card.onclick=()=>showRide(r.id);
+    box.append(card);
+  }
+  if(viewing!=null) drawRideShow();
+}
+let viewing=null;
+function showRide(id){ viewing=id; drawRideShow(); }
+function drawRideShow(){
+  const r=riders.find(q=>q.id===viewing);
+  if(!r) viewing=null;
+  $('rideShow').style.display=r?'block':'none'; $('rideList').style.display=$('rideNote').style.display=r?'none':'block';
+  if(!r) return;
+  const there=route(S.x,S.z,r.from[1],r.from[2]), trip=route(r.from[1],r.from[2],r.to[1],r.to[2]);
+  $('rideInfo').textContent=r.who+' · '+dollars(r.pay)+'\nPick up: '+r.from[0]+' ('+(there.m/1609).toFixed(1)+' mi drive)\nDrop off: '+r.to[0]+' ('+(trip.m/1609).toFixed(1)+' mi drive)'+(there.ok && trip.ok ? '' : '\nDashed line: no road route found');
+  const b=$('rideAccept'), active=myRide();
+  b.disabled=!!r.by || !!active; b.textContent=mine_(r) ? 'Your ride' : r.by ? 'Taken by '+r.by : active ? 'Finish your ride first' : 'Accept ride';
+  b.onclick=()=>{ b.disabled=true; rideDo('accept', r.id); };
+  // fit the whole run on the map, north at the top
+  const c=$('rideMap'), g=c.getContext('2d'), all=[...there.pts,...trip.pts];
+  const xs=all.map(p=>p[0]), zs=all.map(p=>p[1]), cx=(Math.min(...xs)+Math.max(...xs))/2, cz=(Math.min(...zs)+Math.max(...zs))/2;
+  const k=510/Math.max(Math.max(...xs)-Math.min(...xs), Math.max(...zs)-Math.min(...zs), 300);
+  const at=(x,z)=>[300+(x-cx)*k, 300+(z-cz)*k];
+  g.clearRect(0,0,600,600); g.lineCap=g.lineJoin='round';
+  const stroke=(pts,color,w,dash)=>{ g.strokeStyle=color; g.lineWidth=w; g.setLineDash(dash?[16,14]:[]); g.beginPath(); pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...at(p[0],p[1]))); g.stroke(); };
+  for(const road of roads) stroke(road.pts,'#51606e',Math.max(road.w*k,2));
+  stroke(trip.pts,'#35e06a',9,!trip.ok); stroke(there.pts,'#ff4fa3',7,!there.ok); g.setLineDash([]);
+  const dot=(x,z,color,text)=>{ const [px,py]=at(x,z); g.fillStyle=color; g.strokeStyle='#000'; g.lineWidth=4; g.beginPath(); g.arc(px,py,13,0,7); g.stroke(); g.fill();
+    g.font='800 24px system-ui,sans-serif'; g.textAlign='center'; g.lineWidth=6; g.strokeText(text,px,py-20); g.fillStyle='#fff'; g.fillText(text,px,py-20); };
+  dot(r.to[1],r.to[2],'#35e06a','Drop off'); dot(r.from[1],r.from[2],'#ff4fa3',r.who); dot(S.x,S.z,'#ffffff','You');
+}
+
+// ---------- finding the way by road ----------
+let net=null;
+function buildNet(){
+  const nodes=[], cells=new Map();
+  const near=(x,z,r)=>{ const out=[]; for(let i=Math.floor((x-r)/20); i<=Math.floor((x+r)/20); i++) for(let j=Math.floor((z-r)/20); j<=Math.floor((z+r)/20); j++) for(const n of cells.get(i+','+j)||[]) if(Math.hypot(n.x-x,n.z-z)<=r) out.push(n); return out; };
+  const add=(x,z,y)=>{
+    const same=near(x,z,1).find(n=>Math.abs(n.y-y)<3); if(same) return same;
+    const n={x,z,y,to:[]}, k=Math.floor(x/20)+','+Math.floor(z/20); (cells.get(k)||cells.set(k,[]).get(k)).push(n); nodes.push(n); return n;
+  };
+  // against: going the wrong way up a one-way street, which costs so much it only happens when nothing else will do
+  const link=(a,b,way)=>{ if(a===b) return; const d=Math.hypot(a.x-b.x,a.z-b.z); a.to.push([b,way===-1?d*8:d]); b.to.push([a,way===1?d*8:d]); };
+  const ends=[];
+  for(const r of roads){
+    let last=null;
+    for(let i=1;i<r.pts.length;i++){
+      const a=r.pts[i-1], b=r.pts[i], ay=a[2]??ground(a[0],a[1]), by=b[2]??ground(b[0],b[1]), steps=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/12));
+      for(let s=last?1:0;s<=steps;s++){ const t=s/steps, n=add(a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, ay+(by-ay)*t); if(last) link(last,n,r.oneway||0); else ends.push(n); last=n; }
+    }
+    if(last) ends.push(last);
+  }
+  // join road ends to whatever they touch
+  for(const e of ends) for(const n of near(e.x,e.z,9)) if(n!==e && Math.abs(n.y-e.y)<3 && !e.to.some(q=>q[0]===n)) link(e,n,0);
+  // only the biggest connected set of roads is any use for getting about
+  const seen=new Set(); let best=[];
+  for(const n of nodes){ if(seen.has(n)) continue; const group=[n]; seen.add(n); for(let i=0;i<group.length;i++) for(const [m] of group[i].to) if(!seen.has(m)){ seen.add(m); group.push(m); } if(group.length>best.length) best=group; }
+  return best;
+}
+// shortest way along the roads: {pts, m: metres, ok}
+function route(ax,az,bx,bz){
+  net??=buildNet();
+  const closest=(x,z)=>{ let best=null, bd=Infinity; for(const n of net){ const d=(n.x-x)**2+(n.z-z)**2; if(d<bd){ bd=d; best=n; } } return best; };
+  const from=closest(ax,az), goal=closest(bx,bz);
+  const cost=new Map([[from,0]]), back=new Map(), heap=[[0,from]];
+  const swap=(i,j)=>{ [heap[i],heap[j]]=[heap[j],heap[i]]; };
+  const push=item=>{ heap.push(item); for(let i=heap.length-1;i>0;){ const p=(i-1)>>1; if(heap[p][0]<=heap[i][0]) break; swap(i,p); i=p; } };
+  const pop=()=>{ const top=heap[0], last=heap.pop(); if(heap.length){ heap[0]=last; for(let i=0;;){ let j=2*i+1; if(j>=heap.length) break; if(j+1<heap.length && heap[j+1][0]<heap[j][0]) j++; if(heap[i][0]<=heap[j][0]) break; swap(i,j); i=j; } } return top; };
+  while(heap.length){
+    const [guess,n]=pop(); if(n===goal) break;
+    const c=cost.get(n); if(guess>c+Math.hypot(n.x-goal.x,n.z-goal.z)+0.001) continue;
+    for(const [m,d] of n.to){ const v=c+d; if(v<(cost.get(m)??Infinity)){ cost.set(m,v); back.set(m,n); push([v+Math.hypot(m.x-goal.x,m.z-goal.z),m]); } }
+  }
+  const ok=from===goal || back.has(goal), pts=[];
+  if(ok) for(let n=goal;n;n=back.get(n)) pts.push([n.x,n.z]);
+  pts.reverse(); pts.unshift([ax,az]); pts.push([bx,bz]);
+  if(!ok) pts.splice(1,pts.length-2);
+  let m=0; for(let i=1;i<pts.length;i++) m+=Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+  return {pts,m,ok};
+}
+function drawBank(){
+  $('bankBal').textContent=bank ? dollars(bank.bal) : 'Not connected';
+  const box=$('bankLog'); box.replaceChildren();
+  for(const e of bank?.log||[]){
+    const row=document.createElement('div'), what=document.createElement('span'), amt=document.createElement('b');
+    what.textContent=e.what+' · '+new Date(e.at).toLocaleDateString([], {month:'short',day:'numeric'});
+    amt.textContent=(e.amt<0?'-':'+')+dollars(Math.abs(e.amt)); amt.style.color=e.amt<0?'#ff8a80':'#7dffa8';
+    row.append(what,amt); box.append(row);
+  }
+}
+// someone standing at the roadside with a pink light over them
+function makeRider(r){
+  const g=new THREE.Group(), hue=[0x3366cc,0xcc3344,0x2f9e6b,0xe08a1e,0x8a4fc4][r.id%5];
+  const part=(geo,color,x,y)=>{ const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color})); m.position.set(x,y,0); g.add(m); return m; };
+  for(const x of [-0.13,0.13]) part(new THREE.BoxGeometry(0.18,0.8,0.2),0x2b3140,x,0.4);
+  part(new THREE.BoxGeometry(0.52,0.7,0.3),hue,0,1.15);
+  part(new THREE.SphereGeometry(0.22,12,10),0xd9a27c,0,1.73);
+  for(const x of [-0.35,0.35]) part(new THREE.BoxGeometry(0.13,0.65,0.15),hue,x,1.15);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,24,10,1,true), new THREE.MeshBasicMaterial({color:0xff4fa3,transparent:true,opacity:0.3,side:THREE.DoubleSide,depthWrite:false}));
+  beam.position.y=15; g.add(beam);
+  const tag=nameTag(r.who+' · '+dollars(r.pay)); tag.position.y=2.5; g.add(tag);
+  const [,x,z]=r.from; g.position.set(x, surface(x,z,ground(x,z)+1).h, z); scene.add(g);
+  return g;
+}
+let dropBeam=null, guide=null, guideAt=0;
+function rideTick(){
+  if(!started) return;
+  helloRides();
+  const a=myRide();
+  // everyone still waiting is out in the world
+  const waiting=new Set(riders.filter(r=>!r.got).map(r=>r.id));
+  for(const [id,g] of figures) if(!waiting.has(id)){ g.removeFromParent(); figures.delete(id); }
+  for(const r of riders) if(waiting.has(r.id) && !figures.has(r.id)) figures.set(r.id,makeRider(r));
+  if(!dropBeam){ dropBeam=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,30,16,1,true), new THREE.MeshBasicMaterial({color:0x35e06a,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false})); scene.add(dropBeam); }
+  dropBeam.visible=!!a?.got;
+  if(a?.got) dropBeam.position.set(a.to[1], surface(a.to[1],a.to[2],ground(a.to[1],a.to[2])+1).h+15, a.to[2]);
+  // stop beside them, or at the destination, and it happens by itself
+  const aim=a && (a.got ? a.to : a.from);
+  if(aim && !fly.on && !garage.open && !real.on && Math.abs(S.v)<2 && Math.hypot(S.x-aim[1],S.z-aim[2])<12 && Date.now()>rideBusy){ rideBusy=Date.now()+4000; rideDo(a.got?'done':'pickup', a.id); }
+  if(!aim) guide=null;
+  else if(Date.now()>guideAt){ guideAt=Date.now()+1500; guide={pts:route(S.x,S.z,aim[1],aim[2]).pts, got:a.got}; }
+  const line=a ? 'Lewber '+dollars(a.pay)+'\n'+(a.got ? 'Drop '+a.who+' at '+a.to[0] : 'Pick up '+a.who+' at '+a.from[0])+'\n'+milesTo(aim[1],aim[2])+' mi' : '';
+  if(line!==rideShown){ rideShown=line; $('rideHud').textContent=line; $('rideHud').style.display=line?'block':'none'; }
+}
+
 // ---------- gas ----------
 // A tank lasts about 18 minutes of driving, half that on boost. Kept on this phone for each driver.
-const TANK=18*60, gas={level:1, who:null, hold:false, out:0, saved:1, shown:''};
+const TANK=18*60, PRICE=20, gas={level:1, who:null, hold:false, out:0, saved:1, shown:'', owed:0};   // PRICE: a full tank
 const gasKey=()=>'drive-gas-'+gas.who.toLowerCase();
 function stations(){
   const list=[];
@@ -6081,19 +6340,31 @@ function gasTick(dt){
   const st=nearestStation(), at=st && Math.hypot(S.x-st.x,S.z-st.z)<st.r;
   const canFill=started && !fly.on && !real.on && at && Math.abs(S.v)<3 && gas.level<0.999;
   if(!canFill) gas.hold=false;
-  if(gas.hold) gas.level=Math.min(gas.level+dt/4,1);          // four seconds from empty to full
+  if(gas.hold){      // four seconds from empty to full, and no further than the money goes
+    const add=Math.max(0, Math.min(dt/4, 1-gas.level, bank ? (bank.bal-gas.owed)/PRICE : 1));
+    gas.level+=add; if(bank) gas.owed+=add*PRICE;
+  }
+  else if(gas.owed>=0.01){     // pay for it once the button is let go
+    const cost=Math.round(Math.min(gas.owed,PRICE)*100)/100; gas.owed=0;
+    if(bank){ gotBank({...bank, bal:Math.round(Math.max(bank.bal-cost,0)*100)/100}); api('/bank',{op:'fuel',cost}).then(r=>{ if(r?.bank) gotBank(r.bank); }); }
+  }
   // nothing is burnt while parked or flying; tow jobs use gas like any other driving
   else if(started && st && shop && !fly.on && !real.on && Math.abs(S.v)>1) gas.level=Math.max(gas.level-dt*(keys.boost?2:1)/TANK, 0);
   if(gas.level<=0 && !gas.out && !fly.on) gas.out=3.5;
   if(gas.out){
     S.v=0; gas.out-=dt;
-    if(gas.out<=0){ gas.out=0; gas.level=0.25; teleport('johns'); }
+    if(gas.out<=0){      // broke means not enough for a quarter tank
+      const broke=bank && bank.bal<PRICE/4;
+      gas.out=0; gas.level=broke ? 0.5 : 0.25; teleport('johns');
+      say(broke ? "Zach's Tow: half a tank, on the house." : "Zach's Tow got you here with a quarter tank.");
+    }
   }
   if(Math.abs(gas.level-gas.saved)>0.01 || (gas.level<=0) !== (gas.saved<=0)){ gas.saved=gas.level; try{ localStorage.setItem(gasKey(), Math.max(gas.level,0.001)); }catch{} }
   const pct=Math.ceil(gas.level*100), low=gas.level<=0.25, show=pct+'|'+canFill+'|'+!!gas.out;
   if(show===gas.shown) return;
   gas.shown=show;
   const bar=$('gas'); bar.classList.toggle('low',low); bar.querySelector('b').style.width=pct+'%'; bar.querySelector('em').textContent=low?'LOW':'';
+  if(!gas.hold) $('fillBtn').textContent=bank && bank.bal<0.05 ? '⛽ No money. Try Lewber' : '⛽ Hold to fill up'+(bank ? ' · $'+PRICE+' a tank' : '');
   $('fillBtn').style.display=canFill?'block':'none'; $('outGas').style.display=gas.out?'block':'none';
 }
 { const b=document.getElementById('fillBtn');
@@ -6502,6 +6773,7 @@ function drawMap(){
     mc.strokeStyle=main?'#4db8ff':'#cfd6dd'; mc.lineWidth=main?Math.max(r.w,16):Math.max(r.w, 6); mc.beginPath(); r.pts.forEach(p=>mc.lineTo(p[0],p[1])); mc.stroke();
     if(main) for(const p of r.pts){ const d=Math.abs(Math.hypot(p[0]-S.x,p[1]-S.z)-170); if(d<mainAt){ mainAt=d; mainSpot=p; } }
   }
+  if(guide && myRide()){ mc.strokeStyle=guide.got?'#35e06a':'#ff4fa3'; mc.lineWidth=13; mc.lineJoin='round'; mc.beginPath(); guide.pts.forEach(p=>mc.lineTo(p[0],p[1])); mc.stroke(); }
   mc.restore();
   mc.strokeStyle='#ff7a18'; mc.lineWidth=10; mc.strokeRect(PLAY.x0,PLAY.z0,PLAY.x1-PLAY.x0,PLAY.z1-PLAY.z0);
   // cars are drawn at a fixed size in screen space
@@ -6537,6 +6809,9 @@ function drawMap(){
   };
   if(tow.stage!=='off') for(const w of tow.wrecks) mark(w.x,w.z,'#ff7a18',13);
   if(tow.stage==='loaded') mark(tow.home.x,tow.home.z,'#ffd23f',17);
+  { const a=myRide();
+    if(a) mark(a.got?a.to[1]:a.from[1], a.got?a.to[2]:a.from[2], a.got?'#35e06a':'#ff4fa3', 16);
+    else for(const r of riders) if(!r.by){ const [x,y]=onMap(r.from[1],r.from[2]); if(Math.hypot(x-180,y-180)<150) mark(r.from[1],r.from[2],'#ff4fa3',10); } }
   if(gas.level<=0.25){ const st=nearestStation(); if(st) mark(st.x,st.z,'#35e06a',15); }
   mc.setTransform(1,0,0,1,0,0);
 }
@@ -6655,10 +6930,11 @@ on('players',()=>{ listOnline(); openPanel('onlinePanel'); });
 // every account, for the owner: the server checks the name and PIN before it answers
 // two taps, so a slip of the thumb cannot empty it
 let clearAsk=0;
-on('clearChat',async b=>{
+on('clearChat',async()=>{
+  let b=$('clearChat');
   const label='🧹 Clear chat';
   if(Date.now()-clearAsk>3000){ clearAsk=Date.now(); b.textContent='Tap again to clear'; setTimeout(()=>b.textContent=label,3000); return; }
-  clearAsk=0; b.textContent='Clearing...';
+  clearAsk=0; b=$('clearChat'); b.textContent='Clearing...';
   let res=null;
   try{ res=await (await fetch(SERVER+'/clearchat', {method:'POST', body:JSON.stringify({name:myName,pin:myPin}), signal:AbortSignal.timeout(8000)})).json(); }catch{}
   b.textContent=res?.ok ? 'Chat cleared' : 'Could not clear'; setTimeout(()=>b.textContent=label,2000);
@@ -6742,8 +7018,18 @@ on('showBtn',async()=>{
   if(!res?.ok) say(res?.error || 'Could not reach the server.');
 });
 on('goJohns',()=>teleport('johns'));
-on('menuBtn',()=>$('zmenu').classList.toggle('open'));
-$('zmenu').addEventListener('click',()=>$('zmenu').classList.remove('open'));
+on('menuBtn',()=>{ $('phoneClock').textContent=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); $('zmenu').classList.toggle('open'); });
+// opening an app puts the phone away; Clear chat wants a second tap, so it stays
+$('zmenu').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b && b.id!=='clearChat') $('zmenu').classList.remove('open'); });
+// app buttons are written as "icon name": show the icon on a tile with the name under it, even after the text changes
+{ const apps=[...$('apps').children];
+  const dress=()=>{ for(const b of apps){ if(b.firstElementChild) continue; const m=b.textContent.trim().match(/^(\S+)\s+(.*)$/); if(!m) continue;
+    const i=document.createElement('i'), t=document.createElement('span'); i.textContent=m[1]; t.textContent=m[2]; b.replaceChildren(i,t); } };
+  new MutationObserver(dress).observe($('apps'),{childList:true,subtree:true,characterData:true}); dress(); }
+on('rideBack',()=>{ viewing=null; drawRides(); });
+on('mapApp',()=>{ bigMap(); openPanel('mapPanel'); });
+on('lewberApp',()=>{ viewing=null; openPanel('ridePanel'); drawRides(); });
+on('bankApp',async()=>{ drawBank(); openPanel('bankPanel'); const r=await api('/bank',{op:'get'}); if(r?.bank){ gotBank(r.bank); drawBank(); } });
 addEventListener('pointerdown',e=>{ if(!e.target.closest('#zmenu,#menuBtn')) $('zmenu').classList.remove('open'); },true);
 on('garageDone',closeGarage);
 addEventListener('resize',()=>{ if(garage.open) frameGarage(); });
@@ -6804,6 +7090,7 @@ on('start',async b=>{
   if(owner) $('customize').style.display=$('usersBtn').style.display=$('clearChat').style.display='block';
   if(owner && kimm) $('showBtn').style.display='block';
   if(owner){ if(home) $('goHome').style.display='block'; if(shop) $('goJohns').style.display='block'; }
+  gotBank(res.bank||null); spotsSent=false;
   loadWrecks(); loadPark(); started=true; connect(); $('title').remove();
 }); on('addStop',()=>place('stop')); on('addLight',()=>place('light')); on('addSignal',()=>place('signal')); on('undo',undo);
 on('lamps',b=>{ lampGroups.filled.visible=!lampGroups.filled.visible; b.textContent='Filled-in lights: '+(lampGroups.filled.visible?'on':'off'); });
@@ -6847,7 +7134,7 @@ try {
     let left = started ? Math.min((now-last)/1000, 0.3) : 0; last = now;
     // several small steps, so a slow frame rate never slows the car down
     do { const dt=Math.min(left,1/60); update(dt); left-=dt; } while(left>1e-4);
-    cycleLights(Date.now()); towTick();
+    cycleLights(Date.now()); towTick(); rideTick();
     moveOthers((now-(moveOthers.last||now))/1000); moveOthers.last=now;
     extrasTick(Math.min((now-(extrasTick.last||now))/1000,0.3)); extrasTick.last=now;
     trainTick(Math.min((now-(trainTick.last||now))/1000,0.3)); trainTick.last=now;
