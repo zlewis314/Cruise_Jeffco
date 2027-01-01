@@ -272,6 +272,13 @@ export class Room {
         if (CAR.test(p.car)) { player.car = p.car; this.changed = true; }
         return;
       }
+      // which RC car this driver is holding, and where it is
+      if (p && !Array.isArray(p) && 'drv' in p) {
+        const d = p.drv;
+        player.rc = Array.isArray(d) && d.length === 4 && [0, 1, 2, 3, 4, 5].includes(d[0]) && d.every((n) => Number.isFinite(n) && Math.abs(n) < 100000) ? d : null;
+        this.changed = true;
+        return;
+      }
       if (now - player.last < 60) return;
       if (!Array.isArray(p) || p.length !== 4 || !p.every((n) => Number.isFinite(n) && Math.abs(n) < 100000)) return;
       player.pos = p; player.last = now; this.changed = true;
@@ -341,7 +348,7 @@ export class Room {
     if (!this.changed) return;
     this.changed = false;
     const cars = [];
-    for (const [id, p] of this.players) if (p.pos) cars.push([id, ...p.pos, p.name, p.car]);
+    for (const [id, p] of this.players) if (p.pos) cars.push([id, ...p.pos, p.name, p.car, p.rc]);
     const message = JSON.stringify({ cars, count: this.players.size });
     for (const p of this.players.values()) { try { p.socket.send(message); } catch {} }
   }
