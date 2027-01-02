@@ -9,7 +9,7 @@ function cleanName(n) {
 // a car is a string of small numbers, such as 0.2.4.3.0.6.0.0~2.0.1.5.0~ZACH
 // chat: the last few lines are kept so people who join can read back
 const CHAT_KEEP = 30;
-const RACE_LAPS = 3, RACE_JOIN = 10000, RACE_GRID = 3000, RACE_SHOW = 6000;
+const RACE_LAPS = 5, RACE_JOIN = 10000, RACE_GRID = 3000, RACE_SHOW = 6000;
 const SHOW_MS = 183000;  // how long a fireworks show runs
 const CHAT_LONG = 200;   // only there so one giant paste cannot clog the server
 const cleanChat = (t) => t.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, CHAT_LONG);
