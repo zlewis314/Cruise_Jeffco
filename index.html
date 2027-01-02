@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.50</title>
+<title>Cruise JeffCo V4.51</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -270,7 +270,7 @@ body.rc #raceBtn.on{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.50</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.51</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -318,10 +318,10 @@ body.rc #raceBtn.on{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.50</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.51</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.50.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.51.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -3080,7 +3080,7 @@ const onOakDrive=(o,px,pz,pad=0)=>o.drive.some((p,i)=>i && segDist(px,pz,o.drive
 const nearOaks=(px,pz)=>Math.hypot(px-HILL.x+7,pz-HILL.z+9)<32 || Math.hypot(px-HILL.x,pz-HILL.z)<27 || (Math.abs(px-684)<7 && pz>1600 && pz<1672) || (Math.hypot(px-MOTEL.x,pz-MOTEL.z)<80 && inRing(px,pz,MOTEL.yard)) || Math.hypot(px-1245,pz+3443)<12 || Math.hypot(px-100,pz+121)<5 || oaks.some(o=>Math.abs(px-o.x)<110 && Math.abs(pz-o.z)<110 && (ringDist(o.clear,px,pz)<2 || onOakDrive(o,px,pz,3)));
 const oakPaved=(px,pz)=>oaks.find(o=>Math.abs(px-o.x)<100 && Math.abs(pz-o.z)<100 && (o.paved.some(r=>inRing(px,pz,r)) || onOakDrive(o,px,pz)));
 // a man with a sign at the top of the off-ramp, and a little chicken coop across from the burnt house
-const BEGGAR={x:100.3,z:-120.4, up:3.48};   // up: the ramp is built up above the plain ground
+const BEGGAR={x:100.3,z:-120.4};
 const COOP={x:1248,z:-3444};
 const hens=[], feathers=[];
 function buildRoadside(){
@@ -3088,7 +3088,7 @@ function buildRoadside(){
     paint(cv.getContext('2d'),cv.width,cv.height); const map=new THREE.CanvasTexture(cv); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=8;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map, transparent:true})); m.position.set(x,y,z); m.rotation.y=turn; scene.add(m); };
   {
-    const {x,z,up}=BEGGAR, y=ground(x,z)+up, ang=Math.atan2(94-x,-131-z), s=Math.sin(ang), c=Math.cos(ang);
+    const {x,z}=BEGGAR, y=ground(x,z), ang=Math.atan2(94-x,-131-z), s=Math.sin(ang), c=Math.cos(ang);
     // a = to his left, f = out in front of him
     const part=(a,f,h,w,ht,l,color)=>box(x+c*a+s*f, y+h, z-s*a+c*f, ang, w,ht,l, col(color));
     for(const a of [-0.16,0.16]){ part(a,0.05,0,0.22,0.12,0.4,0x3a2a1c); part(a,0,0.1,0.22,0.8,0.25,0x3f4a5c); }
@@ -3272,8 +3272,11 @@ function motelSmoke(dt){
 const HILL={x:657,z:1651};
 function buildFlagHouse(){
   const quad=(a,b,c,d,color)=>{ tri(a,b,c,color); tri(a,c,d,color); };
-  const f=[-0.55,-0.835], r=[f[1],-f[0]], ang=Math.atan2(f[0],f[1]);     // f: out the front, r: to your right as you look at it
-  const P=(a,b)=>[HILL.x+r[0]*a+f[0]*b, HILL.z+r[1]*a+f[1]*b];
+  // the flag faces the street corner; the house is turned from it, squarer to the side street
+  const f=[-0.55,-0.835], r=[f[1],-f[0]];                                 // flag and rocks: f down the lawn, r to your right
+  const F=(a,b)=>[HILL.x+r[0]*a+f[0]*b, HILL.z+r[1]*a+f[1]*b];
+  const hf=[-0.076,-0.997], hr=[hf[1],-hf[0]], ang=Math.atan2(hf[0],hf[1]);   // the house: out the front, and to your right
+  const P=(a,b)=>[HILL.x-f[0]*3+hr[0]*a+hf[0]*b, HILL.z-f[1]*3+hr[1]*a+hf[1]*b];
   const y=Math.max(...[[-14,4],[12,2],[-14,-9],[12,-9],[0,0]].map(p=>ground(...P(...p))))+0.15;
   const stone=0x7d7061, stone2=0x665b4f, siding=0xbcbdb8, roofc=0x47494e, trim=0x24211f, wood=0xb67a3f, glass=0x1d262e;
   const B=(a,b,h,w,ht,d,c)=>{ const [x,z]=P(a,b); box(x,y+h,z,ang,w,ht,d,col(c)); };
@@ -3310,16 +3313,16 @@ function buildFlagHouse(){
   B(17.2,1.4,-3,2.6,3.2,0.35,0xb9b6ad);
   { const [x,z]=P(13.6,2.2); box(x,y-1,z,0,0.14,11,0.14,col(0xd9dbde)); box(x,y+10,z,0,0.26,0.2,0.26,col(0xd8b23a));
     const cloth=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.3), new THREE.MeshBasicMaterial({map:usFlag(), side:THREE.DoubleSide}));
-    cloth.position.set(x+r[0]*1.25, y+9.25, z+r[1]*1.25); cloth.rotation.y=ang; scene.add(cloth); }
+    cloth.position.set(x+hr[0]*1.25, y+9.25, z+hr[1]*1.25); cloth.rotation.y=ang; scene.add(cloth); }
   // detached garage out to the left
   walls(-26,-19,-12,-5,2.7,siding); gable(-26,-19,-12,-5,2.7,1.9,siding,false);
   // the painted flag, laid on the grass: stars at the top left as you face the house from the corner
   { const W=21, D=11.5, nx=28, nz=16, g=new THREE.PlaneGeometry(W,D,nx,nz), p=g.attributes.position;
-    for(let i=0;i<p.count;i++){ const a=p.getX(i)-0.5, b=8+D/2-p.getY(i), [x,z]=P(a,b); p.setXYZ(i,x,ground(x,z)+0.14,z); }
+    for(let i=0;i<p.count;i++){ const a=p.getX(i)-0.5, b=8+D/2-p.getY(i), [x,z]=F(a,b); p.setXYZ(i,x,ground(x,z)+0.14,z); }
     const map=usFlag().clone(); map.needsUpdate=true; map.anisotropy=8;
     scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({map, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-2, color:0xe8e8e8}))); }
   // rock along the ditch at the bottom of the lawn
-  for(let i=0;i<70;i++){ const [x,z]=P(-16+i*0.46, 25+((i*7)%5)*0.28), k=0.35+((i*13)%4)*0.09; box(x,ground(x,z)-0.05,z,i*1.7,k,k*0.65,k*1.2,col(i%3?0x9a9a96:0xbcbbb5)); }
+  for(let i=0;i<70;i++){ const [x,z]=F(-16+i*0.46, 25+((i*7)%5)*0.28), k=0.35+((i*13)%4)*0.09; box(x,ground(x,z)-0.05,z,i*1.7,k,k*0.65,k*1.2,col(i%3?0x9a9a96:0xbcbbb5)); }
   // gravel drive down from Rose Hill, round the back corner of the house
   const way=[[690,1603],[686,1622],[682,1640],[679,1658],[672,1668]];
   for(let i=1;i<way.length;i++){ const [ax,az]=way[i-1], [bx,bz]=way[i], L=Math.hypot(bx-ax,bz-az), nx=-(bz-az)/L*2, nz=(bx-ax)/L*2, n=Math.ceil(L/2);
@@ -3852,6 +3855,9 @@ async function addTrees(){
     }
   };
   await Promise.all(Array.from({length:8},worker));
+  // extra trees by the flag house, off the end of the lawn
+  for(let i=0;i<9;i++){ const t=i/8, x=620.5+12*t+(i%2?2.4:-1.2), z=1663-38*t, key=Math.floor(x/500)+','+Math.floor(z/500);
+    (spots.get(key)||spots.set(key,[]).get(key)).push([x,z,0.8+(i%3)*0.13, new THREE.Color(0x6f9157)]); }
   const crown=new THREE.IcosahedronGeometry(3.4,0), trunk=new THREE.CylinderGeometry(0.25,0.35,3,5);
   const leaf=new THREE.MeshLambertMaterial({color:0xffffff, flatShading:true}), bark=new THREE.MeshLambertMaterial({color:0x5a4230});
   const m=new THREE.Object3D();
