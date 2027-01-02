@@ -9,6 +9,7 @@ function cleanName(n) {
 // a car is a string of small numbers, such as 0.2.4.3.0.6.0.0~2.0.1.5.0~ZACH
 // chat: the last few lines are kept so people who join can read back
 const CHAT_KEEP = 30;
+const RACE_LAPS = 3, RACE_JOIN = 10000, RACE_GRID = 3000, RACE_SHOW = 6000;
 const SHOW_MS = 183000;  // how long a fireworks show runs
 const CHAT_LONG = 200;   // only there so one giant paste cannot clog the server
 const cleanChat = (t) => t.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, CHAT_LONG);
@@ -249,6 +250,7 @@ export class Room {
           this.freshDay();
           socket.send(JSON.stringify({ chat: this.chat }));
           socket.send(JSON.stringify({ riders: this.riderList() }));
+          if (this.race) socket.send(this.raceMessage());
           this.rcTop().then((rc) => { try { socket.send(JSON.stringify({ rc })); } catch {} });
           // join partway through a show and it picks up where everyone else is
           if (this.showAt && now - this.showAt < SHOW_MS) socket.send(JSON.stringify({ show: now - this.showAt }));
@@ -272,10 +274,25 @@ export class Room {
         if (CAR.test(p.car)) { player.car = p.car; this.changed = true; }
         return;
       }
+      // RC races: one driver starts the countdown, others join before it runs out
+      if (p && !Array.isArray(p) && typeof p.race === 'string') {
+        const r = this.race;
+        if (p.race === 'start' && !r && player.rc) this.raceSet({ phase: 'join', ends: now + RACE_JOIN, ids: [id], finish: [] });
+        else if (p.race === 'join' && r?.phase === 'join' && player.rc && !r.ids.includes(id) && r.ids.length < 6) { r.ids.push(id); this.raceSay(); }
+        else if (p.race === 'done' && r?.phase === 'run' && r.ids.includes(id) && !r.finish.some((f) => f[0] === id)
+          && Number.isInteger(p.ms) && p.ms >= RACE_LAPS * 2500 && p.ms < 600000) {
+          r.finish.push([id, player.name || 'Driver ' + id, p.ms]);
+          r.finish.sort((a, b) => a[2] - b[2]);
+          r.ends = Math.min(r.ends, now + 30000);      // stragglers get half a minute
+          this.raceSay();
+        }
+        return;
+      }
       // which RC car this driver is holding, and where it is
       if (p && !Array.isArray(p) && 'drv' in p) {
         const d = p.drv;
         player.rc = Array.isArray(d) && d.length === 4 && [0, 1, 2, 3, 4, 5].includes(d[0]) && d.every((n) => Number.isFinite(n) && Math.abs(n) < 100000) ? d : null;
+        if (!player.rc) this.raceQuit(id);
         this.changed = true;
         return;
       }
@@ -288,6 +305,40 @@ export class Room {
     socket.addEventListener('error', leave);
     this.timer ??= setInterval(() => this.tick(), 125);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  raceMessage(extra) {
+    const r = this.race;
+    return JSON.stringify({ race: r ? { phase: r.phase, left: Math.max(r.ends - Date.now(), 0), ids: r.ids, laps: RACE_LAPS, finish: r.finish } : null, ...extra });
+  }
+
+  raceSay(extra) {
+    const message = this.raceMessage(extra);
+    for (const p of this.players.values()) { try { p.socket.send(message); } catch {} }
+  }
+
+  raceSet(race, extra) { this.race = race; this.raceSay(extra); }
+
+  raceQuit(id) {
+    const r = this.race;
+    if (!r || !r.ids.includes(id)) return;
+    r.ids = r.ids.filter((i) => i !== id);
+    if (r.phase !== 'join' && !r.ids.length) this.raceSet(null); else this.raceSay();
+  }
+
+  raceTick(now) {
+    const r = this.race;
+    if (!r) return;
+    const all = r.phase === 'run' && r.ids.every((id) => r.finish.some((f) => f[0] === id));
+    if (now < r.ends && !all) return;
+    if (r.phase === 'join') {
+      // nobody in: anyone still holding a car is sent back to their own
+      if (!r.ids.length) return this.raceSet(null, { out: true });
+      this.raceSet({ phase: 'run', ends: now + RACE_GRID + 180000, ids: r.ids, finish: [] });
+    } else if (r.phase === 'run') this.raceSet({ phase: 'done', ends: now + RACE_SHOW, ids: r.ids, finish: r.finish });
+    // the next countdown starts by itself while there are still drivers
+    else if ([...this.players.values()].some((p) => p.rc)) this.raceSet({ phase: 'join', ends: now + RACE_JOIN, ids: [], finish: [] });
+    else this.raceSet(null);
   }
 
   // past midnight: yesterday's lines go, on the server and on every screen
@@ -320,16 +371,18 @@ export class Room {
     const p = this.players.get(id);
     if (!p) return;
     this.players.delete(id);
+    this.raceQuit(id);
     try { if (goodbye) p.socket.send(JSON.stringify(goodbye)); p.socket.close(1000, 'gone'); } catch {}
     this.changed = true;
     this.send();
-    if (!this.players.size) { clearInterval(this.timer); this.timer = null; }
+    if (!this.players.size) { clearInterval(this.timer); this.timer = null; this.race = null; }
   }
 
   tick() {
     // phones that lock or close without saying goodbye go quiet; clear their cars away
     const now = Date.now();
     for (const [id, p] of this.players) if (now - p.seen > 12000) this.drop(id);
+    this.raceTick(now);
     if (now - (this.dayAt || 0) > 5000) {
       this.dayAt = now; this.freshDay();
       const here = new Set([...this.players.values()].map((p) => p.name.toLowerCase()));
