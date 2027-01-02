@@ -165,6 +165,12 @@ export class Room {
   }
 
   async banking(key, m) {
+    if (m.op === 'ticket') {
+      this.ticketed ??= new Map();
+      if (Date.now() - (this.ticketed.get(key) || 0) < 20000) return { ok: true, bank: await this.bank(key) };
+      this.ticketed.set(key, Date.now());
+      return { ok: true, bank: await this.pay(key, -5, 'Speeding ticket') };
+    }
     if (m.op === 'fuel' && m.cost > 0 && m.cost <= TANK_PRICE) return { ok: true, bank: await this.pay(key, -cents(m.cost), 'Gas') };
     if (m.op === 'tow' && m.meters >= 0 && m.meters <= 5000) {
       this.towPaid ??= new Map();
