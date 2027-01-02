@@ -105,6 +105,18 @@ export class Room {
         try { f = JSON.parse(m.fleet); } catch {}
         if (f && Array.isArray(f.cars) && f.cars.length >= 1 && f.cars.length <= 3 && f.cars[f.on] && f.cars.every((c) => CAR.test(c.car))) await this.state.storage.put('fleet:' + key, m.fleet);
       }
+      // everyone else's cars, kept at the shop
+      if (typeof m.cars === 'string' && m.cars.length < 600) {
+        let f = null;
+        try { f = JSON.parse(m.cars); } catch {}
+        if (f && Array.isArray(f.cars) && f.cars.length >= 1 && f.cars.length <= 3 && f.cars[f.on] !== undefined && f.cars.every((c) => CAR.test(c))) await this.state.storage.put('cars:' + key, m.cars);
+      }
+      // where the owner's cars are, so everyone else can see them
+      if (key === 'zach' && Array.isArray(m.out) && m.out.length >= 1 && m.out.length <= 3 && m.out.every((c) => Array.isArray(c) && c.length === 6 && CAR.test(c[0]) && c.slice(1).every((v) => Number.isFinite(v) && Math.abs(v) < 20000))) {
+        await this.state.storage.put('out', m.out);
+        const message = JSON.stringify({ out: m.out });
+        for (const p of this.players.values()) { try { p.socket.send(message); } catch {} }
+      }
       // wrecks delivered for the tow service; the count only ever goes up
       if (Number.isInteger(m.tows) && m.tows > 0 && m.tows < 100000) {
         const had = (await this.state.storage.get('tows:' + key)) || 0;
@@ -120,7 +132,7 @@ export class Room {
     await this.state.storage.put('seen:' + key, { at: now, name });
     // the owner also gets the car that waits in his driveway while its driver is away
     const guest = key === 'zach' && (await this.state.storage.get('user:meg')) ? (await this.state.storage.get('car:meg')) || '0.0.0.1.0.0.0.0' : null;
-    return reply({ ok: true, guest, bank: await this.bank(key), created: !saved, car: await this.state.storage.get('car:' + key), fleet: await this.state.storage.get('fleet:' + key), tows: await this.state.storage.get('tows:' + key), park: await this.state.storage.get('park:' + key) });
+    return reply({ ok: true, guest, bank: await this.bank(key), created: !saved, car: await this.state.storage.get('car:' + key), fleet: await this.state.storage.get('fleet:' + key), cars: await this.state.storage.get('cars:' + key), tows: await this.state.storage.get('tows:' + key), park: await this.state.storage.get('park:' + key) });
   }
 
   async rcTop() {
@@ -251,6 +263,7 @@ export class Room {
           socket.send(JSON.stringify({ chat: this.chat }));
           socket.send(JSON.stringify({ riders: this.riderList() }));
           if (this.race) socket.send(this.raceMessage());
+          this.state.storage.get('out').then((out) => { if (out) try { socket.send(JSON.stringify({ out })); } catch {} });
           this.rcTop().then((rc) => { try { socket.send(JSON.stringify({ rc })); } catch {} });
           // join partway through a show and it picks up where everyone else is
           if (this.showAt && now - this.showAt < SHOW_MS) socket.send(JSON.stringify({ show: now - this.showAt }));

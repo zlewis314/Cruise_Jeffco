@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.48</title>
+<title>Cruise JeffCo V4.49</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -264,7 +264,7 @@ body.rc #raceBtn.on{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.48</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.49</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -309,10 +309,10 @@ body.rc #raceBtn.on{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.48</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.49</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.48.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.49.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -5276,6 +5276,7 @@ function connect(){
     if(m.riders){ riders=m.riders; if($('ridePanel').classList.contains('open')) drawRides(); return; }
     if(m.show!==undefined){ showTest(m.show>=0, Math.max(0,m.show)); return; }
     if(m.rc){ rcTop(m.rc); return; }
+    if(m.out){ outCars=m.out; return; }
     if(m.race!==undefined){ onRace(m.race, m.out); return; }
     if(m.fx){      // another driver's horn or hydraulics
       const [id,kind]=m.fx, o=others.get(id), d=o?.car.userData; if(!d) return;
@@ -7281,6 +7282,32 @@ function frameGarage(){
   if(garage.open) camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*0.24,innerWidth,innerHeight); else camera.clearViewOffset();
   camera.fov=55; camera.updateProjectionMatrix();
 }
+// everyone else keeps up to three cars at John's: the one picked when they leave is the one they drive
+let myCars=null;
+const carsKey=()=>'drive-cars-'+myName.toLowerCase();
+const goodCars=t=>{ try{ const f=JSON.parse(t); if(f && Array.isArray(f.cars) && f.cars.length>=1 && f.cars.length<=3 && f.cars[f.on]!==undefined && f.cars.every(c=>carFrom(c))) return f; }catch{} return null; };
+function loadCars(server){
+  let local=null; try{ local=goodCars(localStorage.getItem(carsKey())); }catch{}
+  myCars=goodCars(server) || local || {on:0,cars:[carCode(myCar)]};
+  myCars.cars[myCars.on]=carCode(myCar);
+}
+function saveCars(){
+  if(!myCars) return;
+  myCars.cars[myCars.on]=carCode(myCar);
+  const text=JSON.stringify(myCars), car=myCars.cars[myCars.on];
+  try{ localStorage.setItem(carsKey(), text); localStorage.setItem(carKey(), car); }catch{}
+  if(SERVER) fetch(SERVER+'/car', {method:'POST', body:JSON.stringify({name:myName,pin:myPin,car,cars:text})}).catch(()=>{});
+}
+function useCar(i){
+  myCars.on=i; applyCar(earned(carFrom(myCars.cars[i]))); saveCars(); sendCar(); drawGarage();
+}
+function pickCar(i){
+  if(i===myCars.on) return;
+  sfx.shop('w'); myCars.cars[myCars.on]=carCode(myCar);
+  if(i>=myCars.cars.length) myCars.cars.push(carCode({...stock(), c:i}));      // a plain new one to build your way
+  useCar(i);
+}
+function dropMine(){ if(myCars.cars.length<2) return; myCars.cars.splice(myCars.on,1); useCar(0); }
 function drawGarage(){
   const hex=n=>'#'+n.toString(16).padStart(6,'0');
   const section=title=>{ const d=document.createElement('div'); d.className='pick';
@@ -7304,6 +7331,13 @@ function drawGarage(){
     fleet.cars.forEach((c,i)=>button(line,(i+1)+' · '+STYLES[i===fleet.on ? myCar.b : carFrom(c.car).b],i===fleet.on,()=>garageCar(i)));
     if(fleet.cars.length<3) button(line,'+ New car',false,()=>garageCar(fleet.cars.length));
     if(fleet.cars.length>1){ let sure=false; const b=button(line,'✕ Remove car '+(fleet.on+1),false,()=>{ if(sure) return removeCar(); sure=true; b.textContent='Tap again to remove'; }); }
+    return d;
+  };
+  const shopCars=()=>{
+    const [d,line]=section('My cars (up to 3)');
+    myCars.cars.forEach((c,i)=>button(line,(i+1)+' · '+STYLES[i===myCars.on ? myCar.b : carFrom(c).b],i===myCars.on,()=>pickCar(i)));
+    if(myCars.cars.length<3) button(line,'+ New car',false,()=>pickCar(myCars.cars.length));
+    if(myCars.cars.length>1){ let sure=false; const b=button(line,'✕ Remove car '+(myCars.on+1),false,()=>{ if(sure) return dropMine(); sure=true; b.textContent='Tap again to remove'; }); }
     return d;
   };
   const row=(title,names,key)=>{
@@ -7354,7 +7388,7 @@ function drawGarage(){
     d.firstChild.textContent=name; d.querySelector('u').style.width=Math.min(100,v/1.45*100)+'%'; stats.append(d);
   }
   const box=$('garageRows'), scrolled=box.scrollTop;
-  box.replaceChildren(...(fleet ? [mine()] : []), row('Style',STYLES,'b'), row('Color',COLORS,'c'), row('Finish',FINISHES,'f'), twoTone(), row('Wheels',WHEELS,'w'), row('Height',RIDES,'r'), row('Stripes',STRIPES,'s'), row('Graphics',GRAPHICS,'g'), row('Extras',EXTRAS,'x'), ...(myCar.x&4 ? [row('Underglow color',GLOWS,'u')] : []), ...ADDONS.map(addons), smokes(), row('Headlights',HEADS,'h'), horns(), plate(), chopColors(), stats);
+  box.replaceChildren(...(fleet ? [mine()] : myCars ? [shopCars()] : []), row('Style',STYLES,'b'), row('Color',COLORS,'c'), row('Finish',FINISHES,'f'), twoTone(), row('Wheels',WHEELS,'w'), row('Height',RIDES,'r'), row('Stripes',STRIPES,'s'), row('Graphics',GRAPHICS,'g'), row('Extras',EXTRAS,'x'), ...(myCar.x&4 ? [row('Underglow color',GLOWS,'u')] : []), ...ADDONS.map(addons), smokes(), row('Headlights',HEADS,'h'), horns(), plate(), chopColors(), stats);
   box.scrollTop=scrolled;
 }
 function openGarage(away){
@@ -7367,7 +7401,7 @@ function openGarage(away){
 function keepCar(car){
   try{ localStorage.setItem(carKey(), car); }catch{}
   if(SERVER) fetch(SERVER+'/car', {method:'POST', body:JSON.stringify({name:myName,pin:myPin,car})}).catch(()=>{});
-  saveFleet();
+  saveFleet(); saveCars();
 }
 function closeGarage(){
   resetView(); garage.open=false; parked.visible=true; document.body.classList.remove('garage'); camera.near=garage.near; frameGarage();
@@ -7981,6 +8015,32 @@ function drawGuest(){
   const p=homeSpot(3), [x,z]=toXZ(p[0],p[1]), g=new THREE.Group();
   g.add(makeCar(cfg).group); g.position.set(x,p[3],z); g.rotation.y=p[2]; guestGroup.add(g);
 }
+// everyone else sees all of the owner's cars: the ones parked, and the one last driven while he is away
+const outGroup=new THREE.Group(); scene.add(outGroup);
+let outCars=[], outShown='', outSent='', outAt=0;
+function drawOut(){
+  const online=[...others.values()].some(o=>o.name?.toLowerCase()==='zach');
+  const show=fleet ? [] : outCars.filter(c=>!(c[5] && online) && carFrom(c[0])), want=JSON.stringify(show);
+  if(want===outShown) return;
+  outShown=want; [...outGroup.children].forEach(dropCar);
+  for(const [code,x,z,y,h] of show){ const g=new THREE.Group(); g.add(makeCar(carFrom(code)).group); g.position.set(x,y,z); g.rotation.y=h; outGroup.add(g); }
+}
+// the owner's side: say where all the cars are, a few seconds apart and once more on the way out
+function sendOut(last){
+  if(!fleet || !started || !SERVER || (!last && Date.now()-outAt<4000)) return;
+  const r=v=>Math.round(v*100)/100;
+  const list=fleet.cars.map((c,i)=>{
+    if(i===fleet.on){ const p=rc.on ? rc.mine : fly.on ? leftCar : S; return p && [carCode(myCar), r(p.x), r(p.z), r(p.y), r(p.h), fly.on || rc.on ? 0 : 1]; }
+    const spot=c.spot || homeSpot(i); if(!spot) return null;
+    const [x,z]=toXZ(spot[0],spot[1]); return [c.car, r(x), r(z), r(spot[3]), r(spot[2]), 0];
+  }).filter(Boolean);
+  const text=JSON.stringify(list);
+  if(!list.length || (!last && text===outSent)) return;
+  outSent=text; outAt=Date.now();
+  fetch(SERVER+'/car', {method:'POST', keepalive:true, body:JSON.stringify({name:myName,pin:myPin,out:list})}).catch(()=>{ outSent=''; });
+}
+addEventListener('pagehide',()=>sendOut(true));
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) sendOut(true); });
 // the owner's cars that are somewhere other than the driveway, for the maps
 function carsOut(){
   if(!fleet) return [];
@@ -8110,7 +8170,7 @@ setInterval(()=>{
   const ok=started && !fly.on && !garage.open && Math.abs(S.v)<6, heliHere=ok && nearChop() && document.getElementById('heliBtn').style.display==='block', b=document.getElementById('swapBtn');
   const many=started && !fly.on && !garage.open && fleet?.cars.length>1;
   $('carsBtn').style.display=many ? 'block' : 'none'; if(!many) $('carsPick').style.display='none';
-  if(started) drawGuest();
+  if(started){ drawGuest(); drawOut(); sendOut(); }
   b.style.display=heliHere || (ok && parkedNear()) ? 'block' : 'none'; b.textContent=heliHere ? '🚁 Get in' : '🔑 Drive this car';
 },250);
 // or just tap a parked car
@@ -8225,7 +8285,7 @@ on('start',async b=>{
   if(owner && kimm) $('showBtn').style.display='block';
   if(owner){ if(home) $('goHome').style.display='block'; if(shop) $('goJohns').style.display='block'; if(track) $('goTrack').style.display='block'; }
   gotBank(res.bank||null); spotsSent=false;
-  loadWrecks(); loadPark(); if(owner){ loadFleet(res.fleet); if(home) $('bringBtn').style.display='block'; guestCode=res.guest||null; }
+  loadWrecks(); loadPark(); if(!owner) loadCars(res.cars); if(owner){ loadFleet(res.fleet); if(home) $('bringBtn').style.display='block'; guestCode=res.guest||null; }
   if(isGuest() && home){ $('bringBtn').style.display='block'; teleport('home'); } started=true; loadChop(); connect(); $('title').remove();
   try{ if(!localStorage.getItem('drive-howto')){ localStorage.setItem('drive-howto','1'); openPanel('howPanel'); } }catch{}
 }); on('addStop',()=>place('stop')); on('addLight',()=>place('light')); on('addSignal',()=>place('signal')); on('undo',undo);
