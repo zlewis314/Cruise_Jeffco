@@ -83,10 +83,10 @@ export class Room {
     // RC speedway: each driver's quickest lap
     if (path === '/rc') {
       if (Number.isInteger(m.ms) && m.ms >= 2500 && m.ms < 120000) {
-        const laps = (await this.state.storage.get('rcLaps')) || {};
+        const laps = (await this.state.storage.get('rcLaps2')) || {};
         if (!laps[key] || m.ms < laps[key].ms) {
           laps[key] = { name, ms: m.ms };
-          await this.state.storage.put('rcLaps', laps);
+          await this.state.storage.put('rcLaps2', laps);
           const message = JSON.stringify({ rc: await this.rcTop() });
           for (const p of this.players.values()) { try { p.socket.send(message); } catch {} }
         }
@@ -124,7 +124,7 @@ export class Room {
   }
 
   async rcTop() {
-    return Object.values((await this.state.storage.get('rcLaps')) || {}).sort((a, b) => a.ms - b.ms).slice(0, 5).map((l) => [l.name, l.ms]);
+    return Object.values((await this.state.storage.get('rcLaps2')) || {}).sort((a, b) => a.ms - b.ms).slice(0, 5).map((l) => [l.name, l.ms]);
   }
 
   async bank(key) { return (await this.state.storage.get('bank:' + key)) || { bal: START, log: [] }; }
