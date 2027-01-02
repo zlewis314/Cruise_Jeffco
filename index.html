@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.49</title>
+<title>Cruise JeffCo V4.50</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -67,6 +67,11 @@ body.flying.photo #carHere,body.flying.real #carHere,body.flying.garage #carHere
 #apps i{display:block;width:52px;height:52px;margin:0 auto 5px;border-radius:14px;background:#fff;font-style:normal;font-size:28px;line-height:52px;color:#0b1622}
 #apps #lewberApp i{background:#ff4fa3}
 #apps #bankApp i{background:#35e06a}
+#apps #progApp i{background:#ffc61a}
+.prog{margin:14px 0;text-align:left}
+.prog b{display:flex;justify-content:space-between}
+.prog s{display:block;height:10px;margin-top:6px;border-radius:5px;background:#fff3;text-decoration:none;overflow:hidden}
+.prog u{display:block;height:100%;background:#35e06a}
 #apps span{display:block;color:#fff;text-shadow:0 1px 2px #000}
 #cash{font-size:14px;font-weight:800;color:#7dffa8;text-decoration:none;white-space:nowrap}
 #cash:empty{display:none}
@@ -233,6 +238,7 @@ body.rc #raceBtn.on{display:block}
   <div id="apps">
     <button id="lewberApp">🚕 Lewber</button>
     <button id="bankApp">🏦 Bank</button>
+    <button id="progApp">🏆 Progress</button>
     <button id="mapApp">🗺️ Map</button>
     <button id="camBtn">📷 Camera</button>
     <button id="customize" style="display:none">🎨 Garage</button>
@@ -264,7 +270,7 @@ body.rc #raceBtn.on{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.49</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.50</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -281,6 +287,9 @@ body.rc #raceBtn.on{display:block}
 </div></div>
 <div class="panel" id="bankPanel"><div class="card phone">
   <button class="close">✕</button><h2>🏦 Bank</h2><div id="bankBal"></div><div id="bankSums"></div><div id="bankLog"></div>
+</div></div>
+<div class="panel" id="progPanel"><div class="card phone">
+  <button class="close">✕</button><h2>🏆 Progress</h2><div id="progNote"></div><div id="progList"></div>
 </div></div>
 <div class="panel" id="mapPanel"><div class="card">
   <button class="close">✕</button><h2>Where you can drive</h2>
@@ -300,7 +309,7 @@ body.rc #raceBtn.on{display:block}
     <h3>Drive</h3>
     <p>◀ ▶ steer · ▲ gas · ▼ brake and reverse · ⚡ boost<br>Drag the screen to look around.</p>
     <h3>Earn money</h3>
-    <p><b>🚕 Lewber:</b> open your 📱 Phone, tap a rider, check the route and accept. Stop beside them, then stop at the green light.<br><b>🍕 Pizza:</b> stop at the red ring by Domino's on Imperial Main, tap Deliver a pizza, and follow the orange line.<br><b>🪝 Tow:</b> drive into the circle by the fenced lot at John's.</p>
+    <p><b>🚕 Lewber:</b> open your 📱 Phone, tap a rider, check the route and accept. Stop beside them, then stop at the green light.<br><b>🍕 Pizza:</b> stop at the red ring by Domino's on Imperial Main, tap Deliver a pizza, and follow the orange line.<br><b>🪝 Tow:</b> drive into the circle by the fenced lot at John's.<br><b>🏆 Progress:</b> 5 tows, 5 Lewbers and 5 pizzas unlocks the helicopter.</p>
     <h3>Spend it</h3>
     <p>Stop at a gas station and hold to fill up. Run dry with under $5 and Zach's Tow gives you half a tank.</p>
     <h3>More</h3>
@@ -309,10 +318,10 @@ body.rc #raceBtn.on{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.49</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.50</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.49.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.50.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -764,7 +773,7 @@ function addRoad(tags, geom, e){
   }
   const all = profiles.get(e.id ?? e) || smooth(geom.map(g=>toXZ(g.lat,g.lon))).map(([x,z])=>[x,z,ground(x,z)]);
   // keep only what lies inside the drivable area
-  const runs=[[]]; for(const q of all) inside(q) && !(tags.highway==='service' && (oaks.some(o=>Math.abs(q[0]-o.x)<100 && Math.abs(q[1]-o.z)<100 && inRing(q[0],q[1],o.clear)) || (q[0]>700 && q[0]<815 && inRing(q[0],q[1],RINK.yard)) || shop?.onLot(q[0],q[1]) || bowl?.onLot(q[0],q[1]) || onStationLot(q[0],q[1]) || plaza?.onLot(q[0],q[1]) || windsor?.onLot(q[0],q[1]))) ? runs.at(-1).push(q) : runs.at(-1).length && runs.push([]);
+  const runs=[[]]; for(const q of all) inside(q) && !(tags.highway==='service' && (oaks.some(o=>Math.abs(q[0]-o.x)<100 && Math.abs(q[1]-o.z)<100 && inRing(q[0],q[1],o.clear)) || (q[0]>700 && q[0]<815 && inRing(q[0],q[1],RINK.yard)) || inRing(q[0],q[1],MOTEL.yard) || shop?.onLot(q[0],q[1]) || bowl?.onLot(q[0],q[1]) || onStationLot(q[0],q[1]) || plaza?.onLot(q[0],q[1]) || windsor?.onLot(q[0],q[1]))) ? runs.at(-1).push(q) : runs.at(-1).length && runs.push([]);
   const o=overpass(), main=o && MAIN_RE.test(tags.name||'') && tags.oneway!=='yes';
   for(const pts of runs){
     if(pts.length<2) continue;
@@ -3068,8 +3077,255 @@ function rampAt(run,px,pz){
   return h;
 }
 const onOakDrive=(o,px,pz,pad=0)=>o.drive.some((p,i)=>i && segDist(px,pz,o.drive[i-1],p)<2.2+pad);
-const nearOaks=(px,pz)=>oaks.some(o=>Math.abs(px-o.x)<110 && Math.abs(pz-o.z)<110 && (ringDist(o.clear,px,pz)<2 || onOakDrive(o,px,pz,3)));
+const nearOaks=(px,pz)=>Math.hypot(px-HILL.x+7,pz-HILL.z+9)<32 || Math.hypot(px-HILL.x,pz-HILL.z)<27 || (Math.abs(px-684)<7 && pz>1600 && pz<1672) || (Math.hypot(px-MOTEL.x,pz-MOTEL.z)<80 && inRing(px,pz,MOTEL.yard)) || Math.hypot(px-1245,pz+3443)<12 || Math.hypot(px-100,pz+121)<5 || oaks.some(o=>Math.abs(px-o.x)<110 && Math.abs(pz-o.z)<110 && (ringDist(o.clear,px,pz)<2 || onOakDrive(o,px,pz,3)));
 const oakPaved=(px,pz)=>oaks.find(o=>Math.abs(px-o.x)<100 && Math.abs(pz-o.z)<100 && (o.paved.some(r=>inRing(px,pz,r)) || onOakDrive(o,px,pz)));
+// a man with a sign at the top of the off-ramp, and a little chicken coop across from the burnt house
+const BEGGAR={x:100.3,z:-120.4, up:3.48};   // up: the ramp is built up above the plain ground
+const COOP={x:1248,z:-3444};
+const hens=[], feathers=[];
+function buildRoadside(){
+  const panel=(w,h,paint,x,y,z,turn)=>{ const cv=document.createElement('canvas'); cv.width=512; cv.height=Math.round(512*h/w);
+    paint(cv.getContext('2d'),cv.width,cv.height); const map=new THREE.CanvasTexture(cv); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=8;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map, transparent:true})); m.position.set(x,y,z); m.rotation.y=turn; scene.add(m); };
+  {
+    const {x,z,up}=BEGGAR, y=ground(x,z)+up, ang=Math.atan2(94-x,-131-z), s=Math.sin(ang), c=Math.cos(ang);
+    // a = to his left, f = out in front of him
+    const part=(a,f,h,w,ht,l,color)=>box(x+c*a+s*f, y+h, z-s*a+c*f, ang, w,ht,l, col(color));
+    for(const a of [-0.16,0.16]){ part(a,0.05,0,0.22,0.12,0.4,0x3a2a1c); part(a,0,0.1,0.22,0.8,0.25,0x3f4a5c); }
+    part(0,0,0.9,0.62,0.72,0.36,0x5b5a3e);                              // old army jacket
+    for(const a of [-0.4,0.4]){ part(a,0.08,1.02,0.16,0.55,0.18,0x5b5a3e); part(a*0.9,0.25,1.05,0.13,0.13,0.14,0xc99674); }
+    part(0,0,1.62,0.34,0.34,0.32,0xc99674);                             // head
+    part(0,0.15,1.57,0.3,0.2,0.1,0x8d877c);                             // beard
+    part(0,-0.01,1.9,0.38,0.16,0.36,0x7a2f2a);                          // beanie
+    for(const a of [-0.08,0.08]) part(a,0.165,1.8,0.05,0.05,0.01,0x222222);
+    part(0,0.33,0.9,0.92,0.56,0.04,0xb08a56);                           // cardboard
+    panel(0.9,0.54,words('ANYTHING\nHELPS\nGOD BLESS','#b9945e','#1d1a16','900'), x+s*0.36, y+1.18, z+c*0.36, ang);
+    part(-0.85,-0.15,0,0.42,0.38,0.3,0x2f3a2c);                         // backpack on the grass
+    wallHash.add([x-0.4,z,x+0.4,z,y-1,y+2], x-1,z-1,x+1,z+1);
+  }
+  {
+    const x=COOP.x-4.6, z=COOP.z+1.5, y=ground(x,z), ang=Math.PI/2, red=0xa33b30, trim=0xece6d8;
+    // it faces east, toward the road
+    for(const dx of [-0.95,0.95]) for(const dz of [-1.25,1.25]) box(x+dx,y-0.4,z+dz,0,0.16,1,0.16,col(0x6b5138));
+    box(x,y+0.6,z,0,2.2,1.5,2.8,col(red));
+    for(let i=0;i<6;i++){ const u=-1.25+i*0.25, h=2.1+i*0.11; box(x+u,y+h,z,0,0.3,0.1,3.15,col(0x4b4e55)); box(x-u,y+h,z,0,0.3,0.1,3.15,col(0x4b4e55)); }
+    for(const dz of [-1.4,1.4]) for(let i=0;i<5;i++) box(x,y+2.1+i*0.12,z+dz,0,2.1-i*0.45,0.13,0.04,col(red));
+    box(x+1.12,y+0.62,z+0.5,0,0.06,0.85,0.65,col(0x2a1c12));            // pop door and its ramp
+    for(let i=0;i<7;i++) box(x+1.3+i*0.19,y+0.55-i*0.095,z+0.5,0,0.24,0.07,0.6,col(0x8a6b45));
+    box(x+1.12,y+1.15,z-0.65,0,0.06,0.55,0.65,col(trim)); box(x+1.15,y+1.22,z-0.65,0,0.02,0.4,0.5,col(0x27313c));
+    for(const dz of [-1.41,1.41]) box(x+1.1,y+0.6,z+dz,0,0.08,1.5,0.1,col(trim));
+    panel(1.5,0.34,words('FRESH EGGS',null,'#ffffff','900'), x+1.15, y+1.9, z, ang);
+    const r=[[-1.2,-1.5],[1.2,-1.5],[1.2,1.5],[-1.2,1.5]].map(([a,b])=>[x+a,z+b]);
+    r.forEach((p,i)=>{ const q=r[(i+1)%4]; wallHash.add([p[0],p[1],q[0],q[1],y-1,y+3], Math.min(p[0],q[0])-1,Math.min(p[1],q[1])-1,Math.max(p[0],q[0])+1,Math.max(p[1],q[1])+1); });
+  }
+  const mat=h=>new THREE.MeshLambertMaterial({color:h});
+  const cube=new THREE.BoxGeometry(1,1,1);
+  const coats=[0xffffff,0xb5651d,0xffffff,0x2f2a28,0xd9a25a,0xe8e2d5];
+  coats.forEach((coat,i)=>{
+    const g=new THREE.Group(), neck=new THREE.Group(), body=mat(coat);
+    const part=(to,m,w,h,l,px,py,pz)=>{ const b=new THREE.Mesh(cube,m); b.scale.set(w,h,l); b.position.set(px,py,pz); to.add(b); return b; };
+    part(g,body,0.34,0.3,0.46,0,0.36,0);
+    part(g,body,0.2,0.24,0.14,0,0.5,-0.27).rotation.x=-0.45;           // tail
+    for(const a of [-0.19,0.19]) part(g,body,0.06,0.2,0.3,a,0.38,-0.02);
+    neck.position.set(0,0.46,0.2); g.add(neck);
+    part(neck,body,0.17,0.3,0.17,0,0.12,0.04);
+    part(neck,mat(0xd0262b),0.05,0.1,0.13,0,0.31,0.05);                 // comb and wattle
+    part(neck,mat(0xd0262b),0.05,0.08,0.04,0,0.09,0.15);
+    part(neck,mat(0xf0a020),0.07,0.05,0.11,0,0.17,0.17);
+    for(const a of [-0.09,0.09]) part(neck,mat(0x111111),0.01,0.04,0.04,a,0.21,0.08);
+    const legs=[-0.09,0.09].map(a=>{ const leg=new THREE.Group(); leg.position.set(a,0.23,0); g.add(leg); part(leg,mat(0xf0a020),0.04,0.23,0.04,0,-0.11,0); part(leg,mat(0xf0a020),0.09,0.03,0.14,0,-0.22,0.04); return leg; });
+    g.scale.setScalar(1.25); scene.add(g);
+    const a=i*Math.PI/3;
+    hens.push({g,neck,legs,coat,x:COOP.x+Math.cos(a)*3,z:COOP.z+Math.sin(a)*3,h:a,tx:0,tz:0,wait:Math.random()*2,back:0,step:0});
+  });
+}
+const featherGeo=new THREE.PlaneGeometry(0.09,0.26);
+function poof(h){
+  const mats=[h.coat,0xffffff].map(c=>new THREE.MeshBasicMaterial({color:c, side:THREE.DoubleSide}));
+  for(let i=0;i<28;i++){
+    const m=new THREE.Mesh(featherGeo,mats[i%4?0:1]); m.position.set(h.x,ground(h.x,h.z)+0.5,h.z); scene.add(m);
+    const a=Math.random()*Math.PI*2, out=0.5+Math.random()*2.5;
+    feathers.push({m,vx:Math.cos(a)*out,vy:2+Math.random()*4,vz:Math.sin(a)*out,t:0,spin:Math.random()*6});
+  }
+}
+// hens peck about, scurry from anything close, and burst into feathers if a car catches them
+function critterTick(dt){
+  for(let i=feathers.length-1;i>=0;i--){
+    const f=feathers[i], p=f.m.position, floor=ground(p.x,p.z)+0.04; f.t+=dt;
+    if(p.y>floor){
+      const drag=Math.max(0,1-dt*2.2); f.vx*=drag; f.vz*=drag; f.vy=Math.max(-0.9,f.vy-9*dt);
+      p.x+=(f.vx+Math.sin(f.t*5+f.spin)*0.5)*dt; p.y+=f.vy*dt; p.z+=(f.vz+Math.cos(f.t*4+f.spin)*0.5)*dt;
+      f.m.rotation.set(f.t*3+f.spin, f.spin, Math.sin(f.t*6+f.spin));
+    } else { p.y=floor; f.m.rotation.set(-Math.PI/2,0,f.spin); }
+    if(f.t>14){ scene.remove(f.m); feathers.splice(i,1); }
+  }
+  const car=!fly.on && !rc.on && !real.on;
+  const near=Math.hypot(S.x-COOP.x,S.z-COOP.z);
+  for(const h of hens){
+    if(h.back>0){ h.back-=dt; if(h.back<=0){ h.x=COOP.x-2; h.z=COOP.z+2; h.g.visible=near<400; } else { h.g.visible=false; continue; } }
+    h.g.visible=Math.hypot(camera.position.x-h.x,camera.position.z-h.z)<400;
+    if(near>400) continue;
+    let speed=0;
+    const dx=h.x-S.x, dz=h.z-S.z, d=Math.hypot(dx,dz);
+    if(car){
+      // nose to tail of the car, a metre or so either side
+      const fx=Math.sin(S.h), fz=Math.cos(S.h), along=Math.max(-2,Math.min(2,dx*fx+dz*fz));
+      if(Math.abs(S.v)>0.8 && Math.abs(S.y-ground(h.x,h.z))<2.5 && Math.hypot(dx-fx*along,dz-fz*along)<1.15){ poof(h); h.g.visible=false; h.back=60; sfx.cluck?.(); continue; }
+    }
+    if(car && d<5 && Math.abs(S.v)>0.8){ h.tx=h.x+dx/(d||1)*3; h.tz=h.z+dz/(d||1)*3; h.wait=0; speed=2.6; }
+    else if(h.wait>0){ h.wait-=dt; if(h.wait<=0){ const a=Math.random()*Math.PI*2, r=Math.random()*5; h.tx=COOP.x+Math.cos(a)*r; h.tz=COOP.z+Math.sin(a)*r; } }
+    else speed=1.1;
+    // stay in the yard
+    const ox=h.tx-COOP.x, oz=h.tz-COOP.z, o=Math.hypot(ox,oz); if(o>5.5){ h.tx=COOP.x+ox/o*5.5; h.tz=COOP.z+oz/o*5.5; }
+    const gx=h.tx-h.x, gz=h.tz-h.z, left=Math.hypot(gx,gz);
+    if(speed && left<0.15){ speed=0; h.wait=0.6+Math.random()*2.5; }
+    if(speed){ h.h=Math.atan2(gx,gz); const m=Math.min(left,speed*dt); h.x+=gx/left*m; h.z+=gz/left*m; h.step+=dt*speed*9; }
+    else h.step=0;
+    h.g.position.set(h.x,ground(h.x,h.z),h.z); h.g.rotation.y=h.h;
+    h.legs[0].rotation.x=Math.sin(h.step)*0.7; h.legs[1].rotation.x=-Math.sin(h.step)*0.7;
+    h.neck.rotation.x=speed ? Math.sin(h.step*2)*0.15 : Math.max(0,Math.sin(performance.now()/170+h.coat%7))*1.5;
+  }
+}
+// the Pleasant View Motel: a long low wing, a back wing and the two-storey office, all a bit worse for wear
+const MOTEL={x:795,z:-3095, lot:[[774,-3090],[810,-3124],[825,-3137],[832,-3135],[846,-3101],[858,-3076],[838,-3062],[802,-3056],[797,-3060]],
+  yard:[[755,-3092],[806,-3142],[834,-3142],[866,-3074],[795,-3046]]};
+const stack=[];
+function buildMotel(){
+  const quad=(a,b,c,d,color)=>{ tri(a,b,c,color); tri(a,c,d,color); };
+  const y=ground(MOTEL.x,MOTEL.z), cream=0xcfc29a, grime=0x9d9270, brown=0x5a3527, roofc=0x6e4234, patch=0x4c2f28, glass=0x2c3742, ply=0xa98a5c;
+  const panel=(w,h,paint,x,py,z,turn)=>{ const cv=document.createElement('canvas'); cv.width=512; cv.height=Math.round(512*h/w);
+    paint(cv.getContext('2d'),cv.width,cv.height); const map=new THREE.CanvasTexture(cv); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=8;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map, transparent:true})); m.position.set(x,py,z); m.rotation.y=turn; scene.add(m); };
+  const wall=(a,b)=>wallHash.add([a[0],a[1],b[0],b[1],y-2,y+7], Math.min(a[0],b[0])-1, Math.min(a[1],b[1])-1, Math.max(a[0],b[0])+1, Math.max(a[1],b[1])+1);
+  // a building between two points on its front wall; back is how far it goes from there
+  const block=(a,b,back,tall,rise,rc,face)=>{
+    const dx=b[0]-a[0], dz=b[1]-a[1], L=Math.hypot(dx,dz), ux=dx/L, uz=dz/L;
+    let nx=-uz, nz=ux; if((face[0]-a[0])*nx+(face[1]-a[1])*nz<0){ nx=-nx; nz=-nz; }
+    const ang=Math.atan2(ux,uz), out=Math.atan2(nx,nz);
+    const P=(u,v)=>[a[0]+ux*u+nx*v, a[1]+uz*u+nz*v];        // u along the front, v out from it
+    const B=(u,v,h,w,ht,l,c,turn=0)=>{ const [px,pz]=P(u,v); box(px,y+h,pz,ang+turn,w,ht,l,col(c)); };
+    B(L/2,-back/2,-0.3,back,tall+0.3,L,cream);
+    // roof: two slopes up to a ridge, overhanging a little
+    const R=(u,v,h)=>{ const [px,pz]=P(u,v); return [px,y+h,pz]; };
+    for(const [v,vr] of [[0.6,-back/2],[-back-0.4,-back/2]]) quad(R(-0.4,v,tall),R(L+0.4,v,tall),R(L+0.4,vr,tall+rise),R(-0.4,vr,tall+rise),col(rc));
+    for(const u of [0,L]) tri(R(u,0,tall),R(u,-back,tall),R(u,-back/2,tall+rise),col(cream));
+    const c=[P(0,0),P(L,0),P(L,-back),P(0,-back)]; c.forEach((p,i)=>wall(p,c[(i+1)%4]));
+    return {L,P,B,R,out};
+  };
+  const inside=[815,-3085];
+  const rooms=(w,n,seed)=>{ const step=w.L/n;
+    for(let i=0;i<n;i++){ const u=step*i, k=(i*7+seed)%11;
+      w.B(u+0.9,0.03,0,0.08,2.15,0.95,brown);
+      if(k===3){ w.B(u+2.4,0.04,0.95,0.08,1.2,1.15,ply); w.B(u+2.4,0.1,1.5,0.04,0.12,1.3,0x7c6340,0.0); }     // boarded up
+      else { w.B(u+2.4,0.03,0.95,0.08,1.2,1.1,0xe9e4d6); w.B(u+2.4,0.06,1.05,0.06,1,0.9,glass); if(k===7) w.B(u+2.65,0.1,1.05,0.02,0.6,0.35,0x9aa0a4); }
+      if(k%3===0) w.B(u+1.7,0.012,0,0.02,0.45+k*0.05,step*0.8,grime);      // splashed-up grime
+      if(k===5) w.B(u+1.6,0.014,1.3,0.02,1.2,0.22,grime);                  // run-off streak
+    }
+  };
+  // torn and missing shingles
+  const shingles=(w,back,tall,rise)=>{ for(let i=0;i<5;i++){ const u=w.L*(0.08+i*0.2), v=-0.4-(i%3)*0.7, h=tall+rise*(0.6-v)/(0.6+back/2)+0.04;
+    quad(w.R(u,v,h),w.R(u+1.1+i%2,v,h),w.R(u+0.9+i%2,v-0.8,h+rise*0.8/(0.6+back/2)),w.R(u+0.2,v-0.8,h+rise*0.8/(0.6+back/2)),col(patch)); }
+    for(let u=3;u<w.L;u+=7){ w.B(u,-back/2,tall+rise-0.1,0.18,0.55,0.18,0x8d9095); } };
+  const A=block([811.1,-3122.9],[776.3,-3090.6],8,2.9,1.4,roofc,inside);
+  rooms(A,11,1); shingles(A,8,2.9,1.4);
+  const C=block([776.3,-3090.6],[799.4,-3060.6],8,2.9,1.4,roofc,inside);
+  rooms(C,8,4); shingles(C,8,2.9,1.4);
+  // the office faces the road, rooms upstairs with a walkway rail along them
+  const O=block([821.6,-3136.9],[817.6,-3125.4],8,5.6,1.8,0x55605a,[840,-3125]);
+  for(const [u,h] of [[1.5,0],[4.6,0],[3,2.9],[7.4,2.9]]) O.B(u,0.03,h,0.08,2.15,0.95,0x3a2a22);
+  for(const [u,h] of [[6.6,0.95],[9.8,0.95],[1.2,3.8],[5.2,3.8],[10.4,3.8]]){ O.B(u,0.03,h,0.08,1.15,1.45,0xe9e4d6); O.B(u,0.06,h+0.1,0.06,0.95,1.25,glass); }
+  O.B(O.L/2,0.75,2.65,1.5,0.18,O.L,0x8f8870);
+  for(let u=0.2;u<O.L;u+=0.45) if(Math.abs(u-8.6)>0.5) O.B(u,1.45,2.83,0.05,0.9,0.05,0x222528);    // a couple of bars gone
+  O.B(O.L/2,1.45,3.72,0.08,0.08,O.L,0x222528);
+  for(const u of [0.15,O.L/2,O.L-0.15]) O.B(u,1.45,0,0.14,2.7,0.14,0x8f8870);
+  O.B(9.8,0.1,0.95,0.5,0.4,0.6,0x777d80);                                  // window unit hanging out
+  O.B(2.4,0.012,0,0.02,1.1,3.2,grime); O.B(11,0.012,3.2,0.02,2,0.25,grime);
+  { const [px,pz]=O.P(O.L/2,0.09); panel(6.5,0.8,words('PLEASANT VIEW MOTEL','#e6ddc4','#7c2a22','900'), px, y+5.05, pz, O.out); }
+  { const [px,pz]=O.P(6.6,0.12); panel(1.3,0.45,words('VACANCY','#1c1c1c','#ff5a48','900'), px, y+2.35, pz, O.out); }
+  // white shed out in the lot, and a sagging dumpster with bags round it
+  { const x=806, z=-3068, ang=0.65; box(x,y,z,ang,3,2.4,2.4,col(0xdedbd0)); box(x,y+2.4,z,ang,3.3,0.25,2.7,col(0x8b8a84)); box(x+1.52*Math.cos(ang),y,z-1.52*Math.sin(ang),ang,0.05,1.9,1,col(0x9a958a));
+    wallHash.add([x-1.6,z,x+1.6,z,y-1,y+3], x-3,z-3,x+3,z+3);
+    box(786,y,-3083,0.8,1.6,1.25,2.4,col(0x2f5a3c)); box(786,y+1.25,-3083,0.8,1.7,0.1,2.5,col(0x233f2b)); wallHash.add([785,-3084,787,-3082,y-1,y+2], 784,-3085,788,-3081);
+    for(const [bx,bz,k] of [[788.2,-3082,0.7],[788.6,-3083.2,0.55],[787.6,-3080.8,0.5]]) box(bx,y,bz,bx+bz,k,k*0.75,k,col(0x1d1f22)); }
+  // cracked lot: patched blacktop laid over the ground, with darker splits and stains
+  const cells=(c,x0,z0,x1,z1,lift,ring)=>{ for(let x=x0;x<x1;x+=2) for(let z=z0;z<z1;z+=2){ if(ring && !inRing(x+1,z+1,ring)) continue;
+    const Q=(px,pz)=>[px,ground(px,pz)+lift,pz]; quad(Q(x,z),Q(x+2,z),Q(x+2,z+2),Q(x,z+2),col(c)); } };
+  cells(0x55565a,776,-3140,860,-3054,0.07,MOTEL.lot);
+  for(let i=0;i<26;i++){ const px=802+((i*37)%41), pz=-3124+((i*53)%62); if(!inRing(px,pz,MOTEL.lot)) continue;
+    if(i%2) box(px,ground(px,pz)+0.075,pz,i*1.3,0.09,0.012,1.5+i%4,col(0x2c2d30)); else box(px,ground(px,pz)+0.075,pz,i,1+i%3*0.5,0.01,1.4,col(0x494a4c)); }
+  for(const [x,z] of [[831,-3106],[836,-3094],[841,-3083],[826,-3117]]){ box(x,y+0.07,z,0,0.45,0.06,0.45,col(0x222222)); box(x,y+0.12,z,0,0.24,0.35,0.24,col(0xff6a13)); box(x,y+0.47,z,0,0.14,0.3,0.14,col(0xff6a13)); box(x,y+0.4,z,0,0.2,0.1,0.2,col(0xffffff)); }
+  for(const [x,z,h,c] of [[800,-3105,0.74,8],[808,-3113,0.74,1],[793,-3078,-0.65,3]]){ const car=makeCar({...stock(), c}).group; car.position.set(x,y+0.08,z); car.rotation.y=h+Math.PI/2+0.05; scene.add(car);
+    wallHash.add([x-1,z,x+1,z,y-1,y+2], x-2,z-2,x+2,z+2); }
+  // the smoke stack on the long roof, and what comes out of it
+  const [sx,sz]=A.P(A.L*0.55,-3.2), top=y+6.3;
+  box(sx,y+3.4,sz,0,0.8,2.7,0.8,col(0x6d6a68)); box(sx,y+6.05,sz,0,1.05,0.25,1.05,col(0x3c3a39)); box(sx,y+4.9,sz,0,0.86,0.2,0.86,col(0x8a4b32));
+  const geo=new THREE.IcosahedronGeometry(0.5,1);
+  for(let i=0;i<22;i++){ const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:i%3?0x9b4fd8:0xb77cf0, transparent:true, opacity:0, depthWrite:false})); scene.add(m); stack.push({m,x:sx,y:top,z:sz,t:i/22}); }
+}
+function motelSmoke(dt){
+  if(!stack.length || Math.hypot(camera.position.x-stack[0].x,camera.position.z-stack[0].z)>900) return;
+  for(const p of stack){ p.t=(p.t+dt/9)%1; const t=p.t;
+    p.m.position.set(p.x+t*t*7+Math.sin(t*14+p.t*9)*0.4, p.y+t*13, p.z+t*t*3);
+    p.m.scale.setScalar(0.7+t*3.6); p.m.material.opacity=Math.min(1,t*9)*(1-t)*0.75; }
+}
+// the house below Rose Hill: stone and grey gables, a timber porch, and the flag painted on the lawn facing the corner
+const HILL={x:657,z:1651};
+function buildFlagHouse(){
+  const quad=(a,b,c,d,color)=>{ tri(a,b,c,color); tri(a,c,d,color); };
+  const f=[-0.55,-0.835], r=[f[1],-f[0]], ang=Math.atan2(f[0],f[1]);     // f: out the front, r: to your right as you look at it
+  const P=(a,b)=>[HILL.x+r[0]*a+f[0]*b, HILL.z+r[1]*a+f[1]*b];
+  const y=Math.max(...[[-14,4],[12,2],[-14,-9],[12,-9],[0,0]].map(p=>ground(...P(...p))))+0.15;
+  const stone=0x7d7061, stone2=0x665b4f, siding=0xbcbdb8, roofc=0x47494e, trim=0x24211f, wood=0xb67a3f, glass=0x1d262e;
+  const B=(a,b,h,w,ht,d,c)=>{ const [x,z]=P(a,b); box(x,y+h,z,ang,w,ht,d,col(c)); };
+  const R=(a,b,h)=>{ const [x,z]=P(a,b); return [x,y+h,z]; };
+  const walls=(a0,a1,b0,b1,ht,c)=>{ B((a0+a1)/2,(b0+b1)/2,-3,a1-a0,ht+3,b1-b0,c);
+    const k=[P(a0,b0),P(a1,b0),P(a1,b1),P(a0,b1)];
+    k.forEach((p,i)=>{ const q=k[(i+1)%4]; wallHash.add([p[0],p[1],q[0],q[1],y-3,y+6], Math.min(p[0],q[0])-1,Math.min(p[1],q[1])-1,Math.max(p[0],q[0])+1,Math.max(p[1],q[1])+1); }); };
+  // a gable that faces the front, with black trim up its edges and a timber truss in the peak
+  const gable=(a0,a1,b0,b1,eave,rise,face,truss=true)=>{ const m=(a0+a1)/2;
+    for(const e of [a0-0.4,a1+0.4]) quad(R(e,b1+0.35,eave),R(e,b0,eave),R(m,b0,eave+rise+0.25),R(m,b1+0.35,eave+rise+0.25),col(roofc));
+    tri(R(a0,b1,eave),R(a1,b1,eave),R(m,b1,eave+rise),col(face));
+    for(const e of [a0-0.4,a1+0.4]) quad(R(e,b1+0.37,eave-0.05),R(e,b1+0.37,eave+0.25),R(m,b1+0.37,eave+rise+0.5),R(m,b1+0.37,eave+rise+0.2),col(trim));
+    if(truss){ B(m,b1+0.06,eave+rise*0.45,(a1-a0)*0.5,0.22,0.1,wood); B(m,b1+0.06,eave+rise*0.45,0.22,rise*0.5,0.1,wood);
+      for(const k of [-1,1]) quad(R(m,b1+0.09,eave+rise*0.45),R(m+k*(a1-a0)*0.2,b1+0.09,eave+rise*0.7),R(m+k*(a1-a0)*0.2,b1+0.09,eave+rise*0.7+0.22),R(m,b1+0.09,eave+rise*0.45+0.22),col(wood)); } };
+  const pane=(a,b,h,w,ht)=>{ B(a,b,h-0.1,w+0.24,ht+0.2,0.06,trim); B(a,b+0.03,h,w,ht,0.04,glass); };
+  // the left wing: a tall grey gable, with a smaller stone one stepped out in front
+  walls(-13,-5,-9,2,3.4,siding); gable(-13,-5,-9,2,3.4,3.9,siding); pane(-7.6,2,0.9,2.8,1.9); B(-9,2.05,5.4,0.6,0.8,0.05,trim);
+  walls(-14.5,-9,2,4.2,3,stone); gable(-14.5,-9,0,4.2,3,2.4,stone); pane(-11.6,4.2,0.8,1.3,2);
+  for(let i=0;i<22;i++) B(-14.1+(i*1.37)%4.7, 4.22, 0.2+(i%7)*0.4, 0.7,0.22,0.03,stone2);
+  // the main body and its long roof
+  walls(-5,12,-9,0,3.1,siding); B(3,0.02,0,13.5,3.1,0.06,stone);
+  for(let i=0;i<34;i++) B(-3.4+(i*2.31)%13, 0.07, 0.15+(i%8)*0.38, 0.8,0.2,0.02,stone2);
+  for(const [b,e] of [[2.9,3.1],[-9.4,3.1]]) quad(R(-5.4,b,e),R(12.4,b,e),R(12.4,-4.5,6),R(-5.4,-4.5,6),col(roofc));
+  for(const a of [-5,12]) tri(R(a,0,3.1),R(a,-9,3.1),R(a,-4.5,6),col(siding));
+  // porch: deck, posts on stone feet, the little gable over the double door
+  B(3.4,1.4,-2.5,17,2.75,2.8,0x9a948a);
+  for(const a of [-3.8,-0.6,2.4,6,9,11.5]){ B(a,2.4,0.25,0.65,1,0.65,stone); B(a,2.4,1.25,0.28,1.9,0.28,wood); }
+  B(3.4,2.9,3,17.4,0.25,0.12,trim);
+  gable(1.4,7,-1,2.9,3.15,2.4,trim);
+  pane(3.6,0.08,0.3,0.95,2.3); pane(4.75,0.08,0.3,0.95,2.3); pane(-1.4,0.08,0.9,2.4,1.5); pane(8.3,0.08,0.9,2,1.5); pane(11,0.08,1.4,0.9,0.9); pane(-4.3,0.08,1.4,0.8,0.9);
+  B(-1.6,1.6,0.3,2.6,0.5,0.7,0x7a2c22); B(8.6,1.5,0.3,0.7,1,0.7,0x8a5a32);                    // porch bench and rocker
+  // stacked stone and concrete retaining walls off the right end, and the flagpole
+  for(let i=0;i<12;i++){ const a=9+i*0.75, b=4.4-i*0.18; B(a,b,-1.6,0.72,1.75-(i%3)*0.12,0.9,i%2?0x8a8172:0x746c60); }
+  B(17.2,1.4,-3,2.6,3.2,0.35,0xb9b6ad);
+  { const [x,z]=P(13.6,2.2); box(x,y-1,z,0,0.14,11,0.14,col(0xd9dbde)); box(x,y+10,z,0,0.26,0.2,0.26,col(0xd8b23a));
+    const cloth=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.3), new THREE.MeshBasicMaterial({map:usFlag(), side:THREE.DoubleSide}));
+    cloth.position.set(x+r[0]*1.25, y+9.25, z+r[1]*1.25); cloth.rotation.y=ang; scene.add(cloth); }
+  // detached garage out to the left
+  walls(-26,-19,-12,-5,2.7,siding); gable(-26,-19,-12,-5,2.7,1.9,siding,false);
+  // the painted flag, laid on the grass: stars at the top left as you face the house from the corner
+  { const W=21, D=11.5, nx=28, nz=16, g=new THREE.PlaneGeometry(W,D,nx,nz), p=g.attributes.position;
+    for(let i=0;i<p.count;i++){ const a=p.getX(i)-0.5, b=8+D/2-p.getY(i), [x,z]=P(a,b); p.setXYZ(i,x,ground(x,z)+0.14,z); }
+    const map=usFlag().clone(); map.needsUpdate=true; map.anisotropy=8;
+    scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({map, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-2, color:0xe8e8e8}))); }
+  // rock along the ditch at the bottom of the lawn
+  for(let i=0;i<70;i++){ const [x,z]=P(-16+i*0.46, 25+((i*7)%5)*0.28), k=0.35+((i*13)%4)*0.09; box(x,ground(x,z)-0.05,z,i*1.7,k,k*0.65,k*1.2,col(i%3?0x9a9a96:0xbcbbb5)); }
+  // gravel drive down from Rose Hill, round the back corner of the house
+  const way=[[690,1603],[686,1622],[682,1640],[679,1658],[672,1668]];
+  for(let i=1;i<way.length;i++){ const [ax,az]=way[i-1], [bx,bz]=way[i], L=Math.hypot(bx-ax,bz-az), nx=-(bz-az)/L*2, nz=(bx-ax)/L*2, n=Math.ceil(L/2);
+    for(let k=0;k<n;k++){ const Q=(t,side)=>{ const x=ax+(bx-ax)*t+nx*side, z=az+(bz-az)*t+nz*side; return [x,ground(x,z)+0.09,z]; };
+      quad(Q(k/n,-1),Q((k+1)/n,-1),Q((k+1)/n,1),Q(k/n,1),col(0xa9a59b)); } }
+}
 function buildOaks(){ for(const o of oaks) (o.num==='1241' ? build1241 : o.num==='old' ? buildOld : build1239)(o); buildTrack(); }
 // cut a driveway at the point nearest a road, and carry it across to that road
 function toStreet(o,line){
@@ -3949,7 +4205,7 @@ async function buildWorld(){
   // roads are all in place by now, so each house can face its street
   for(const b of houses){
     const c=b.ring.reduce((a,[lat,lon])=>{ const [px,pz]=toXZ(lat,lon); return [a[0]+px/b.ring.length, a[1]+pz/b.ring.length]; },[0,0]);
-    if(!nearShop(...c) && !main?.taken.has(b.ring) && !plaza?.taken.has(b.ring) && !kimm?.taken.has(b.ring) && !windsor?.claimed(...c)) addBuilding(b.ring, b.height, b.roof);
+    if(Math.hypot(c[0]-HILL.x,c[1]-HILL.z)>34 && !inRing(c[0],c[1],MOTEL.yard) && !nearShop(...c) && !main?.taken.has(b.ring) && !plaza?.taken.has(b.ring) && !kimm?.taken.has(b.ring) && !windsor?.claimed(...c)) addBuilding(b.ring, b.height, b.roof);
   }
   layYards();
   buildShop();
@@ -3958,6 +4214,9 @@ async function buildWorld(){
   buildBowl();
   buildWindsor();
   buildRink();
+  buildRoadside();
+  buildMotel();
+  buildFlagHouse();
   placeTow(); placeParking();
   placeCones();
   buildMain();
@@ -5104,14 +5363,14 @@ function makeHeli(color){
 }
 let heli=makeHeli(PAINT); heli.visible=false; truck.add(heli);
 const fly={on:false, alt:80};
-// the owner's cars stay where they are left, so the one you take off from waits there
+// the car you take off from waits where it is, for everyone; 🚗 goes back to it and 📍 brings it to you
 let leftCar=null;
 const leftGroup=new THREE.Group(); scene.add(leftGroup);
 function toggleHeli(){
   fly.on=!fly.on; resetView(); fly.landed=false;
   if(fly.on){
     fly.alt=80; lightSeen=null; S.v=0;
-    if(fleet){ leftCar={x:S.x,z:S.z,h:S.h,y:S.y}; const g=new THREE.Group(); g.add(makeCar(myCar).group); g.position.set(S.x,S.y,S.z); g.rotation.y=S.h; leftGroup.add(g); }
+    { leftCar={x:S.x,z:S.z,h:S.h,y:S.y}; const g=new THREE.Group(); g.add(makeCar(myCar).group); g.position.set(S.x,S.y,S.z); g.rotation.y=S.h; leftGroup.add(g); }
   } else if(leftCar){   // back to the car, wherever it was left
     S.x=leftCar.x; S.z=leftCar.z; S.h=leftCar.h; S.y=leftCar.y; S.v=0; S.steer=0; truck.position.set(S.x,S.y,S.z); truck.rotation.y=S.h;
     view.yaw=home?.onLot(S.x,S.z) ? Math.PI : 0;
@@ -6118,9 +6377,9 @@ function plazaPaved(x,z){
 const overRoad=(x,z)=>roadHash.at(x,z).some(({a,b,w})=>{ const ex=b[0]-a[0], ez=b[1]-a[1], t=Math.min(Math.max(((x-a[0])*ex+(z-a[1])*ez)/(ex*ex+ez*ez||1),0),1); return Math.hypot(x-a[0]-ex*t,z-a[1]-ez*t)<w/2+0.6; });
 // wherever a visitor's way would cross grass, a driveway is laid there. Remembered until the visits are all planned.
 const driveways=[];
-const onPaving=(x,z)=>!!(main?.inLot(...main.rel(x,z)) || plazaPaved(x,z) || bowl?.onLot(x,z) || shop?.onLot(x,z) || onRink(x,z) || onStationLot(x,z) || oakPaved(x,z) || overRoad(x,z));
+const onPaving=(x,z)=>!!(inRing(x,z,MOTEL.lot) || main?.inLot(...main.rel(x,z)) || plazaPaved(x,z) || bowl?.onLot(x,z) || shop?.onLot(x,z) || onRink(x,z) || onStationLot(x,z) || oakPaved(x,z) || overRoad(x,z));
 // blacktop of any sort drives like a road
-function paved(x,z){ return !!(main?.inLot(...main.rel(x,z)) || plazaPaved(x,z) || bowl?.onLot(x,z) || shop?.onLot(x,z) || onRink(x,z) || home?.onLot(x,z) || oakPaved(x,z) || kimm?.onLot(x,z) || windsor?.onLot(x,z) || windsor?.courts.some(c=>inArea(rectOf(c,c.L/2,18),x,z))); }
+function paved(x,z){ return !!((Math.hypot(x-MOTEL.x,z-MOTEL.z)<80 && inRing(x,z,MOTEL.lot)) || main?.inLot(...main.rel(x,z)) || plazaPaved(x,z) || bowl?.onLot(x,z) || shop?.onLot(x,z) || onRink(x,z) || home?.onLot(x,z) || oakPaved(x,z) || kimm?.onLot(x,z) || windsor?.onLot(x,z) || windsor?.courts.some(c=>inArea(rectOf(c,c.L/2,18),x,z))); }
 // a tree's branches reach a few metres, so it has to stand that far back from any blacktop
 const treeOnPaving=(x,z)=>[[0,0],[4,0],[-4,0],[0,4],[0,-4],[3,3],[-3,3],[3,-3],[-3,-3]].some(([dx,dz])=>paved(x+dx,z+dz));
 function planDrive(pts){
@@ -6393,7 +6652,7 @@ const BATCH=5;                    // wrecks put out at a time
 const NEAREST=800;                // metres: and none closer than half a mile
 const FARTHEST=3200;              // metres: no wreck is ever more than 2 miles from John's
 // what each fifth tow earns; nothing is named until it has been earned
-const REWARDS=[[5,'Camo paint',"Pick it under Color in Customize car at John's."],[10,'Flames',"Turn them on under Extras in Customize car at John's."],[15,'Gold wrap',"Pick it under Color in Customize car at John's."],[20,'Helicopter',"Tap the 🚁 button at the bottom left to fly."]];
+const REWARDS=[[5,'Camo paint',"Pick it under Color in Customize car at John's."],[10,'Flames',"Turn them on under Extras in Customize car at John's."],[15,'Gold wrap',"Pick it under Color in Customize car at John's."]];
 const nextReward=n=>REWARDS.find(r=>r[0]>n)?.[0];
 const tow={stage:'off', count:0, wreck:null, rig:null, home:null, at:[0,0], yaw:0, ring:null, wrecks:[], carried:null, ready:true};
 const towKey=()=>'drive-tows-'+myName.toLowerCase();
@@ -6597,7 +6856,7 @@ function deliver(){
   const from=tow.carried, meters=from ? Math.hypot(from.x-tow.home.x, from.z-tow.home.z) : 0;
   tow.count++; tow.stage='off'; tow.carried=null; setRig(null); showWrecks(); sendCar(); saveTows(); saveWrecks();
   const won=REWARDS.some(r=>r[0]===tow.count);
-  if(tow.count===20) $('heliBtn').style.display='block';
+  checkHeli();
   // flames are switched on the moment they are won
   if(tow.count===10) applyCar({...myCar, x:myCar.x|16});
   if(tow.count===10){ keepCar(carCode(myCar)); sendCar(); }
@@ -6962,7 +7221,26 @@ async function api(path,body){
   try{ return await (await fetch(SERVER+path, {method:'POST', body:JSON.stringify({name:myName,pin:myPin,...body}), signal:AbortSignal.timeout(8000)})).json(); }catch{ return null; }
 }
 const dollars=n=>'$'+(Number.isInteger(n) ? n : n.toFixed(2));
-function gotBank(b){ bank=b; gas.shown=''; $('cash').textContent=b ? dollars(b.bal) : ''; }
+function gotBank(b){ bank=b; gas.shown=''; $('cash').textContent=b ? dollars(b.bal) : ''; checkHeli(); }
+// the helicopter is earned by doing five of each job
+const HELI_NEED=5;
+const jobs=()=>[['🪝 Tows',tow.count],['🚕 Lewber rides',bank?.rides||0],['🍕 Pizzas',bank?.pizzas||0]];
+const heliEarned=()=>!!tow.vip || jobs().every(([,n])=>n>=HELI_NEED);
+function checkHeli(){
+  const b=$('heliBtn'); if(b.style.display==='block' || !heliEarned()) return;
+  b.style.display='block';
+  if(started && !tow.vip) say('Helicopter unlocked! Tap the 🚁 button to fly.');
+}
+function drawProgress(){
+  const box=$('progList'); box.replaceChildren();
+  for(const [name,n] of jobs()){
+    const row=document.createElement('div'); row.className='prog';
+    const head=document.createElement('b'), a=document.createElement('span'), c=document.createElement('span'), bar=document.createElement('s'), fill=document.createElement('u');
+    a.textContent=name; c.textContent=n>=HELI_NEED ? n+' ✅' : n+' of '+HELI_NEED; fill.style.width=Math.min(100,n/HELI_NEED*100)+'%';
+    head.append(a,c); bar.append(fill); row.append(head,bar); box.append(row);
+  }
+  $('progNote').textContent=heliEarned() ? '🚁 Helicopter unlocked.' : '🚁 Do '+HELI_NEED+' of each to unlock the helicopter.';
+}
 // the side of the nearest ordinary road to a place
 function roadside(x,z){
   let best=null, bd=160;
@@ -7607,6 +7885,7 @@ const sfx=(()=>{
       else if(kind===3) for(const [from,len] of [[0,0.7],[0.85,1.1]]) for(const f of [277,330,415,494]) note('sawtooth',f,from,len,0.09);
       else for(const f of [420,510]) note('square',f,0,0.45,0.12);
     },
+    cluck(){ if(!live()) return; tone('square',720,420,0.16,0.09); tone('square',900,380,0.14,0.13,0.08); burst('bandpass',2400,2,0.25,0.18,0.02); },
     // John's shop: paint gun for looks, air wrench for hardware, a rev for a new ride
     shop(key){
       if(!live()) return;
@@ -7633,6 +7912,7 @@ function update(dt){
     sfx.tick({driving:started && !busy && !fly.on, flying:started && !busy && fly.on, speed:S.v, gas:keys.up||keys.boost, boost:!!keys.boost, brake:keys.brake||(keys.down&&S.v>0), dirt, steer:S.steer, style:myCar.b});
   }
   if(panels.some(p=>p.classList.contains('open'))) dt=0;
+  critterTick(dt); motelSmoke(dt);
   if(garage.open){ orbit(dt); return; }
   if(snap.on){ photoView(); return; }
   if(rc.on){ rcUpdate(dt); tickToast(dt); return; }
@@ -8223,6 +8503,7 @@ on('rideNear',()=>{ if(nearId==null) return; fromStreet=true; $('rideBack').text
 on('howApp',()=>openPanel('howPanel'));
 on('mapApp',()=>{ bigMap(); openPanel('mapPanel'); });
 on('lewberApp',()=>{ viewing=null; fromStreet=false; $('rideBack').textContent='Back'; openPanel('ridePanel'); drawRides(); });
+on('progApp',async()=>{ drawProgress(); openPanel('progPanel'); const r=await api('/bank',{op:'get'}); if(r?.bank){ gotBank(r.bank); drawProgress(); } });
 on('bankApp',async()=>{ drawBank(); openPanel('bankPanel'); const r=await api('/bank',{op:'get'}); if(r?.bank){ gotBank(r.bank); drawBank(); } });
 addEventListener('pointerdown',e=>{ if(!e.target.closest('#zmenu,#menuBtn')) $('zmenu').classList.remove('open'); },true);
 on('garageDone',closeGarage);
@@ -8280,7 +8561,7 @@ on('start',async b=>{
   tow.vip=pk.all=owner;
   const ride=earned(carFrom(saved)||stock()); if(owner) ride.x|=16;
   applyCar(ride);
-  if(tow.count>=20 || owner) $('heliBtn').style.display='block';
+  checkHeli();
   if(owner) $('customize').style.display=$('usersBtn').style.display=$('clearChat').style.display='block';
   if(owner && kimm) $('showBtn').style.display='block';
   if(owner){ if(home) $('goHome').style.display='block'; if(shop) $('goJohns').style.display='block'; if(track) $('goTrack').style.display='block'; }

@@ -139,13 +139,21 @@ export class Room {
     return Object.values((await this.state.storage.get('rcLaps2')) || {}).sort((a, b) => a.ms - b.ms).slice(0, 5).map((l) => [l.name, l.ms]);
   }
 
-  async bank(key) { return (await this.state.storage.get('bank:' + key)) || { bal: START, log: [] }; }
+  async bank(key) {
+    const b = (await this.state.storage.get('bank:' + key)) || { bal: START, log: [] };
+    // jobs done, for the progress app; the first time, count what the statement still shows
+    b.rides ??= b.log.filter((l) => l.what.startsWith('Lewber:')).length;
+    b.pizzas ??= b.log.filter((l) => l.what === 'Pizza delivery').length;
+    return b;
+  }
 
   // amount may be negative; a balance never goes below nothing
   async pay(key, amount, what) {
     const b = await this.bank(key), bal = cents(Math.max(b.bal + amount, 0)), moved = cents(bal - b.bal);
     if (moved) {
       b.bal = bal;
+      if (what.startsWith('Lewber:')) b.rides++;
+      if (what === 'Pizza delivery') b.pizzas++;
       // one line for a fill-up, however many times the button was squeezed
       const last = b.log[0];
       if (last && last.what === what && what === 'Gas' && Date.now() - last.at < 120000) { last.amt = cents(last.amt + moved); last.at = Date.now(); }
