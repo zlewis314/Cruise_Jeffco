@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.46</title>
+<title>Cruise JeffCo V4.47</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -47,6 +47,9 @@
 #carsBtn{display:none;position:fixed;left:16px;bottom:164px;width:52px;height:48px;padding:0;font-size:24px}
 #carsPick{display:none;position:fixed;left:76px;bottom:164px;z-index:3;flex-direction:column;gap:6px;background:rgba(15,20,28,.92);padding:10px;border-radius:12px}
 #carsPick b{color:#ffd23f;font-size:13px}
+#carHere{display:none;position:fixed;left:16px;bottom:160px;height:44px;padding:0 12px;font-size:15px}
+body.flying #carHere{display:block}
+body.flying.photo #carHere,body.flying.real #carHere,body.flying.garage #carHere{display:none}
 #heliBtn{display:none;position:fixed;left:16px;bottom:104px;width:52px;height:48px;padding:0;font-size:24px}
   #hornBtn,#hopBtn{display:none;position:fixed;right:16px;bottom:104px;width:52px;height:48px;padding:0;font-size:22px;touch-action:manipulation;user-select:none}
   #hopBtn{bottom:160px}
@@ -216,6 +219,7 @@ body.rc #raceBtn.on{display:block}
 <canvas id="map" width="360" height="360"></canvas>
 <button id="boost">⚡ BOOST</button>
 <button id="heliBtn" aria-label="Helicopter">🚁</button>
+<button id="carHere">📍 Car here</button>
 <button id="carsBtn" aria-label="My cars">🔁</button>
 <div id="carsPick"></div>
 <button id="hornBtn" aria-label="Horn">📣</button>
@@ -260,7 +264,7 @@ body.rc #raceBtn.on{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.46</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.47</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -305,10 +309,10 @@ body.rc #raceBtn.on{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.46</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.47</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.46.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.47.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -7878,6 +7882,31 @@ setInterval(()=>{ if(started && document.getElementById('mapPanel').classList.co
 document.getElementById('map').onclick=()=>{ if(started){ bigMap(); openPanel('mapPanel'); } };
 on('infoBtn',()=>openPanel('infoPanel'));
 on('heliBtn',heliPress);
+// from the air: come down in the car right under the helicopter, instead of going back to where it was left
+function boxedIn(x,z,y){   // walls all the way round means we are inside a building or a closed yard
+  for(let i=0;i<8;i++){ const ux=Math.sin(i*Math.PI/4), uz=Math.cos(i*Math.PI/4); let hit=false;
+    for(let d=1;d<40 && !hit;d+=1){ const px=x+ux*d, pz=z+uz*d;
+      for(const [ax,az,bx,bz,y0,y1] of wallHash.at(px,pz)){ if(y>y1 || y<y0-2) continue; const dx=bx-ax, dz=bz-az, t=Math.min(Math.max(((px-ax)*dx+(pz-az)*dz)/(dx*dx+dz*dz||1),0),1);
+        if(Math.hypot(px-ax-dx*t, pz-az-dz*t)<0.7){ hit=true; break; } } }
+    if(!hit) return false; }
+  return true;
+}
+on('carHere',()=>{
+  if(!started || !fly.on) return;
+  if(pizza || myRide()?.got || tow.carried) return say('Finish your job first, then move your car.');
+  const h=S.h; let x=S.x, z=S.z;
+  if(fly.landed){ x+=Math.cos(h)*7; z-=Math.sin(h)*7; }   // beside the parked helicopter, not inside it
+  leftCar=null; [...leftGroup.children].forEach(dropCar);
+  toggleHeli(); chop.in=false; showChop(); saveChop();     // this lands on the nearest road
+  const y=padHeight(x,z), road=[S.x,S.y,S.z,S.h];
+  S.y=y;
+  const clear=inPlay(x,z,5) && !hitsWall(x,z,h) && !boxedIn(x,z,y+0.5) && (onPaving(x,z) || !footprints.some(f=>Math.hypot(f.x-x,f.z-z)<f.r));
+  if(clear){ S.x=x; S.z=z; S.h=h; }
+  else{ [S.x,S.y,S.z,S.h]=road; say('No room right there, so you are on the nearest road.'); }
+  S.v=0; S.steer=0; view.yaw=0; truck.position.set(S.x,S.y,S.z); truck.rotation.y=S.h;
+  camera.position.set(S.x-Math.sin(S.h)*13, S.y+6, S.z-Math.cos(S.h)*13);
+  savePark(); sendCar();
+});
 on('shopBtn',()=>openGarage());
 on('customize',()=>{
   $('zmenu').classList.remove('open');
