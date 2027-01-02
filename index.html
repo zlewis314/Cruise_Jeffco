@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.44</title>
+<title>Cruise JeffCo V4.45</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -260,7 +260,7 @@ body.rc #raceBtn.on{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.44</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.45</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -305,10 +305,10 @@ body.rc #raceBtn.on{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.44</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.45</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.44.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.45.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -1118,7 +1118,7 @@ const RINK={
   walls:[[715.2,-3461.3],[709,-3492.1],[757,-3501.7],[762.3,-3475.3],[755.3,-3473.9],[755.8,-3471.4],[747.9,-3469.9],[748.3,-3467.9]],
   lot:[[757,-3501.7],[798,-3502],[799.5,-3492],[806,-3492.5],[808,-3482],[801.5,-3481],[805,-3463],[808,-3447],[815,-3446],[817,-3433],[809,-3433],[809,-3425],[724,-3425],[716,-3461],[748.3,-3467.9],[747.9,-3469.9],[755.8,-3471.4],[755.3,-3473.9],[762.3,-3475.3]],
   yard:[[703,-3506],[809,-3506],[814,-3422],[708,-3422]]};
-const onRink=(x,z)=>x>708 && x<819 && z>-3504 && z<-3423 && inRing(x,z,RINK.lot);
+const onRink=(x,z)=>!(x<722 && z>-3459) && x>708 && x<819 && z>-3504 && z<-3423 && inRing(x,z,RINK.lot);
 const nearShop=(px,pz)=>{
   if(px>700 && px<815 && pz>-3508 && pz<-3420 && inRing(px,pz,RINK.yard)) return true;
   if(nearHome(px,pz)) return true;          // the house keeps its yard clear too
@@ -4073,8 +4073,10 @@ function buildRink(){
   const stripe=(x0,z0,x1,z1,color=line,wide=0.14)=>{ const L=Math.hypot(x1-x0,z1-z0), n=Math.ceil(L/3), ox=-(z1-z0)/L*wide/2, oz=(x1-x0)/L*wide/2;
     for(let i=0;i<n;i++){ const a=[x0+(x1-x0)*i/n, z0+(z1-z0)*i/n], b=[x0+(x1-x0)*(i+1)/n, z0+(z1-z0)*(i+1)/n];
       quad(at(a[0]+ox,a[1]+oz,0.1),at(b[0]+ox,b[1]+oz,0.1),at(b[0]-ox,b[1]-oz,0.1),at(a[0]-ox,a[1]-oz,0.1),color); } };
-  for(let x=760;x<798;x+=2.9) stripe(x,-3501.5,x,-3496.5);
-  for(const z of [-3452,-3440]) for(let x=730;x<800;x+=2.9){ stripe(x,z-4.5,x+1.6,z); stripe(x+1.6,z,x,z+4.5); }
+  for(let x=765;x<794;x+=2.9) stripe(x,-3505,x+2.5,-3499);
+  for(let x=774;x<793;x+=2.9) stripe(x,-3484,x+4,-3492.5);
+  for(let x=773;x<791;x+=2.9) stripe(x,-3467,x+3.6,-3475);
+  for(const z of [-3457,-3447,-3436]) for(let x=729;x<797;x+=2.7) stripe(x,z,x+1.4,z+5);
   // the building: tan block walls to a flat white roof with a blue-grey edge
   const W=RINK.walls, gs=W.map(p=>ground(...p)), base=Math.min(...gs), floor=Math.max(...gs), top=floor+4.6;
   W.forEach((a,i)=>{ const b=W[(i+1)%W.length], face=(y0,y1,color)=>quad([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],color);
@@ -4090,8 +4092,6 @@ function buildRink(){
   const name=(g,w,h)=>{ g.fillStyle='#f6f4ee'; g.fillRect(0,0,w,h); g.strokeStyle='#222'; g.lineWidth=8; g.strokeRect(0,0,w,h);
     words(g,'Rock Roll O Rena',h*0.22,h*0.24,'#b3202a',w,'italic 900'); words(g,'Roller Skating Center',h*0.44,h*0.13,'#1f3f8a',w,'italic 800');
     words(g,'FUN FOR THE WHOLE FAMILY',h*0.6,h*0.09,'#222',w); words(g,'636-464-5688',h*0.74,h*0.15,'#b3202a',w); words(g,'www.rockrollorena.com',h*0.9,h*0.1,'#1f3f8a',w); };
-  { const a=W[2], b=W[3], dx=b[0]-a[0], dz=b[1]-a[1], L=Math.hypot(dx,dz), t=0.55;      // outward of the front wall is east
-    panel(8,4.2,name, a[0]+dx*t+dz/L*0.12, floor+2.4, a[1]+dz*t-dx/L*0.12, Math.atan2(dz,-dx)); }
   { const x=802, z=-3476, y=ground(x,z);
     for(const dx of [-2.6,2.6]) box(x+dx,y,z,0,0.24,7.6,0.24,black);
     box(x,y+3.2,z,0,5.4,4.3,0.16,black);
@@ -4101,34 +4101,45 @@ function buildRink(){
     for(let i=0;i<16;i++){ const a=i/16*Math.PI*2, b=(i+1)/16*Math.PI*2, p=t=>at(x+Math.cos(t)*4.2,z+Math.sin(t)*2.6,0.12);
       tri(at(x,z,0.12),p(a),p(b),grass); const q=t=>at(x+Math.cos(t)*4.5,z+Math.sin(t)*2.9,0.14); quad(p(a),q(a),q(b),p(b),curb); }
     box(x+3.4,y,z+1,0,0.14,1.1,0.14,tan); box(x+3.4,y+1.1,z+1,0,0.35,0.35,0.6,black); }
-  // wheel stops along the front wall
-  for(let z=-3498;z<-3477;z+=3.2) box(764.4,ground(764.4,z),z,0,0.3,0.16,2.2,yellow);
-  // the front faces south: windows, the porch and its doors, then the turtle, a green door and the gorilla, in a row along the wall
-  { const y=floor, u=[0.981,-0.1955], n=[0.1955,0.981], at2=(s,d)=>[734+u[0]*s+n[0]*d, -3465.05+u[1]*s+n[1]*d];
+  // the front faces Jeffco Blvd: from the road, left to right, the porch and its doors, the turtle, a green door, the gorilla, the painted sign and the white metal end
+  const light=(x,z)=>{ const g=ground(x,z); box(x,g,z,0,0.9,1.1,0.9,curb); box(x,g+1.1,z,0,0.22,7.2,0.22,black); box(x,g+8.2,z,0,0.12,0.12,2,black);
+    for(const d of [-1,1]) box(x,g+8.05,z+d,0,0.8,0.25,0.6,black); wallHash.add([x-0.5,z,x+0.5,z,g-2,g+3], x-2, z-2, x+2, z+2); };
+  { const y=floor, u=[-0.197,-0.980], n=[0.980,-0.197], turn=Math.atan2(n[0],n[1]), at2=(s,d)=>[762.3+u[0]*s+n[0]*d, -3475.3+u[1]*s+n[1]*d];
     const flat=(s0,s1,y0,y1,d,color)=>{ const a=at2(s0,d), b=at2(s1,d); quad([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],color); };
-    const a=at2(-9,0), b=at2(9,0), c=at2(9,4.6), e=at2(-9,4.6);
+    const a=at2(0.2,0), b=at2(9.6,0), c=at2(9.6,3.6), e=at2(0.2,3.6);
     quad([a[0],y+3.9,a[1]],[b[0],y+3.9,b[1]],[c[0],y+3.4,c[1]],[e[0],y+3.4,e[1]],white);
-    flat(-9,9,y+3.1,y+3.4,4.6,white); flat(-9,9,y+3.08,y+3.16,4.62,trim);
-    for(const s of [-8.6,-2.9,2.9,8.6]){ const [x,z]=at2(s,4.3), g=ground(x,z); box(x,g,z,0,0.55,0.5,0.55,tan); box(x,g,z,0,0.2,y+3.35-g,0.2,post);
+    flat(0.2,9.6,y+3.1,y+3.4,3.6,white); flat(0.2,9.6,y+3.08,y+3.16,3.62,trim);
+    for(const p of [0.5,3.4,6.4,9.3]){ const [x,z]=at2(p,3.35), g=ground(x,z); box(x,g,z,0,0.55,0.5,0.55,tan); box(x,g,z,0,0.2,y+3.35-g,0.2,post);
       wallHash.add([x-0.3,z,x+0.3,z,g-2,g+3], x-2, z-2, x+2, z+2); }
-    flat(-1.7,1.7,y,y+2.75,0.12,white); for(const [p,q] of [[-1.55,-0.08],[0.08,1.55]]) flat(p,q,y+0.1,y+2.6,0.16,glass);
-    flat(2.5,3.7,y+1.2,y+2.6,0.12,white); flat(-4.4,-3.2,y+1,y+2.7,0.12,white);
-    for(const s of [-15.4,-14.2]){ flat(s,s+0.75,y+1.15,y+2.65,0.12,white); flat(s+0.12,s+0.63,y+1.25,y+2.55,0.15,glass); }
-    flat(-17.6,-16,y+0.35,y+1.05,0.14,white);
-    { const [x,z]=at2(0,4.66); panel(1.2,0.5,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); words(g,'4153',h/2,h*0.75,'#111',w); }, x,y+3.5,z, Math.atan2(n[0],n[1])); }
-    quad([751.2,y,-3470.4],[752.6,y,-3470.67],[752.6,y+2.6,-3470.67],[751.2,y+2.6,-3470.4],door);
-    // the light pole in front of the gorilla, on its concrete footing
-    { const x=754.5, z=-3464, g=ground(x,z); box(x,g,z,0,0.9,1.3,0.9,curb); box(x,g+1.3,z,0,0.22,7.2,0.22,black); box(x,g+8.4,z,0,2,0.12,0.12,black);
-      for(const dx of [-1,1]) box(x+dx,g+8.25,z,0,0.6,0.25,0.8,black); wallHash.add([x-0.5,z,x+0.5,z,g-2,g+3], x-2, z-2, x+2, z+2); } }
-  // one turtle and one gorilla, both against the front wall and looking west
-  const statue=(x,z,half)=>{ const grp=new THREE.Group(); grp.position.set(x,ground(x,z),z); grp.rotation.y=-Math.PI/2; scene.add(grp);
+    flat(3.2,6.6,y,y+2.75,0.12,white); for(const [p,q] of [[3.35,4.82],[4.98,6.45]]) flat(p,q,y+0.1,y+2.6,0.16,glass);
+    flat(2,2.7,y+1.2,y+2.6,0.12,white); flat(7.4,8.6,y+1,y+2.7,0.12,white);
+    { const [x,z]=at2(4.9,3.66); panel(1.2,0.5,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); words(g,'4153',h/2,h*0.75,'#111',w); }, x,y+3.5,z, turn); }
+    flat(13.6,14.9,y,y+2.6,0.12,door);
+    { const [x,z]=at2(19.5,0.14); panel(3.6,2.2,name, x,y+2.4,z, turn); }
+    flat(21.8,26.9,y+1.5,top-0.35,0.08,white); for(let p=22.3;p<26.8;p+=0.55) flat(p,p+0.05,y+1.5,top-0.35,0.1,post);
+    for(const p of [22.7,24.4,26]) flat(p,p+0.5,y+2.2,y+2.9,0.13,post);
+    for(let p=22.5;p<27;p+=2.2){ const [x,z]=at2(p,1.3); box(x,ground(x,z),z,0,0.3,0.16,1.7,yellow); }
+    for(const [x,z] of [[779,-3491],[779,-3466],[779,-3443]]) light(x,z); }
+  // the south side runs back from the porch: small windows, a vent and a back door
+  { const y=floor, at2=(s,d)=>[734+0.981*s+0.1955*d, -3465.05-0.1955*s+0.981*d];
+    const flat=(s0,s1,y0,y1,d,color)=>{ const a=at2(s0,d), b=at2(s1,d); quad([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],color); };
+    for(const s of [9,10.3]){ flat(s,s+0.75,y+1.15,y+2.65,0.12,white); flat(s+0.12,s+0.63,y+1.25,y+2.55,0.15,glass); }
+    flat(5.5,7.1,y+0.35,y+1.05,0.14,white); flat(-12,-10.7,y,y+2.6,0.12,door);
+    for(let s=-17;s<12;s+=3.4){ const [x,z]=at2(s,1.2); box(x,ground(x,z),z,0.197,2,0.16,0.3,yellow); } }
+  // the white trailer behind the lot and the green drop box at its south edge
+  { const g=ground(718,-3450); box(718,g,-3450,0,5,3,11,white); box(718,g+3,-3450,0,5.4,0.25,11.4,post);
+    wallHash.add([718,-3455.5,718,-3444.5,g-2,g+4], 714, -3457, 722, -3443); }
+  { const g=ground(795,-3429); box(795,g,-3429,0,1.6,1.4,1.4,trim); box(795,g+1.4,-3429,0,1.6,0.9,1.4,white);
+    wallHash.add([794.4,-3429,795.6,-3429,g-2,g+3], 793, -3431, 797, -3427); }
+  // one turtle and one gorilla, backs to the front wall, looking out at the road
+  const statue=(x,z,half)=>{ const grp=new THREE.Group(); grp.position.set(x,ground(x,z),z); grp.rotation.y=1.769; grp.scale.setScalar(0.8); scene.add(grp);
     wallHash.add([x-half,z,x+half,z,grp.position.y-2,grp.position.y+3], x-3, z-2, x+3, z+2);
     return (bx,by,bz,sx,sy,sz,color,tip=0)=>{ const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1), new THREE.MeshLambertMaterial({color, flatShading:true}));
       m.position.set(bx,by,bz); m.scale.set(sx,sy,sz); m.rotation.x=tip; grp.add(m); }; };
-  { const blob=statue(758.6,-3472.4,1.4), fur=0x3a2a20, skinc=0x221a16;
+  { const blob=statue(762.3-0.197*16.6+0.98*1.4, -3475.3-0.98*16.6-0.197*1.4, 1.2), fur=0x3a2a20, skinc=0x221a16;
     blob(0,1.45,-0.55,0.75,0.8,1.05,fur,-0.35); blob(0,2.05,0.35,0.7,0.75,0.6,fur); blob(0,2.75,0.8,0.45,0.48,0.45,fur); blob(0,2.62,1.16,0.3,0.28,0.22,skinc);
     for(const s of [-0.55,0.55]){ blob(s,1.25,0.75,0.26,1.15,0.28,fur,-0.18); blob(s,0.2,0.98,0.3,0.22,0.36,skinc); blob(s*0.9,0.65,-1.05,0.34,0.7,0.4,fur); blob(s*0.9,0.18,-0.85,0.28,0.2,0.45,skinc); } }
-  { const blob=statue(746.2,-3465.6,2), g1=0x55b43a, g2=0x3f8f2c, g3=0x86d05a;
+  { const blob=statue(762.3-0.197*11.6+0.98*1.6, -3475.3-0.98*11.6-0.197*1.6, 1.5), g1=0x55b43a, g2=0x3f8f2c, g3=0x86d05a;
     blob(0,0.85,0,1.25,0.85,1.6,g2); blob(0,1.3,-0.1,0.95,0.65,1.2,g1); blob(0,0.55,0,1.35,0.3,1.72,g3);
     blob(0,1.25,1.75,0.34,0.8,0.34,g1,0.6); blob(0,1.9,2.2,0.46,0.4,0.55,g1);
     for(const sx of [-0.36,0.36]) blob(sx,2.05,2.45,0.08,0.08,0.08,0x111111);
