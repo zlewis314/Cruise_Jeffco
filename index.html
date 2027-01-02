@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Cruise JeffCo V4.45</title>
+<title>Cruise JeffCo V4.46</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e4;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
   *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -260,7 +260,7 @@ body.rc #raceBtn.on{display:block}
 <div id="gcredit"><b>Google Maps</b> <span></span></div>
 <div id="title">
   <h1>Cruise JeffCo</h1>
-  <div class="tag">IMPERIAL · KIMMSWICK · V4.45</div>
+  <div class="tag">IMPERIAL · KIMMSWICK · V4.46</div>
   <div id="bar"><div id="fill"></div></div>
   <input id="name" maxlength="16" placeholder="Your driver name" autocomplete="off">
   <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
@@ -305,10 +305,10 @@ body.rc #raceBtn.on{display:block}
   <button class="close" id="howGo">Let's drive</button>
 </div></div>
 <div class="panel" id="infoPanel"><div class="card">
-  <button class="close">✕</button><h2>Behind the wheel · V4.45</h2>
+  <button class="close">✕</button><h2>Behind the wheel · V4.46</h2>
   <p><b>Home roads, rebuilt from the map up.</b> Cruise JeffCo stitches public map data, elevation and aerial photos into a little rolling version of Imperial and Kimmswick, right in your browser.</p>
   <p><b>The recipe:</b> real street paths for the bones, mapped building outlines for the neighborhoods, sampled hills for the ups and downs, and trees planted where the aerial view shows leaves. Then a coat of imagination: house styles, windows, porches and many street lights are artistic guesses.</p>
-  <p><b>This is V4.45.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
+  <p><b>This is V4.46.</b> The town keeps growing. Updates are on the way, with more landmarks and more local detail. If your street looks off, it may be next on the list.</p>
   <p>Drive with arrows or WASD · Space brakes · Shift boosts · R returns you to the road · Drag the screen to look around · V opens Street View</p>
   <p><button id="street">Open Street View here</button></p>
   <p style="font-size:12px">Not for navigation. No business endorsements.<br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License · Buildings: Overture Maps Foundation · Aerial imagery: USGS · Elevation: Terrain Tiles on AWS</p>
@@ -1114,9 +1114,8 @@ function buildBowl(){
 
 // ground the shop, the bowling alley and Main Street have claimed: no other buildings, trees or name boards on it
 // Rock Roll O Rena: the footprint from the map, and the blacktop around it (world metres)
-const RINK={
-  walls:[[715.2,-3461.3],[709,-3492.1],[757,-3501.7],[762.3,-3475.3],[755.3,-3473.9],[755.8,-3471.4],[747.9,-3469.9],[748.3,-3467.9]],
-  lot:[[757,-3501.7],[798,-3502],[799.5,-3492],[806,-3492.5],[808,-3482],[801.5,-3481],[805,-3463],[808,-3447],[815,-3446],[817,-3433],[809,-3433],[809,-3425],[724,-3425],[716,-3461],[748.3,-3467.9],[747.9,-3469.9],[755.8,-3471.4],[755.3,-3473.9],[762.3,-3475.3]],
+const RINK={walls:[[715.7,-3463.2],[710.4,-3493.7],[757.7,-3501.9],[763,-3471.4]],
+  lot:[[757,-3501.7],[798,-3502],[799.5,-3492],[806,-3492.5],[808,-3482],[800,-3481],[800.4,-3463],[801,-3447],[815,-3446],[817,-3433],[809,-3433],[809,-3425],[724,-3425],[716,-3461],[748.3,-3467.9],[747.9,-3469.9],[755.8,-3471.4],[755.3,-3473.9],[762.3,-3475.3]],
   yard:[[703,-3506],[809,-3506],[814,-3422],[708,-3422]]};
 const onRink=(x,z)=>!(x<722 && z>-3459) && x>708 && x<819 && z>-3504 && z<-3423 && inRing(x,z,RINK.lot);
 const nearShop=(px,pz)=>{
@@ -4079,11 +4078,21 @@ function buildRink(){
   for(const z of [-3457,-3447,-3436]) for(let x=729;x<797;x+=2.7) stripe(x,z,x+1.4,z+5);
   // the building: tan block walls to a flat white roof with a blue-grey edge
   const W=RINK.walls, gs=W.map(p=>ground(...p)), base=Math.min(...gs), floor=Math.max(...gs), top=floor+4.6;
+  const along=(x,z)=>(x-763)*-0.17+(z+3471.4)*-0.985, RIDGE=22;
+  const rise=v=>v<RIDGE ? 1.4*v/RIDGE : 1.4*(1-0.5*(v-RIDGE)/9), roofAt=(x,z)=>top+rise(along(x,z));
+  // what is left of the outline on one side of the ridge
+  const half=keep=>{ const out=[]; W.forEach((p,i)=>{ const q=W[(i+1)%W.length], a=along(...p)-RIDGE, b=along(...q)-RIDGE;
+    if(a*keep>=0) out.push(p); if(a*b<0){ const t=a/(a-b); out.push([p[0]+(q[0]-p[0])*t, p[1]+(q[1]-p[1])*t]); } }); return out; };
   W.forEach((a,i)=>{ const b=W[(i+1)%W.length], face=(y0,y1,color)=>quad([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],color);
-    face(base-0.2,top,brick); for(let y=base+0.5;y<top-0.4;y+=0.5) face(y,y+0.03,mortar); face(top-0.35,top+0.15,trim);
+    face(base-0.2,top,brick); for(let y=base+0.5;y<top-0.4;y+=0.5) face(y,y+0.03,mortar);
+    const va=along(...a)-RIDGE, vb=along(...b)-RIDGE, cuts=[a]; if(va*vb<0){ const t=va/(va-vb); cuts.push([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]); } cuts.push(b);
+    for(let k=0;k+1<cuts.length;k++){ const p=cuts[k], q=cuts[k+1], yp=roofAt(...p), yq=roofAt(...q);
+      quad([p[0],top,p[1]],[q[0],top,q[1]],[q[0],yq,q[1]],[p[0],yp,p[1]],brick);
+      quad([p[0],yp-0.25,p[1]],[q[0],yq-0.25,q[1]],[q[0],yq+0.15,q[1]],[p[0],yp+0.15,p[1]],trim); }
     wallHash.add([a[0],a[1],b[0],b[1],base-2,top+2], Math.min(a[0],b[0])-1, Math.min(a[1],b[1])-1, Math.max(a[0],b[0])+1, Math.max(a[1],b[1])+1); });
-  for(const [i,j,k] of THREE.ShapeUtils.triangulateShape(W.map(([x,z])=>new THREE.Vector2(x,z)),[])) tri(...[i,j,k].map(n=>[W[n][0],top+0.05,W[n][1]]),roofc);
-  for(const [x,z] of [[728,-3482],[742,-3486],[732,-3470]]) box(x,top+0.05,z,0,3,0.8,2.2,steel);
+  for(const side of [-1,1]){ const p=half(side);
+    for(const t of THREE.ShapeUtils.triangulateShape(p.map(([x,z])=>new THREE.Vector2(x,z)),[])) tri(...t.map(n=>[p[n][0],roofAt(...p[n])+0.05,p[n][1]]),roofc); }
+  for(const [x,z] of [[728,-3482],[742,-3486],[732,-3470]]) box(x,roofAt(x,z)-0.2,z,0,3,1,2.2,steel);
   // the signs: painted on the front wall, and on two posts out by the road
   const panel=(w,h,paint,x,y,z,turn)=>{ const cv=document.createElement('canvas'); cv.width=512; cv.height=Math.round(512*h/w);
     const g=cv.getContext('2d'); paint(g,cv.width,cv.height); const map=new THREE.CanvasTexture(cv); map.colorSpace=THREE.SRGBColorSpace; map.anisotropy=8;
@@ -4101,45 +4110,50 @@ function buildRink(){
     for(let i=0;i<16;i++){ const a=i/16*Math.PI*2, b=(i+1)/16*Math.PI*2, p=t=>at(x+Math.cos(t)*4.2,z+Math.sin(t)*2.6,0.12);
       tri(at(x,z,0.12),p(a),p(b),grass); const q=t=>at(x+Math.cos(t)*4.5,z+Math.sin(t)*2.9,0.14); quad(p(a),q(a),q(b),p(b),curb); }
     box(x+3.4,y,z+1,0,0.14,1.1,0.14,tan); box(x+3.4,y+1.1,z+1,0,0.35,0.35,0.6,black); }
-  // the front faces Jeffco Blvd: from the road, left to right, the porch and its doors, the turtle, a green door, the gorilla, the painted sign and the white metal end
+  // From Jeffco Blvd: the end wall faces the road, with the number, the painted sign and the white metal gable.
+  // The entrance is on the left-hand side wall, facing south, with the porch, the turtle, the gorilla and a door.
   const light=(x,z)=>{ const g=ground(x,z); box(x,g,z,0,0.9,1.1,0.9,curb); box(x,g+1.1,z,0,0.22,7.2,0.22,black); box(x,g+8.2,z,0,0.12,0.12,2,black);
     for(const d of [-1,1]) box(x,g+8.05,z+d,0,0.8,0.25,0.6,black); wallHash.add([x-0.5,z,x+0.5,z,g-2,g+3], x-2, z-2, x+2, z+2); };
-  { const y=floor, u=[-0.197,-0.980], n=[0.980,-0.197], turn=Math.atan2(n[0],n[1]), at2=(s,d)=>[762.3+u[0]*s+n[0]*d, -3475.3+u[1]*s+n[1]*d];
-    const flat=(s0,s1,y0,y1,d,color)=>{ const a=at2(s0,d), b=at2(s1,d); quad([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],color); };
-    const a=at2(0.2,0), b=at2(9.6,0), c=at2(9.6,3.6), e=at2(0.2,3.6);
-    quad([a[0],y+3.9,a[1]],[b[0],y+3.9,b[1]],[c[0],y+3.4,c[1]],[e[0],y+3.4,e[1]],white);
-    flat(0.2,9.6,y+3.1,y+3.4,3.6,white); flat(0.2,9.6,y+3.08,y+3.16,3.62,trim);
-    for(const p of [0.5,3.4,6.4,9.3]){ const [x,z]=at2(p,3.35), g=ground(x,z); box(x,g,z,0,0.55,0.5,0.55,tan); box(x,g,z,0,0.2,y+3.35-g,0.2,post);
-      wallHash.add([x-0.3,z,x+0.3,z,g-2,g+3], x-2, z-2, x+2, z+2); }
-    flat(3.2,6.6,y,y+2.75,0.12,white); for(const [p,q] of [[3.35,4.82],[4.98,6.45]]) flat(p,q,y+0.1,y+2.6,0.16,glass);
-    flat(2,2.7,y+1.2,y+2.6,0.12,white); flat(7.4,8.6,y+1,y+2.7,0.12,white);
-    { const [x,z]=at2(4.9,3.66); panel(1.2,0.5,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); words(g,'4153',h/2,h*0.75,'#111',w); }, x,y+3.5,z, turn); }
-    flat(13.6,14.9,y,y+2.6,0.12,door);
-    { const [x,z]=at2(19.5,0.14); panel(3.6,2.2,name, x,y+2.4,z, turn); }
-    flat(21.8,26.9,y+1.5,top-0.35,0.08,white); for(let p=22.3;p<26.8;p+=0.55) flat(p,p+0.05,y+1.5,top-0.35,0.1,post);
-    for(const p of [22.7,24.4,26]) flat(p,p+0.5,y+2.2,y+2.9,0.13,post);
-    for(let p=22.5;p<27;p+=2.2){ const [x,z]=at2(p,1.3); box(x,ground(x,z),z,0,0.3,0.16,1.7,yellow); }
+  // a wall of the rectangle: p runs along it from the south-east corner, d out from it
+  const side=(u,n)=>{ const at2=(p,d)=>[763+u[0]*p+n[0]*d, -3471.4+u[1]*p+n[1]*d];
+    return { at2, turn:Math.atan2(n[0],n[1]), flat:(p0,p1,y0,y1,d,color)=>{ const a=at2(p0,d), b=at2(p1,d); quad([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],color); } }; };
+  const EAST=side([-0.17,-0.985],[0.985,-0.17]), SOUTH=side([-0.985,0.17],[0.17,0.985]);
+  { const y=floor, {at2,turn,flat}=EAST;
+    { const [x,z]=at2(2,0.14); panel(1.2,0.5,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); words(g,'4153',h/2,h*0.75,'#111',w); }, x,y+3.6,z, turn); }
+    { const [x,z]=at2(8,0.14); panel(4.4,2.6,name, x,y+2.5,z, turn); }
+    const at3=(p,h,d)=>{ const [x,z]=at2(p,d); return [x,h,z]; }, up=p=>top+rise(p)-0.25;
+    for(const [p,q] of [[13,RIDGE],[RIDGE,31]]) quad(at3(p,y+1.5,0.08),at3(q,y+1.5,0.08),at3(q,up(q),0.08),at3(p,up(p),0.08),white);
+    for(let p=13.5;p<30.9;p+=0.6) quad(at3(p,y+1.5,0.1),at3(p+0.05,y+1.5,0.1),at3(p+0.05,up(p),0.1),at3(p,up(p),0.1),post);
+    for(const p of [16,19.5,23,26.5]) flat(p,p+0.7,y+2.3,y+3.1,0.13,post);
+    for(let p=2;p<30;p+=2.6){ const [x,z]=at2(p,1.3); box(x,ground(x,z),z,-0.17,0.3,0.16,1.8,yellow); }
     for(const [x,z] of [[779,-3491],[779,-3466],[779,-3443]]) light(x,z); }
-  // the south side runs back from the porch: small windows, a vent and a back door
-  { const y=floor, at2=(s,d)=>[734+0.981*s+0.1955*d, -3465.05-0.1955*s+0.981*d];
-    const flat=(s0,s1,y0,y1,d,color)=>{ const a=at2(s0,d), b=at2(s1,d); quad([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],color); };
-    for(const s of [9,10.3]){ flat(s,s+0.75,y+1.15,y+2.65,0.12,white); flat(s+0.12,s+0.63,y+1.25,y+2.55,0.15,glass); }
-    flat(5.5,7.1,y+0.35,y+1.05,0.14,white); flat(-12,-10.7,y,y+2.6,0.12,door);
-    for(let s=-17;s<12;s+=3.4){ const [x,z]=at2(s,1.2); box(x,ground(x,z),z,0.197,2,0.16,0.3,yellow); } }
+  { const y=floor, {at2,flat}=SOUTH;
+    flat(1.4,2.6,y,y+2.6,0.12,door);
+    // the porch and its double doors
+    const a=at2(11,0), b=at2(19,0), c=at2(19,3.6), e=at2(11,3.6);
+    quad([a[0],y+3.9,a[1]],[b[0],y+3.9,b[1]],[c[0],y+3.4,c[1]],[e[0],y+3.4,e[1]],white);
+    flat(11,19,y+3.1,y+3.4,3.6,white); flat(11,19,y+3.08,y+3.16,3.62,trim);
+    for(const p of [11.3,13.8,16.2,18.7]){ const [x,z]=at2(p,3.35), g=ground(x,z); box(x,g,z,0,0.55,0.5,0.55,tan); box(x,g,z,0,0.2,y+3.35-g,0.2,post);
+      wallHash.add([x-0.3,z,x+0.3,z,g-2,g+3], x-2, z-2, x+2, z+2); }
+    flat(13.4,16.6,y,y+2.75,0.12,white); for(const [p,q] of [[13.55,14.92],[15.08,16.45]]) flat(p,q,y+0.1,y+2.6,0.16,glass);
+    flat(12,12.7,y+1.2,y+2.6,0.12,white); flat(17.4,18.4,y+1,y+2.7,0.12,white);
+    for(const p of [22,23.3]){ flat(p,p+0.75,y+1.15,y+2.65,0.12,white); flat(p+0.12,p+0.63,y+1.25,y+2.55,0.15,glass); }
+    flat(24.5,26.1,y+0.35,y+1.05,0.14,white); flat(40,41.3,y,y+2.6,0.12,door);
+    for(let p=21;p<47;p+=3.4){ const [x,z]=at2(p,1.2); box(x,ground(x,z),z,0.17,2,0.16,0.3,yellow); } }
   // the white trailer behind the lot and the green drop box at its south edge
   { const g=ground(718,-3450); box(718,g,-3450,0,5,3,11,white); box(718,g+3,-3450,0,5.4,0.25,11.4,post);
     wallHash.add([718,-3455.5,718,-3444.5,g-2,g+4], 714, -3457, 722, -3443); }
   { const g=ground(795,-3429); box(795,g,-3429,0,1.6,1.4,1.4,trim); box(795,g+1.4,-3429,0,1.6,0.9,1.4,white);
     wallHash.add([794.4,-3429,795.6,-3429,g-2,g+3], 793, -3431, 797, -3427); }
-  // one turtle and one gorilla, backs to the front wall, looking out at the road
-  const statue=(x,z,half)=>{ const grp=new THREE.Group(); grp.position.set(x,ground(x,z),z); grp.rotation.y=1.769; grp.scale.setScalar(0.8); scene.add(grp);
+  // one turtle and one gorilla, backs to the entrance wall, looking south
+  const statue=(x,z,half)=>{ const grp=new THREE.Group(); grp.position.set(x,ground(x,z),z); grp.rotation.y=0.171; grp.scale.setScalar(0.8); scene.add(grp);
     wallHash.add([x-half,z,x+half,z,grp.position.y-2,grp.position.y+3], x-3, z-2, x+3, z+2);
     return (bx,by,bz,sx,sy,sz,color,tip=0)=>{ const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1), new THREE.MeshLambertMaterial({color, flatShading:true}));
       m.position.set(bx,by,bz); m.scale.set(sx,sy,sz); m.rotation.x=tip; grp.add(m); }; };
-  { const blob=statue(762.3-0.197*16.6+0.98*1.4, -3475.3-0.98*16.6-0.197*1.4, 1.2), fur=0x3a2a20, skinc=0x221a16;
+  { const blob=statue(763-0.985*5+0.17*1.5, -3471.4+0.17*5+0.985*1.5, 1.2), fur=0x3a2a20, skinc=0x221a16;
     blob(0,1.45,-0.55,0.75,0.8,1.05,fur,-0.35); blob(0,2.05,0.35,0.7,0.75,0.6,fur); blob(0,2.75,0.8,0.45,0.48,0.45,fur); blob(0,2.62,1.16,0.3,0.28,0.22,skinc);
     for(const s of [-0.55,0.55]){ blob(s,1.25,0.75,0.26,1.15,0.28,fur,-0.18); blob(s,0.2,0.98,0.3,0.22,0.36,skinc); blob(s*0.9,0.65,-1.05,0.34,0.7,0.4,fur); blob(s*0.9,0.18,-0.85,0.28,0.2,0.45,skinc); } }
-  { const blob=statue(762.3-0.197*11.6+0.98*1.6, -3475.3-0.98*11.6-0.197*1.6, 1.5), g1=0x55b43a, g2=0x3f8f2c, g3=0x86d05a;
+  { const blob=statue(763-0.985*8.8+0.17*1.6, -3471.4+0.17*8.8+0.985*1.6, 1.5), g1=0x55b43a, g2=0x3f8f2c, g3=0x86d05a;
     blob(0,0.85,0,1.25,0.85,1.6,g2); blob(0,1.3,-0.1,0.95,0.65,1.2,g1); blob(0,0.55,0,1.35,0.3,1.72,g3);
     blob(0,1.25,1.75,0.34,0.8,0.34,g1,0.6); blob(0,1.9,2.2,0.46,0.4,0.55,g1);
     for(const sx of [-0.36,0.36]) blob(sx,2.05,2.45,0.08,0.08,0.08,0x111111);
